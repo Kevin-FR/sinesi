@@ -61,14 +61,10 @@ impl Workbench {
                     self.duplicate_selected();
                 }
                 if z && !shift {
-                    self.editor.undo();
-                    self.duplicate_omitted = 0;
-                    self.refresh_draft();
+                    self.edit_history(true);
                 }
                 if y || (z && shift) {
-                    self.editor.redo();
-                    self.duplicate_omitted = 0;
-                    self.refresh_draft();
+                    self.edit_history(false);
                 }
             }
         } else {
@@ -104,7 +100,24 @@ impl Workbench {
             self.annotations.cancel_gesture();
         }
     }
+    pub(super) fn edit_history(&mut self, undo: bool) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.collaboration.shared() {
+            self.shared_history(undo);
+            return;
+        }
+        if undo {
+            self.editor.undo();
+        } else {
+            self.editor.redo();
+        }
+        self.duplicate_omitted = 0;
+        self.refresh_draft();
+    }
     pub(super) fn refresh_draft(&mut self) {
+        self.ipv6_inputs.clear();
+        self.vlan_draft = None;
+        self.stp_draft = None;
         self.annotations.cancel_gesture();
         self.annotations.draft = self
             .project()

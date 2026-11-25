@@ -4,7 +4,10 @@
 use serde::{Deserialize, Serialize};
 use sns_engine::TraceEvent;
 use sns_model::{Id, Project};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    net::Ipv6Addr,
+};
 
 pub const MISSION_VERSION: u32 = 1;
 pub const REPORT_VERSION: u32 = 1;
@@ -45,8 +48,21 @@ pub enum Check {
     Gateway { device: Id, equals: String },
     /// Saved configuration: the device's DNS server.
     DnsServer { device: Id, equals: String },
+    /// Saved configuration: the host owns a static IPv6 address on this interface.
+    Ipv6Address {
+        device: Id,
+        interface: Id,
+        address: Ipv6Addr,
+        prefix_length: u8,
+    },
     /// Saved topology: a cable joins the two devices.
     Connected { a: Id, b: Id },
+    /// Trace: the most recently observed STP role of a switch port.
+    StpPortRole {
+        device: Id,
+        interface: Id,
+        role: String,
+    },
     /// Trace: the device received an echo reply from this address.
     EchoReply { device: Id, from: String },
     /// Trace: the device received a successful DNS answer for this name.
@@ -60,6 +76,8 @@ impl Check {
         match self {
             Check::Gateway { device, .. }
             | Check::DnsServer { device, .. }
+            | Check::Ipv6Address { device, .. }
+            | Check::StpPortRole { device, .. }
             | Check::EchoReply { device, .. }
             | Check::DnsResolved { device, .. }
             | Check::ServiceListening { device, .. } => vec![device],
@@ -70,7 +88,10 @@ impl Check {
     pub fn uses_trace(&self) -> bool {
         matches!(
             self,
-            Check::EchoReply { .. } | Check::DnsResolved { .. } | Check::ServiceListening { .. }
+            Check::EchoReply { .. }
+                | Check::DnsResolved { .. }
+                | Check::ServiceListening { .. }
+                | Check::StpPortRole { .. }
         )
     }
 }
@@ -131,6 +152,37 @@ impl Mission {
                     return Err(error("mission.unknown_device", device.as_str()));
                 }
             }
+            if let Check::Ipv6Address {
+                device,
+                interface,
+                prefix_length,
+                ..
+            } = &objective.check
+            {
+                let owner = self.project.device_for_interface(interface);
+                if owner.is_none_or(|owner| &owner.id != device) {
+                    return Err(error("project.invalid_reference", interface.as_str()));
+                }
+                if !(1..=128).contains(prefix_length) {
+                    return Err(error("validation.invalid_ipv6_prefix", interface.as_str()));
+                }
+            }
+            if let Check::StpPortRole {
+                device,
+                interface,
+                role,
+            } = &objective.check
+            {
+                let owner = self.project.device_for_interface(interface);
+                if owner.is_none_or(|owner| {
+                    &owner.id != device || owner.kind != sns_model::DeviceKind::Switch
+                }) || !matches!(
+                    role.as_str(),
+                    "root" | "blocked" | "designated" | "disabled"
+                ) {
+                    return Err(error("mission.invalid_objective", &objective.id));
+                }
+            }
         }
         if !self.hints.iter().all(valid_text) {
             return Err(error("mission.invalid_text", "hints"));
@@ -160,6 +212,21 @@ pub fn met(check: &Check, project: &Project, trace: &[TraceEvent]) -> bool {
         Check::DnsServer { device, equals } => project
             .device(device)
             .is_some_and(|d| same(d.network.dns_server.as_deref(), equals)),
+        Check::Ipv6Address {
+            device,
+            interface,
+            address,
+            prefix_length,
+        } => project
+            .device(device)
+            .and_then(|owner| owner.interfaces.iter().find(|nic| &nic.id == interface))
+            .and_then(|nic| nic.ipv6.as_ref())
+            .is_some_and(|config| {
+                config
+                    .addresses
+                    .iter()
+                    .any(|entry| &entry.address == address && &entry.prefix_length == prefix_length)
+            }),
         Check::Connected { a, b } => project.links.iter().any(|link| {
             let owners: Vec<_> = link
                 .endpoints
@@ -168,11 +235,41 @@ pub fn met(check: &Check, project: &Project, trace: &[TraceEvent]) -> bool {
                 .collect();
             owners.contains(&a) && owners.contains(&b)
         }),
-        Check::EchoReply { device, from } => trace.iter().any(|e| {
-            e.kind == "icmp.echo.reply"
-                && &e.device_id == device
-                && e.payload.get("source").and_then(|v| v.as_str()) == Some(from.as_str())
-        }),
+        Check::StpPortRole {
+            device,
+            interface,
+            role,
+        } => trace
+            .iter()
+            .rev()
+            .find(|event| {
+                event.kind == "stp.port_state"
+                    && &event.device_id == device
+                    && event
+                        .payload
+                        .get("interface")
+                        .and_then(|value| value.as_str())
+                        == Some(interface.as_str())
+            })
+            .is_some_and(|event| {
+                event.payload.get("role").and_then(|value| value.as_str()) == Some(role.as_str())
+            }),
+        Check::EchoReply { device, from } => {
+            let ipv6 = from.parse::<Ipv6Addr>().ok();
+            trace.iter().any(|e| {
+                if &e.device_id != device {
+                    return false;
+                }
+                let source = e.payload.get("source").and_then(|value| value.as_str());
+                match ipv6 {
+                    Some(expected) => {
+                        e.kind == "icmpv6.echo.reply"
+                            && source.and_then(|source| source.parse().ok()) == Some(expected)
+                    }
+                    None => e.kind == "icmp.echo.reply" && source == Some(from.as_str()),
+                }
+            })
+        }
         Check::DnsResolved { device, name } => trace.iter().any(|e| {
             let response = e.payload.get("response");
             e.kind == "dns.response.received"
@@ -270,6 +367,8 @@ pub fn builtin() -> Vec<Mission> {
         include_bytes!("../missions/forgotten-gateway.json").as_slice(),
         include_bytes!("../missions/forgotten-cable.json").as_slice(),
         include_bytes!("../missions/broken-directory.json").as_slice(),
+        include_bytes!("../missions/absent-ipv6-neighbor.json").as_slice(),
+        include_bytes!("../missions/standby-stp-port.json").as_slice(),
     ]
     .into_iter()
     .map(|bytes| parse(bytes).expect("checked builtin mission"))

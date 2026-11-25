@@ -1,0 +1,27 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-project v0.1.0 (/Users/kevin/Web/SNS/crates/sns-project)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.60s
+     Running tests/contracts.rs (target/debug/deps/contracts-37b6f5d73ea05379)
+
+running 16 tests
+test recovery_session_contract_is_versioned_bounded_and_validates_project_and_selection ... ok
+test neutral_schemas_accept_actual_serialized_contracts ... ok
+test schemas_reject_unknown_properties_versions_and_invalid_counters ... ok
+test actual_tcp_udp_commands_and_transport_frames_validate_as_portable_contracts ... ok
+test semantic_reference_checks_complement_the_structural_schema ... ok
+test j7_cloud_project_live_commands_events_and_checkpoint_match_presentation_contracts ... ok
+test lan_v2_round_trip_commands_and_actual_frames_match_neutral_contracts ... ok
+test j7_scheduled_network_checkpoint_and_recording_follow_portable_contracts ... ok
+test documentation_project_round_trips_styles_and_remains_valid_in_session_and_checkpoint ... ok
+test response_wait_recording_and_checkpoint_versions_agree_and_old_data_remains_readable ... ok
+test j7_link_conditions_commands_events_scenarios_and_random_state_match_contracts ... ok
+test hosts_v3_app_commands_and_events_are_portable_and_strict ... ok
+test private_network_profiles_commands_nat_and_quoted_icmp_match_neutral_contracts ... ok
+test j6_projects_commands_durable_mail_and_advanced_events_match_contracts ... ok
+test routed_projects_and_actual_rip_forwarding_events_match_versioned_contracts ... ok
+test service_profiles_commands_and_actual_trace_roundtrip_with_neutral_schemas ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+

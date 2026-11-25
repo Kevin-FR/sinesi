@@ -347,6 +347,458 @@ fn terminal(h: &mut Harness<'_, Workbench>, l: Language, command: &str) {
     settle(h);
 }
 
+fn finish_terminal_job(h: &mut Harness<'_, Workbench>, language: Language) {
+    for _ in 0..62 {
+        if h.get_by_label(language.text("interrupt"))
+            .accesskit_node()
+            .is_disabled()
+        {
+            return;
+        }
+        h.get_by_label(language.text("step")).click_accesskit();
+        settle(h);
+    }
+    panic!("terminal still busy at {} µs", h.state().now());
+}
+
+#[test]
+fn dual_stack_terminal_inspector_story_and_cache_use_the_same_ipv6_facts() {
+    use sns_model::{Application, Id, Software};
+
+    #[cfg(feature = "ui-snapshots")]
+    let mut snapshots = egui_kittest::SnapshotResults::new();
+    for l in Language::ALL {
+        for diagram in [false, true] {
+            let mut project =
+                sns_project::parse_project(include_bytes!("../../../fixtures/valid/ipv6-lan.json"))
+                    .unwrap();
+            project.devices[0].applications.push(Application {
+                id: Id::new("term").unwrap(),
+                kind: Software::Terminal.id().into(),
+                config: Default::default(),
+                data: None,
+                service: None,
+            });
+            let host_label = project.devices[0].label.clone();
+            let mut app = Workbench::from_project(project).unwrap();
+            app.choose_language(l);
+            let mut h = harness(app);
+            h.get_by_label(l.text(if diagram {
+                "view_diagram"
+            } else {
+                "view_icons"
+            }))
+            .click();
+            h.run();
+            h.get_by_label(
+                &l.format("canvas_device", &[("label", &host_label)])
+                    .unwrap(),
+            )
+            .click();
+            h.run();
+            h.get_by_label(l.text("ipv6.configured_addresses"));
+            h.get_by_label("fe80::ff:fe00:1/64");
+
+            // The same Apply transaction rejects invalid input and commits valid edits.
+            let field = l.text("ipv6.configured_addresses");
+            h.get_by_label(field)
+                .set_text_value_accesskit("2001:db8:1::");
+            h.run();
+            let before = h.state().project().clone();
+            h.get_by_label(field)
+                .set_text_value_accesskit("2001:db8:zz::2");
+            h.run();
+            h.get_by_label(l.text("validation.invalid_ipv6"));
+            assert!(
+                h.get_by_label(l.text("apply"))
+                    .accesskit_node()
+                    .is_disabled()
+            );
+            assert_eq!(h.state().project(), &before);
+            h.get_by_label(field).set_text_value_accesskit(
+                "2001:db8:1::2\n2001:db8:1234:5678:90ab:cdef:5678:90ab/64",
+            );
+            h.run();
+            let apply = h.get_by_label(l.text("apply"));
+            assert!(!apply.accesskit_node().is_disabled(), "{:?}", l.code());
+            apply.focus();
+            h.run();
+            h.key_press(egui::Key::Enter);
+            h.run();
+            let config = h.state().project().devices[0].interfaces[0]
+                .ipv6
+                .as_ref()
+                .unwrap();
+            assert_eq!(config.addresses.len(), 2);
+            assert_eq!(config.addresses[0].prefix_length, 64);
+
+            h.key_press(egui::Key::F3);
+            settle(&mut h);
+            h.get_by_label(l.text("desktop")).click();
+            h.run();
+            h.get_by_label(&format!("{} · {}", l.text("open"), l.text("terminal")))
+                .click();
+            settle(&mut h);
+            terminal(&mut h, l, "ipconfig");
+            h.get_by_label_contains("2001:db8:1234:5678:90ab:cdef:5678:90ab/64");
+            terminal(&mut h, l, "ping -c 1 192.168.1.3");
+            let step_until =
+                |h: &mut Harness<'_, Workbench>,
+                 predicate: &dyn Fn(&Harness<'_, Workbench>) -> bool| {
+                    for _ in 0..62 {
+                        if predicate(h) {
+                            return;
+                        }
+                        h.get_by_label(l.text("step")).click();
+                        settle(h);
+                    }
+                    panic!("step limit for {} at {} µs", l.code(), h.state().now());
+                };
+            finish_terminal_job(&mut h, l);
+            assert!(
+                h.state()
+                    .trace()
+                    .iter()
+                    .any(|fact| fact.kind == "icmp.echo.reply")
+            );
+            terminal(&mut h, l, "ping -c 1 2001:db8:1::3");
+            finish_terminal_job(&mut h, l);
+            assert!(
+                h.state().trace().iter().any(|fact| {
+                    fact.kind == "icmpv6.echo.reply" && fact.payload["source"] == "2001:db8:1::3"
+                }),
+                "{:?}",
+                h.state()
+                    .trace()
+                    .iter()
+                    .map(|fact| (&fact.kind, fact.time_us.0))
+                    .collect::<Vec<_>>()
+            );
+            terminal(&mut h, l, "ndp");
+            h.get_by_label_contains("host-a-p0 · 2001:db8:1::3");
+            terminal(&mut h, l, "ping -c 1 2001:db8:1::99");
+            finish_terminal_job(&mut h, l);
+            h.get_by_label_contains(l.text("ndp.timeout"));
+            h.get_by_label(l.text("close_view")).click();
+            settle(&mut h);
+            h.get_by_label(l.text("topology")).click();
+            h.run();
+            let failure = l
+                .format(
+                    "story_ndp_timeout",
+                    &[("device", &host_label), ("target", "2001:db8:1::99")],
+                )
+                .unwrap();
+            h.get_by_label(&failure).focus();
+            h.run();
+            #[cfg(feature = "ui-snapshots")]
+            {
+                let view = if diagram { "diagram" } else { "icons" };
+                h.snapshot(format!("j9-ipv6-neighbor-absent-{view}-{}", l.code()));
+                snapshots.extend_harness(&mut h);
+            }
+            h.key_press(egui::Key::Enter);
+            h.run();
+            let journey = h
+                .state()
+                .journey_event()
+                .expect("keyboard opens the fact's journey");
+            assert_eq!(journey.kind, "ndp.timeout");
+            assert_eq!(journey.payload["interface"], "host-a-p0");
+            assert_eq!(journey.payload["address"], "2001:db8:1::99");
+            h.state_mut().choose_level(Level::Expert);
+            h.run();
+            h.get_by_label(l.text("tables")).click();
+            h.run();
+            h.get_by_label(l.text("ipv6.neighbor_cache"));
+            h.get_by_label_contains("host-a-p0 · 2001:db8:1::3");
+            // Expiration of both learned entries is driven by virtual events.
+            step_until(&mut h, &|h| {
+                h.state()
+                    .trace()
+                    .iter()
+                    .filter(|fact| fact.kind == "ndp.cache.expired")
+                    .count()
+                    == 2
+            });
+            h.get_by_label(l.text("ipv6.neighbor_empty"));
+        }
+    }
+}
+
+#[test]
+fn vlan_ports_are_keyboard_reachable_and_the_applied_network_survives_reopen() {
+    #[cfg(feature = "ui-snapshots")]
+    let mut snapshots = egui_kittest::SnapshotResults::new();
+    for language in Language::ALL {
+        for diagram in [false, true] {
+            let original = sns_project::parse_project(include_bytes!(
+                "../../../fixtures/valid/vlan-access.json"
+            ))
+            .unwrap();
+            let mut app = Workbench::from_project(original).unwrap();
+            app.choose_language(language);
+            let mut h = harness(app);
+            h.get_by_label(language.text(if diagram {
+                "view_diagram"
+            } else {
+                "view_icons"
+            }))
+            .click_accesskit();
+            h.run();
+            let access = language.text("vlan.access");
+            h.get_by_label(&format!("switch-a-p0 · {access} · VLAN 10"))
+                .focus();
+            h.run();
+            h.key_press(egui::Key::Enter);
+            h.run();
+            assert!(
+                h.state()
+                    .selected()
+                    .iter()
+                    .any(|id| id.as_str() == "switch-a")
+            );
+            assert!(h.query_by_label(language.text("vlan.configure")).is_none());
+            h.state_mut().choose_level(Level::Expert);
+            h.run();
+            h.get_by_label(language.text("vlan.configure"))
+                .click_accesskit();
+            h.run();
+            let initial = h.state().project().clone();
+            h.get_by_label(language.text("vlan.vid"))
+                .set_text_value_accesskit("4095");
+            h.run();
+            h.get_by_label(language.text("vlan.apply"))
+                .click_accesskit();
+            h.run();
+            h.get_by_label_contains(language.text("validation.invalid_vlan"));
+            assert_eq!(h.state().project(), &initial);
+            h.get_by_label(language.text("vlan.vid"))
+                .set_text_value_accesskit("20");
+            h.run();
+            h.get_by_label(language.text("vlan.apply"))
+                .click_accesskit();
+            h.run();
+            h.get_by_label(&format!("switch-a-p0 · {access} · VLAN 20"));
+            #[cfg(feature = "ui-snapshots")]
+            {
+                let view = if diagram { "diagram" } else { "icons" };
+                h.snapshot(format!("j9-vlan-port-{view}-{}", language.code()));
+                snapshots.extend_harness(&mut h);
+            }
+            h.get_by_label(language.text("vlan.trunk"))
+                .click_accesskit();
+            h.run();
+            h.get_by_label(language.text("vlan.allowed"))
+                .set_text_value_accesskit("1, 20");
+            h.get_by_label(language.text("vlan.native"))
+                .set_text_value_accesskit("20");
+            h.run();
+            h.get_by_label(language.text("vlan.apply"))
+                .click_accesskit();
+            h.run();
+            assert_eq!(
+                h.state()
+                    .project()
+                    .switching
+                    .as_ref()
+                    .unwrap()
+                    .port(&sns_model::Id::new("switch-a-p0").unwrap())
+                    .unwrap()
+                    .vlan,
+                sns_model::VlanPort::Trunk {
+                    allowed: vec![1, 20],
+                    native: 20
+                }
+            );
+            let folder = tempfile::tempdir().unwrap();
+            let path = folder.path().join("atelier.json");
+            h.state_mut().save_project_to(path.clone()).unwrap();
+            let mut reopened =
+                Workbench::from_project(sns_project::load_project(&path).unwrap()).unwrap();
+            reopened.choose_language(language);
+            reopened.choose_level(Level::Expert);
+            let mut h = harness(reopened);
+            h.get_by_label(&language.format("canvas_device", &[("label", "A")]).unwrap())
+                .click_accesskit();
+            h.run();
+            h.key_press(egui::Key::F3);
+            settle(&mut h);
+            h.get_by_label(language.text("ping_target"))
+                .set_text_value_accesskit("192.168.1.4");
+            h.run();
+            h.get_by_label(language.text("send_ping")).click_accesskit();
+            settle(&mut h);
+            for _ in 0..40 {
+                if h.state()
+                    .trace()
+                    .iter()
+                    .any(|event| event.kind == "icmp.echo.reply")
+                {
+                    break;
+                }
+                h.get_by_label(language.text("step")).click_accesskit();
+                settle(&mut h);
+            }
+            assert!(
+                h.state()
+                    .trace()
+                    .iter()
+                    .any(|event| event.kind == "icmp.echo.reply")
+            );
+            h.get_by_label(language.text("tables")).click_accesskit();
+            h.run();
+            h.get_by_label(language.text("vlan.sat"));
+            h.get_by_label("switch-a · VLAN 20 · 02:00:00:00:00:01")
+                .click_accesskit();
+            h.run();
+            assert!(!h.state().filtered_event_ids().is_empty());
+            for id in h.state().filtered_event_ids() {
+                let fact = h
+                    .state()
+                    .trace()
+                    .iter()
+                    .find(|event| event.event_id == id)
+                    .unwrap();
+                assert_eq!(sns_trace::vlan(fact), Some(20));
+            }
+        }
+    }
+}
+
+#[test]
+fn stp_blocked_port_opens_the_originating_fact_in_both_views() {
+    #[cfg(feature = "ui-snapshots")]
+    let mut snapshots = egui_kittest::SnapshotResults::new();
+    for language in Language::ALL {
+        for diagram in [false, true] {
+            let project = sns_project::parse_project(include_bytes!(
+                "../../../fixtures/valid/stp-triangle.json"
+            ))
+            .unwrap();
+            let mut app = Workbench::from_project(project).unwrap();
+            app.choose_language(language);
+            let mut h = harness(app);
+            h.get_by_label(language.text(if diagram {
+                "view_diagram"
+            } else {
+                "view_icons"
+            }))
+            .click_accesskit();
+            h.run();
+            h.key_press(egui::Key::F3);
+            settle(&mut h);
+            for _ in 0..45 {
+                if h.state().trace().iter().any(|event| {
+                    event.kind == "stp.port_state"
+                        && event.payload["interface"] == "switch-c-p1"
+                        && event.payload["role"] == "blocked"
+                }) {
+                    break;
+                }
+                h.get_by_label(language.text("step")).click_accesskit();
+                settle(&mut h);
+            }
+            h.get_by_label(language.text("fit")).click_accesskit();
+            h.run();
+            let marker = format!("switch-c-p1 · {}", language.text("stp.role.blocked"));
+            h.get_by_label(&marker).focus();
+            h.run();
+            #[cfg(feature = "ui-snapshots")]
+            {
+                let view = if diagram { "diagram" } else { "icons" };
+                h.snapshot(format!("j9-stp-blocked-{view}-{}", language.code()));
+                snapshots.extend_harness(&mut h);
+            }
+            h.key_press(egui::Key::Enter);
+            h.run();
+            let fact = h.state().journey_event().unwrap();
+            assert_eq!(fact.kind, "stp.port_state");
+            assert_eq!(fact.payload["interface"], "switch-c-p1");
+            assert_eq!(fact.payload["role"], "blocked");
+            h.state_mut().choose_level(Level::Expert);
+            h.run();
+            h.get_by_label(language.text("tables")).click_accesskit();
+            h.run();
+            h.get_by_label(language.text("stp.table"));
+            h.get_by_label(language.text("stp.role.blocked"));
+            h.get_by_label(language.text("exchanges")).click_accesskit();
+            h.run();
+            let count = h.state().filtered_event_ids().len();
+            h.get_by_label(language.text("stp.show_bpdu"))
+                .click_accesskit();
+            h.run();
+            assert!(h.state().filtered_event_ids().len() > count);
+            h.state_mut().choose_level(Level::Student);
+            h.run();
+            assert_eq!(h.state().filtered_event_ids().len(), count);
+        }
+    }
+}
+
+#[test]
+fn tracked_classroom_connection_links_the_table_to_the_firewall_fact() {
+    let scenario = sns_project::parse_scenario(include_bytes!(
+        "../../../fixtures/valid/stateful-firewall-scenario.json"
+    ))
+    .unwrap();
+    let project = scenario.project.clone();
+    let mut engine = sns_engine::Engine::new(scenario, None, Default::default()).unwrap();
+    engine.run(20_000, Some(750_000)).unwrap();
+    let checkpoint = serde_json::to_vec(&engine.checkpoint().unwrap()).unwrap();
+    #[cfg(feature = "ui-snapshots")]
+    let mut snapshots = egui_kittest::SnapshotResults::new();
+    for language in Language::ALL {
+        for diagram in [false, true] {
+            let mut app = Workbench::from_project(project.clone()).unwrap();
+            app.choose_language(language);
+            let mut preferences = app.display_preferences().clone();
+            preferences.representation = if diagram {
+                sns_settings::display::Representation::Diagram
+            } else {
+                sns_settings::display::Representation::Icons
+            };
+            app.set_display_preferences(preferences).unwrap();
+            app.begin_checkpoint_restore(checkpoint.clone()).unwrap();
+            let mut h = harness(app);
+            for _ in 0..200 {
+                h.step();
+                if !h.state().runtime_busy() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            h.run();
+            assert!(!h.state().runtime_busy());
+            assert_eq!(h.state().mode, Mode::Simulation);
+            h.get_by_label(language.text("close_view"))
+                .click_accesskit();
+            h.run();
+            h.get_by_label(language.text("tables")).click_accesskit();
+            h.run();
+            h.get_by_label(language.text("conntrack.table"));
+            let connection = format!(
+                "{} · 192.168.10.2:40000 → 198.51.100.10:7777",
+                language.text("conntrack.established")
+            );
+            h.get_by_label(&connection).focus();
+            h.run();
+            #[cfg(feature = "ui-snapshots")]
+            if (language == Language::Fr && diagram) || (language == Language::De && !diagram) {
+                let view = if diagram { "diagram" } else { "icons" };
+                h.snapshot(format!("j9-conntrack-{view}-{}", language.code()));
+                snapshots.extend_harness(&mut h);
+            }
+            h.key_press(egui::Key::Enter);
+            h.run();
+            let event = h.state().journey_event().unwrap();
+            assert_eq!(event.kind, "conntrack.verdict");
+            assert_eq!(event.payload["classification"], "conntrack.established");
+            assert_eq!(event.payload["verdict"], "accept");
+        }
+    }
+}
+
 #[test]
 fn terminal_results_read_as_sentences_for_students_and_stay_structured_for_experts() {
     #[cfg(feature = "ui-snapshots")]
@@ -635,4 +1087,230 @@ fn a_mission_is_started_explained_repaired_scored_and_unlocks_the_next() {
         h.run();
         assert!(h.state_mut().mission_report().is_none());
     }
+}
+
+#[test]
+fn dns_mission_from_the_map_reports_each_stage_and_persists_stars() {
+    let dir = tempfile::tempdir().unwrap();
+    let preferences = dir.path().join("settings.json");
+    let mut profile = sns_settings::Settings::default();
+    profile.missions.insert("forgotten-cable".into(), 3);
+    profile.missions.insert("forgotten-gateway".into(), 3);
+    sns_settings::save(&preferences, &profile).unwrap();
+    let app = Workbench::with_preferences(Some(preferences.clone())).unwrap();
+    let l = Language::Fr;
+    let mission = sns_missions::builtin()
+        .into_iter()
+        .find(|mission| mission.id == "broken-directory")
+        .unwrap();
+    let mut h = harness(app);
+    let capture = |h: &mut Harness<'_, Workbench>, stage: &str, expected: [bool; 3]| {
+        let report = h.state_mut().mission_report().unwrap();
+        assert_eq!(
+            report
+                .objectives
+                .iter()
+                .map(|item| item.done)
+                .collect::<Vec<_>>(),
+            expected
+        );
+        for (objective, done) in mission.objectives.iter().zip(expected) {
+            h.get_by_label(&format!(
+                "{} · {}",
+                l.text(if done { "mission_done" } else { "mission_todo" }),
+                sns_missions::text(&objective.text, l.code())
+            ));
+        }
+        if let Some(path) = std::env::var_os("SNS_RECORD_S05") {
+            let path = std::path::PathBuf::from(path).join(stage);
+            std::fs::create_dir_all(&path).unwrap();
+            sns_project::save_project(&path.join("project.json"), h.state().project()).unwrap();
+            std::fs::write(
+                path.join("workbench.json"),
+                serde_json::to_vec_pretty(&report).unwrap(),
+            )
+            .unwrap();
+            let mut trace = Vec::new();
+            for event in h.state().trace() {
+                serde_json::to_writer(&mut trace, event).unwrap();
+                trace.push(b'\n');
+            }
+            std::fs::write(path.join("trace.jsonl"), trace).unwrap();
+        }
+    };
+    let start_dns = |h: &mut Harness<'_, Workbench>| {
+        h.get_by_label("Tester · F3").click();
+        settle(h);
+        h.get_by_label(l.text("desktop")).click();
+        h.run();
+        h.get_by_label("Serveur école").click();
+        h.run();
+        h.get_by_label(&format!("{} · {}", l.text("open"), l.text("dns_software")))
+            .click();
+        settle(h);
+        h.get_by_label(l.text("start_service")).click();
+        settle(h);
+        h.get_by_label(l.text("close_view")).click();
+        settle(h);
+    };
+
+    h.run();
+    h.get_by_label(l.text("missions")).click();
+    h.run();
+    h.get_by_label(&format!(
+        "{} · {}",
+        l.text("mission_start"),
+        sns_missions::text(&mission.title, l.code())
+    ))
+    .click_accesskit();
+    settle(&mut h);
+    h.get_by_label(l.text("mission_check")).click();
+    h.run();
+    h.get_by_label(sns_missions::text(&mission.objectives[0].explain, l.code()));
+    capture(&mut h, "initial", [false, false, false]);
+
+    start_dns(&mut h);
+    capture(&mut h, "service", [true, false, false]);
+
+    h.get_by_label("Construire · F2").click();
+    settle(&mut h);
+    h.get_by_label(l.text("topology")).click();
+    h.run();
+    h.get_by_label(&l.format("canvas_device", &[("label", "Poste A")]).unwrap())
+        .click();
+    h.run();
+    h.get_by_label(l.text("dns_server"))
+        .set_text_value_accesskit("192.168.1.3");
+    h.run();
+    h.get_by_label(l.text("apply")).click_accesskit();
+    settle(&mut h);
+    assert_eq!(
+        h.state().project().devices[0].network.dns_server.as_deref(),
+        Some("192.168.1.3")
+    );
+    start_dns(&mut h);
+    h.get_by_label("Poste A").click();
+    h.run();
+    h.get_by_label(&format!("{} · {}", l.text("open"), l.text("terminal")))
+        .click();
+    settle(&mut h);
+    terminal(&mut h, l, "host www.ecole.test");
+    for _ in 0..180 {
+        if h.state_mut().mission_report().unwrap().complete {
+            break;
+        }
+        h.get_by_label(l.text("step")).click();
+        settle(&mut h);
+    }
+    capture(&mut h, "repaired", [true, true, true]);
+    h.get_by_label(l.text("mission_complete"));
+    h.state_mut().wait_for_preferences().unwrap();
+    let reopened = Workbench::with_preferences(Some(preferences)).unwrap();
+    assert_eq!(reopened.mission_stars(&mission.id), 3);
+}
+
+#[test]
+fn ipv6_mission_reports_a_failed_solicitation_then_the_repaired_dual_stack() {
+    let dir = tempfile::tempdir().unwrap();
+    let preferences = dir.path().join("settings.json");
+    let mut profile = sns_settings::Settings::default();
+    for prerequisite in ["forgotten-cable", "forgotten-gateway", "broken-directory"] {
+        profile.missions.insert(prerequisite.into(), 3);
+    }
+    sns_settings::save(&preferences, &profile).unwrap();
+    let l = Language::Fr;
+    let mission = sns_missions::builtin()
+        .into_iter()
+        .find(|mission| mission.id == "absent-ipv6-neighbor")
+        .unwrap();
+    let mut h = harness(Workbench::with_preferences(Some(preferences.clone())).unwrap());
+    let start_terminal = |h: &mut Harness<'_, Workbench>| {
+        h.get_by_label("Tester · F3").click_accesskit();
+        settle(h);
+        h.get_by_label(l.text("desktop")).click_accesskit();
+        h.run();
+        h.get_by_role_and_label(egui::Role::Button, "A")
+            .click_accesskit();
+        h.run();
+        h.get_by_label(&format!("{} · {}", l.text("open"), l.text("terminal")))
+            .click_accesskit();
+        settle(h);
+    };
+    let capture = |h: &mut Harness<'_, Workbench>, stage: &str| {
+        let report = h.state_mut().mission_report().unwrap();
+        if let Some(path) = std::env::var_os("SNS_RECORD_S21") {
+            let path = std::path::PathBuf::from(path).join(stage);
+            std::fs::create_dir_all(&path).unwrap();
+            sns_project::save_project(&path.join("project.json"), h.state().project()).unwrap();
+            let mut json = serde_json::to_vec_pretty(&report).unwrap();
+            json.push(b'\n');
+            std::fs::write(path.join("workbench.json"), json).unwrap();
+            let trace = std::fs::File::create(path.join("trace.jsonl")).unwrap();
+            let mut trace = std::io::BufWriter::new(trace);
+            for event in h.state().trace() {
+                use std::io::Write;
+                serde_json::to_writer(&mut trace, event).unwrap();
+                trace.write_all(b"\n").unwrap();
+            }
+        }
+        report
+    };
+    h.get_by_role_and_label(egui::Role::Button, l.text("missions"))
+        .click_accesskit();
+    h.run();
+    h.get_by_label(&format!(
+        "{} · {}",
+        l.text("mission_start"),
+        sns_missions::text(&mission.title, l.code())
+    ))
+    .click_accesskit();
+    settle(&mut h);
+    start_terminal(&mut h);
+    terminal(&mut h, l, "ping -c 1 2001:db8:1::3");
+    finish_terminal_job(&mut h, l);
+    h.get_by_label_contains(l.text("ndp.timeout"));
+    let failed = capture(&mut h, "absent");
+    assert!(!failed.complete);
+    assert!(
+        failed
+            .objectives
+            .iter()
+            .all(|objective| objective.explanation.is_some())
+    );
+    h.get_by_label(l.text("close_view")).click_accesskit();
+    settle(&mut h);
+    h.get_by_label(l.text("topology")).click_accesskit();
+    h.run();
+    h.get_by_label(l.text("mission_check")).click_accesskit();
+    h.run();
+    h.get_by_label(sns_missions::text(&mission.objectives[0].explain, l.code()));
+
+    h.get_by_label("Construire · F2").click_accesskit();
+    settle(&mut h);
+    h.get_by_label(&l.format("canvas_device", &[("label", "B")]).unwrap())
+        .click_accesskit();
+    h.run();
+    h.get_by_label(l.text("ipv6.configured_addresses"))
+        .set_text_value_accesskit("2001:db8:1::3/64");
+    h.run();
+    h.get_by_label(l.text("apply")).click_accesskit();
+    settle(&mut h);
+    assert!(h.state_mut().mission_report().unwrap().objectives[0].done);
+
+    start_terminal(&mut h);
+    for target in ["2001:db8:1::3", "192.168.1.3"] {
+        terminal(&mut h, l, &format!("ping -c 1 {target}"));
+        finish_terminal_job(&mut h, l);
+    }
+    let repaired = capture(&mut h, "repaired");
+    assert!(repaired.complete);
+    assert_eq!(repaired.stars, Some(3));
+    h.get_by_label(l.text("mission_complete"));
+    h.state_mut().wait_for_preferences().unwrap();
+    assert_eq!(
+        Workbench::with_preferences(Some(preferences))
+            .unwrap()
+            .mission_stars(&mission.id),
+        3
+    );
 }

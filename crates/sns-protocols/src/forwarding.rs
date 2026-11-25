@@ -8,7 +8,7 @@ impl Network {
         frame: &Frame,
     ) -> Result<bool, Diagnostic> {
         let (source, destination, ttl) = match &frame.payload {
-            Payload::Arp { .. } => return Ok(false),
+            Payload::Arp { .. } | Payload::Ipv6 { .. } | Payload::Bpdu { .. } => return Ok(false),
             Payload::Ipv4 {
                 source,
                 destination,
@@ -110,6 +110,8 @@ impl Network {
         if !self.nat_outbound(c, host, incoming, &port, &mut payload)? {
             return Ok(true);
         }
+        self.conntrack
+            .translated(c.now, &host.id, &frame.payload, &payload);
         match &mut payload {
             Payload::Ipv4 { ttl, .. } | Payload::Ipv4Transport { ttl, .. } => *ttl -= 1,
             _ => unreachable!(),

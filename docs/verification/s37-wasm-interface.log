@@ -1,0 +1,106 @@
+   Compiling num-traits v0.2.19
+    Checking foldhash v0.2.0
+    Checking sns-model v0.1.0 (/Users/kevin/Web/SNS/crates/sns-model)
+   Compiling wasm-bindgen v0.2.130
+    Checking color v0.3.3
+    Checking linebender_resource_handle v0.1.1
+   Compiling zerocopy v0.8.63
+   Compiling parking_lot_core v0.9.12
+   Compiling ahash v0.8.12
+    Checking slab v0.4.12
+    Checking futures-core v0.3.34
+    Checking scopeguard v1.2.0
+   Compiling unicode-general-category v1.1.0
+    Checking pin-project-lite v0.2.17
+    Checking fearless_simd v0.4.1
+    Checking hashbrown v0.17.1
+    Checking futures-task v0.3.34
+    Checking lock_api v0.4.14
+    Checking futures-util v0.3.34
+    Checking emath v0.37.0
+    Checking profiling v1.0.18
+    Checking peniko v0.6.1
+    Checking epaint_default_fonts v0.37.0
+    Checking uuid v1.29.1
+    Checking ecolor v0.37.0
+    Checking indexmap v2.14.2
+    Checking unicode-segmentation v1.13.3
+    Checking parking_lot v0.12.5
+    Checking nohash-hasher v0.2.0
+    Checking unicode-properties v0.1.5
+    Checking either v1.19.0
+    Checking self_cell v1.3.0
+    Checking accesskit v0.25.2
+   Compiling enum-map-derive v1.0.1
+   Compiling rfd v0.17.2
+    Checking float-cmp v0.9.0
+    Checking euclid v0.22.14
+    Checking write-fonts v0.48.1
+    Checking strict-num v0.1.1
+    Checking tiny-skia-path v0.11.4
+    Checking tiny-skia-path v0.12.0
+    Checking itertools v0.15.0
+    Checking guillotiere v0.7.0
+    Checking pxfm v0.1.30
+    Checking js-sys v0.3.107
+    Checking tiny-skia v0.11.4
+    Checking vello_common v0.2.0
+    Checking usvg v0.45.1
+    Checking getrandom v0.4.3
+    Checking zip v9.4.1
+    Checking raw-window-handle v0.6.2
+    Checking pollster v0.4.0
+    Checking vello_cpu v0.2.0
+    Checking sns-extension-host v0.1.0 (/Users/kevin/Web/SNS/crates/sns-extension-host)
+    Checking sns-vfs v0.1.0 (/Users/kevin/Web/SNS/crates/sns-vfs)
+    Checking sns-html v0.1.0 (/Users/kevin/Web/SNS/crates/sns-html)
+    Checking sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+    Checking resvg v0.45.1
+    Checking sns-topology v0.1.0 (/Users/kevin/Web/SNS/crates/sns-topology)
+    Checking sns-project v0.1.0 (/Users/kevin/Web/SNS/crates/sns-project)
+    Checking sns-filius-import v0.1.0 (/Users/kevin/Web/SNS/crates/sns-filius-import)
+    Checking sns-render v0.1.0 (/Users/kevin/Web/SNS/crates/sns-render)
+    Checking sns-settings v0.1.0 (/Users/kevin/Web/SNS/crates/sns-settings)
+    Checking moxcms v0.8.1
+    Checking sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+    Checking enum-map v3.1.0
+    Checking epaint v0.37.0
+    Checking sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+    Checking subsetter v0.2.6
+    Checking sns-trace v0.1.0 (/Users/kevin/Web/SNS/crates/sns-trace)
+    Checking sns-missions v0.1.0 (/Users/kevin/Web/SNS/crates/sns-missions)
+    Checking sns-bridge v0.1.0 (/Users/kevin/Web/SNS/crates/sns-bridge)
+    Checking krilla v0.8.2
+    Checking egui v0.37.0
+    Checking image v0.25.10
+    Checking wasm-bindgen-futures v0.4.80
+    Checking web-sys v0.3.107
+    Checking sns-report v0.1.0 (/Users/kevin/Web/SNS/crates/sns-report)
+    Checking egui_extras v0.37.0
+    Checking sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+error[E0599]: no method named `path` found for struct `FileHandle` in the current scope
+  --> crates/sns-ui-egui/src/workbench/document.rs:35:30
+   |
+35 |             .map(|file| file.path().to_path_buf())
+   |                              ^^^^ method not found in `FileHandle`
+
+error[E0599]: no method named `path` found for struct `FileHandle` in the current scope
+   --> crates/sns-ui-egui/src/workbench/document_save.rs:112:34
+    |
+112 |                 .map(|file| file.path().to_path_buf())
+    |                                  ^^^^ method not found in `FileHandle`
+
+error[E0599]: no method named `path` found for struct `FileHandle` in the current scope
+   --> crates/sns-ui-egui/src/workbench/export_ui.rs:451:24
+    |
+451 |             .map(|f| f.path().to_path_buf())
+    |                        ^^^^ method not found in `FileHandle`
+
+error[E0599]: no method named `path` found for struct `FileHandle` in the current scope
+  --> crates/sns-ui-egui/src/workbench/desktop/file_import.rs:65:34
+   |
+65 |                 .map(|file| file.path().to_path_buf())
+   |                                  ^^^^ method not found in `FileHandle`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `sns-ui-egui` (lib) due to 4 previous errors

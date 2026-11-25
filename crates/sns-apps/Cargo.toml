@@ -9,6 +9,7 @@ repository.workspace = true
 sns-i18n.workspace = true
 sns-html.workspace = true
 sns-model.workspace = true
+sns-extension-host.workspace = true
 sns-protocols.workspace = true
 sns-vfs.workspace = true
 serde.workspace = true

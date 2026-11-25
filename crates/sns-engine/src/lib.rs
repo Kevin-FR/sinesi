@@ -200,6 +200,24 @@ impl Engine {
             receipts: BTreeMap::new(),
             network: sns_protocols::Network::with_wait_factor(wait_factor),
         };
+        if engine
+            .project()
+            .switching
+            .as_ref()
+            .is_some_and(|config| config.stp.is_some())
+        {
+            engine.enqueue(Effect {
+                time: 0,
+                priority: 15,
+                event: Event::Network {
+                    event: sns_protocols::Event {
+                        correlation: Id::new("stp-init")?,
+                        action: sns_protocols::Action::StpStart,
+                    },
+                    cause: None,
+                },
+            })?;
+        }
         let mut routers: Vec<_> = engine
             .project()
             .devices
@@ -625,22 +643,53 @@ impl Engine {
                     },
                 })?;
             }
+            Command::PingV6 {
+                source,
+                destination,
+                hop_limit,
+                interface,
+            } => {
+                if *hop_limit == 0 {
+                    return Err(Diagnostic::new("ipv6.hop_limit", source.as_str()));
+                }
+                if destination.is_unspecified() || destination.is_multicast() {
+                    return Err(Diagnostic::new("validation.reserved_ipv6", source.as_str()));
+                }
+                let event = sns_protocols::Event {
+                    correlation: envelope.command_id.clone(),
+                    action: sns_protocols::Action::Ipv6Ping {
+                        source: source.clone(),
+                        interface: interface.clone(),
+                        destination: *destination,
+                        hop_limit: *hop_limit,
+                    },
+                };
+                let scheduled = Scheduled {
+                    time: self.now,
+                    priority: 20,
+                    sequence: 0,
+                    event: Event::Network {
+                        event: event.clone(),
+                        cause: None,
+                    },
+                };
+                self.tick_network(&scheduled, &event, None, false)?;
+            }
             Command::ManualLoss { enabled } => self.network.manual_loss = *enabled,
-            Command::PurgeArp { device } | Command::PurgeSat { device } => {
+            Command::PurgeArp { device }
+            | Command::PurgeSat { device }
+            | Command::PurgeNeighbors { device } => {
                 if self.project().device(device).is_none() {
                     return Err(Diagnostic::new(
                         "project.invalid_reference",
                         device.as_str(),
                     ));
                 }
-                let action = if matches!(&envelope.command, Command::PurgeArp { .. }) {
-                    sns_protocols::Action::PurgeArp {
-                        device: device.clone(),
-                    }
-                } else {
-                    sns_protocols::Action::PurgeSat {
-                        device: device.clone(),
-                    }
+                let device = device.clone();
+                let action = match &envelope.command {
+                    Command::PurgeArp { .. } => sns_protocols::Action::PurgeArp { device },
+                    Command::PurgeSat { .. } => sns_protocols::Action::PurgeSat { device },
+                    _ => sns_protocols::Action::PurgeNeighbors { device },
                 };
                 let event = sns_protocols::Event {
                     correlation: envelope.command_id.clone(),

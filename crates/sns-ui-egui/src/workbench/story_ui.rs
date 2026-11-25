@@ -55,7 +55,25 @@ impl Workbench {
                                     if matches!(step.tone, Tone::Success | Tone::Failure) {
                                         text = text.strong();
                                     }
-                                    ui.add(egui::Label::new(text).wrap());
+                                    let neighbor_failure = self
+                                        .trace()
+                                        .get(step.event_index)
+                                        .filter(|event| event.kind == "ndp.timeout")
+                                        .map(|event| event.event_id.clone());
+                                    if let Some(event) = neighbor_failure {
+                                        if ui
+                                            .push_id(&event, |ui| {
+                                                ui.add(egui::Button::new(text).wrap())
+                                            })
+                                            .inner
+                                            .clicked()
+                                            && let Err(error) = self.open_story_fact(&event)
+                                        {
+                                            self.error = Some(error.to_string());
+                                        }
+                                    } else {
+                                        ui.add(egui::Label::new(text).wrap());
+                                    }
                                     if expert {
                                         ui.label(
                                             egui::RichText::new(&step.detail)

@@ -44,7 +44,13 @@ fn builtin_missions_are_valid_ordered_and_translated() {
     let missions = builtin();
     assert_eq!(
         missions.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
-        ["forgotten-cable", "forgotten-gateway", "broken-directory"]
+        [
+            "forgotten-cable",
+            "forgotten-gateway",
+            "broken-directory",
+            "absent-ipv6-neighbor",
+            "standby-stp-port",
+        ]
     );
     for m in &missions {
         m.validate().unwrap();
@@ -58,6 +64,28 @@ fn builtin_missions_are_valid_ordered_and_translated() {
         // The starting network is broken: no mission is complete before work.
         assert!(!report_for(m, &m.project, &[], 0).complete, "{}", m.id);
     }
+}
+
+#[test]
+fn stp_mission_scores_a_real_blocked_port_and_a_reply_after_convergence() {
+    let mission = mission("standby-stp-port");
+    let mut engine = Engine::from_project(mission.project.clone(), 42, Limits::default()).unwrap();
+    engine.run(10_000, Some(8_000_000)).unwrap();
+    let partially_met = report_for(&mission, &mission.project, engine.trace(), 0);
+    assert!(partially_met.objectives[0].done);
+    assert!(!partially_met.objectives[1].done);
+    send(
+        &mut engine,
+        Command::Ping {
+            source: id("host-a"),
+            destination: "192.168.1.3".into(),
+            ttl: 64,
+        },
+    );
+    engine.run(10_000, Some(10_000_000)).unwrap();
+    let corrected = report_for(&mission, &mission.project, engine.trace(), 0);
+    assert!(corrected.complete);
+    assert_eq!(corrected.stars, Some(3));
 }
 
 #[test]

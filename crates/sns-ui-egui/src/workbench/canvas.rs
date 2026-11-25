@@ -422,6 +422,30 @@ impl Workbench {
                 );
             }
             painter.galley(origin, caption, ink);
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(owner) = self.collaboration_lease_label(&d.id) {
+                let badge = language
+                    .format("collab.lease_label", &[("name", owner)])
+                    .unwrap();
+                let mut job = egui::text::LayoutJob::simple(
+                    badge.clone(),
+                    egui::FontId::proportional(12.),
+                    Color32::WHITE,
+                    (node.width() - 12.).max(24.),
+                );
+                job.wrap.max_rows = 1;
+                let galley = painter.layout_job(job);
+                let start = Pos2::new(node.center().x - galley.size().x / 2., node.top() + 4.);
+                let frame = Rect::from_min_size(start, galley.size()).expand2(Vec2::new(4., 2.));
+                painter.rect_filled(frame, 4., Color32::from_rgb(40, 63, 87));
+                painter.galley(start, galley, Color32::WHITE);
+                ui.interact(
+                    frame,
+                    ui.scope_id().with(("collab-lease", &d.id)),
+                    Sense::hover(),
+                )
+                .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &badge));
+            }
             if r.clicked() || (r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
                 selected = Some(d.id.clone());
             }
@@ -436,6 +460,8 @@ impl Workbench {
                 stopped |= r.drag_stopped();
             }
         }
+        selected = self.vlan_markers(ui, &segments).or(selected);
+        self.stp_marker(ui, &segments);
         if let Some(id) = open_host {
             self.desktop.host = Some(id);
             self.page = Page::Desktop;

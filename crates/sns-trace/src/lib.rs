@@ -15,6 +15,7 @@ pub struct Query {
     pub protocol: String,
     pub address: String,
     pub correlation: String,
+    pub vlan: Option<u16>,
 }
 impl Query {
     pub fn validate(&self) -> Result<(), Diagnostic> {
@@ -25,6 +26,7 @@ impl Query {
             || self.protocol.len() > 64
             || self.address.len() > 128
             || self.correlation.len() > 128
+            || self.vlan.is_some_and(|vlan| !(1..=4094).contains(&vlan))
         {
             return Err(Diagnostic::new("trace.invalid_filter", "query"));
         }
@@ -36,6 +38,7 @@ impl Query {
             && self.device.as_ref().is_none_or(|d| *d == e.device_id)
             && self.from_us.is_none_or(|t| e.time_us.0 >= t)
             && self.through_us.is_none_or(|t| e.time_us.0 <= t)
+            && self.vlan.is_none_or(|vid| vlan(e) == Some(vid))
             && (self.correlation.trim().is_empty()
                 || self.correlation.trim() == e.correlation_id.as_str())
             && (self.protocol.trim().is_empty() || has_protocol(e, self.protocol.trim()))
@@ -45,10 +48,19 @@ impl Query {
                     .any(|(key, v)| has_address(key, v, self.address.trim())))
     }
 }
+pub fn vlan(event: &TraceEvent) -> Option<u16> {
+    event
+        .payload
+        .get("vlan")
+        .or_else(|| event.payload.get("frame")?.get("vlan"))?
+        .as_u64()?
+        .try_into()
+        .ok()
+}
 fn has_address(key: &str, value: &Value, address: &str) -> bool {
     match value {
         Value::String(s) => {
-            matches!(
+            let known_address = matches!(
                 key,
                 "address"
                     | "source"
@@ -64,7 +76,14 @@ fn has_address(key: &str, value: &Value, address: &str) -> bool {
                     | "destination_mac"
                     | "sender_mac"
                     | "target_mac"
-            ) && s.eq_ignore_ascii_case(address)
+            );
+            (known_address && s.eq_ignore_ascii_case(address))
+                || ((known_address || key == "target")
+                    && s.contains(':')
+                    && address
+                        .parse::<std::net::Ipv6Addr>()
+                        .ok()
+                        .is_some_and(|expected| s.parse::<std::net::Ipv6Addr>() == Ok(expected)))
         }
         Value::Object(o) => o.iter().any(|(k, v)| has_address(k, v, address)),
         Value::Array(a) => a.iter().any(|v| has_address(key, v, address)),
@@ -77,7 +96,12 @@ fn value_has_protocol(v: &Value, protocol: &str) -> bool {
             o.get("protocol").and_then(Value::as_str).is_some_and(|p| {
                 p.eq_ignore_ascii_case(protocol)
                     || (p == "ipv4_transport" && protocol.eq_ignore_ascii_case("ipv4"))
-            }) || (o.contains_key("icmp") && protocol.eq_ignore_ascii_case("icmp"))
+            }) || (o.contains_key("icmp")
+                && if o.get("protocol").and_then(Value::as_str) == Some("ipv6") {
+                    protocol.eq_ignore_ascii_case("icmpv6")
+                } else {
+                    protocol.eq_ignore_ascii_case("icmp")
+                })
                 || o.values().any(|v| value_has_protocol(v, protocol))
         }
         Value::Array(a) => a.iter().any(|v| value_has_protocol(v, protocol)),
@@ -85,10 +109,11 @@ fn value_has_protocol(v: &Value, protocol: &str) -> bool {
     }
 }
 pub fn has_protocol(e: &TraceEvent, protocol: &str) -> bool {
-    e.kind
-        .split('.')
-        .next()
-        .is_some_and(|p| p.eq_ignore_ascii_case(protocol))
+    (protocol.eq_ignore_ascii_case("bpdu") && is_bpdu(e))
+        || e.kind.split('.').next().is_some_and(|p| {
+            p.eq_ignore_ascii_case(protocol)
+                || ((p == "icmpv6" || p == "ndp") && protocol.eq_ignore_ascii_case("ipv6"))
+        })
         || (e.payload.contains_key("icmp") && protocol.eq_ignore_ascii_case("icmp"))
         || e.payload.values().any(|v| value_has_protocol(v, protocol))
         || e.payload
@@ -96,13 +121,22 @@ pub fn has_protocol(e: &TraceEvent, protocol: &str) -> bool {
             .and_then(Value::as_str)
             .is_some_and(|p| p.eq_ignore_ascii_case(protocol))
 }
+pub fn is_bpdu(event: &TraceEvent) -> bool {
+    event.kind.starts_with("stp.bpdu.")
+        || event
+            .payload
+            .get("frame")
+            .and_then(|frame| frame.pointer("/payload/protocol"))
+            .is_some_and(|protocol| protocol == "bpdu")
+}
 pub fn layer(e: &TraceEvent) -> usize {
     let p = e.kind.split('.').next().unwrap_or("");
     match p {
         "application" | "filesystem" | "dhcp" | "dns" | "http" | "admin" | "mail" | "smtp"
         | "pop3" | "p2p" => 3,
         "tcp" | "udp" | "socket" => 2,
-        "icmp" | "ipv4" | "routing" | "nat" | "firewall" | "security" => 1,
+        "icmp" | "ipv4" | "icmpv6" | "ipv6" | "ndp" | "routing" | "nat" | "firewall"
+        | "security" => 1,
         _ => 0,
     }
 }

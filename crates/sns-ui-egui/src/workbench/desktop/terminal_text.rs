@@ -52,6 +52,7 @@ pub(super) fn readable(language: Language, command: Option<&str>, line: &Line) -
         Line::Json { value } => match command? {
             "ipconfig" => ipconfig(language, value),
             "arp" => arp(language, value),
+            "ndp" => ndp(language, value),
             "route" => route(language, value),
             "ls" | "dir" => list(language, value),
             _ => None,
@@ -89,6 +90,29 @@ fn ipconfig(language: Language, value: &Value) -> Option<String> {
             }
             None => lines.push(format(language, "term_ip_none", &[("id", &id)])),
         }
+        if let Some(address) = s(interface, "ipv6_link_local") {
+            lines.push(format(
+                language,
+                "term_ipv6_link_local",
+                &[("id", &id), ("address", &address)],
+            ));
+        }
+        if let Some(entries) = interface
+            .pointer("/ipv6/addresses")
+            .and_then(Value::as_array)
+        {
+            for entry in entries {
+                lines.push(format(
+                    language,
+                    "term_ipv6_static",
+                    &[
+                        ("id", &id),
+                        ("address", &s(entry, "address")?),
+                        ("prefix", &s(entry, "prefix_length")?),
+                    ],
+                ));
+            }
+        }
     }
     let network = value.get("network")?;
     lines.push(match s(network, "default_gateway") {
@@ -116,6 +140,27 @@ fn arp(language: Language, value: &Value) -> Option<String> {
                 ("address", &s(row, "address")?),
                 ("mac", &s(row, "mac")?),
                 ("interface", &s(row, "interface")?),
+            ],
+        ));
+    }
+    Some(lines.join("\n"))
+}
+
+fn ndp(language: Language, value: &Value) -> Option<String> {
+    let rows = value.get("neighbors")?.as_array()?;
+    if rows.is_empty() {
+        return Some(language.text("ipv6.neighbor_empty").to_owned());
+    }
+    let mut lines = Vec::new();
+    for row in rows {
+        lines.push(format(
+            language,
+            "ipv6.neighbor_row",
+            &[
+                ("address", &s(row, "address")?),
+                ("mac", &s(row, "mac")?),
+                ("interface", &s(row, "interface")?),
+                ("expires", &s(row, "expires_us")?),
             ],
         ));
     }

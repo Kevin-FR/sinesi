@@ -959,3 +959,247 @@ fn j7_cloud_project_live_commands_events_and_checkpoint_match_presentation_contr
         .unwrap();
     point.restore().unwrap();
 }
+
+#[test]
+fn switching_projects_read_and_write_with_the_versioned_contract() {
+    let validator = schema("project-j9");
+    for source in [
+        include_bytes!("../../../fixtures/valid/vlan-access.json").as_slice(),
+        include_bytes!("../../../fixtures/valid/vlan-trunk.json"),
+        include_bytes!("../../../fixtures/valid/stp-triangle.json"),
+    ] {
+        let value = serde_json::from_slice(source).unwrap();
+        assert!(
+            validator.is_valid(&value),
+            "{:?}",
+            validator.iter_errors(&value).collect::<Vec<_>>()
+        );
+        let project = sns_project::parse_project(source).unwrap();
+        let normalized = serde_json::to_vec(&project).unwrap();
+        assert!(validator.is_valid(&serde_json::from_slice(&normalized).unwrap()));
+        assert_eq!(sns_project::parse_project(&normalized).unwrap(), project);
+    }
+    let trunk = include_bytes!("../../../fixtures/valid/vlan-trunk.json");
+    let mut value: serde_json::Value = serde_json::from_slice(trunk).unwrap();
+    value["switching"]["ports"]["switch-a-p2"]["vlan"]["allowed"] = serde_json::json!([1, 1]);
+    assert!(!validator.is_valid(&value));
+    assert!(sns_project::parse_project(&serde_json::to_vec(&value).unwrap()).is_err());
+    let mut old: serde_json::Value =
+        serde_json::from_slice(include_bytes!("../../../fixtures/valid/lan.json")).unwrap();
+    assert!(old.get("switching").is_none());
+    old["switching"] = value["switching"].clone();
+    let error = sns_project::parse_project(&serde_json::to_vec(&old).unwrap()).unwrap_err();
+    assert!(
+        error.to_string().starts_with("project.unsupported_version"),
+        "{error}"
+    );
+
+    let project = sns_project::parse_project(trunk).unwrap();
+    let mut engine =
+        sns_engine::Engine::from_project(project.clone(), 42, Default::default()).unwrap();
+    engine
+        .command(sns_model::CommandEnvelope {
+            api_version: 1,
+            command_id: sns_model::Id::new("trunk-ping").unwrap(),
+            project_id: project.project_id,
+            run_id: engine.run_id().clone(),
+            expected_revision: sns_model::Decimal(0),
+            command: sns_model::Command::Ping {
+                source: sns_model::Id::new("host-a").unwrap(),
+                destination: "192.168.1.3".into(),
+                ttl: 64,
+            },
+        })
+        .unwrap();
+    engine.run(10_000, Some(4_000_000)).unwrap();
+    let events = schema("switching-event");
+    let mut tags = 0;
+    for fact in engine
+        .trace()
+        .iter()
+        .filter(|fact| fact.event_schema_version == 12)
+    {
+        let value = serde_json::to_value(fact).unwrap();
+        events.validate(&value).unwrap();
+        tags += usize::from(value.pointer("/payload/frame/vlan").is_some());
+    }
+    assert!(tags > 0);
+    let point = engine.checkpoint().unwrap();
+    schema("checkpoint")
+        .validate(&serde_json::to_value(&point).unwrap())
+        .unwrap();
+    schema("recording")
+        .validate(&serde_json::to_value(engine.recording().unwrap()).unwrap())
+        .unwrap();
+    point.restore().unwrap();
+}
+
+#[test]
+fn stateful_firewall_commands_events_and_checkpoint_use_the_advanced_profile() {
+    use sns_model::*;
+    let project =
+        sns_project::parse_project(include_bytes!("../../../fixtures/valid/private.json")).unwrap();
+    let mut engine = sns_engine::Engine::from_project(project, 42, Default::default()).unwrap();
+    let commands = schema("conntrack-command");
+    for (index, command) in [
+        Command::Security {
+            device: Id::new("gateway").unwrap(),
+            command: SecurityCommand::ConfigureFirewall {
+                config: FirewallConfig {
+                    stateful: true,
+                    ..Default::default()
+                },
+            },
+        },
+        Command::Ping {
+            source: Id::new("host-a").unwrap(),
+            destination: "198.51.100.10".into(),
+            ttl: 64,
+        },
+        Command::Security {
+            device: Id::new("gateway").unwrap(),
+            command: SecurityCommand::PurgeConntrack,
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let validate = matches!(command, Command::Security { .. });
+        let envelope = CommandEnvelope {
+            api_version: 1,
+            command_id: Id::new(format!("security-{index}")).unwrap(),
+            project_id: engine.project().project_id.clone(),
+            run_id: engine.run_id().clone(),
+            expected_revision: Decimal(engine.revision()),
+            command,
+        };
+        if validate {
+            commands
+                .validate(&serde_json::to_value(&envelope).unwrap())
+                .unwrap();
+        }
+        engine.command(envelope).unwrap();
+        engine.run(10_000, Some(engine.now() + 200_000)).unwrap();
+    }
+    assert_eq!(engine.project().schema_version, J9_PROJECT_VERSION);
+    let features = schema("conntrack-event");
+    let events: Vec<_> = engine
+        .trace()
+        .iter()
+        .filter(|fact| fact.kind.starts_with("conntrack."))
+        .collect();
+    assert!(events.len() >= 3);
+    for fact in events {
+        features
+            .validate(&serde_json::to_value(fact).unwrap())
+            .unwrap();
+    }
+    let point = engine.checkpoint().unwrap();
+    schema("checkpoint")
+        .validate(&serde_json::to_value(&point).unwrap())
+        .unwrap();
+    schema("recording")
+        .validate(&serde_json::to_value(engine.recording().unwrap()).unwrap())
+        .unwrap();
+    point.restore().unwrap();
+}
+
+#[test]
+fn stp_llc_frames_and_runtime_state_follow_the_switching_contract() {
+    let project =
+        sns_project::parse_project(include_bytes!("../../../fixtures/valid/stp-triangle.json"))
+            .unwrap();
+    let mut engine = sns_engine::Engine::from_project(project, 42, Default::default()).unwrap();
+    engine.run(20_000, Some(9_000_000)).unwrap();
+    let events = schema("switching-event");
+    let mut tcn = 0;
+    for fact in engine.trace() {
+        assert_eq!(fact.event_schema_version, 12);
+        let value = serde_json::to_value(fact).unwrap();
+        events.validate(&value).unwrap();
+        tcn += usize::from(
+            value.pointer("/payload/bpdu/type").and_then(Value::as_str) == Some("topology_change"),
+        );
+    }
+    assert!(tcn > 0);
+    let checkpoint = engine.checkpoint().unwrap();
+    schema("checkpoint")
+        .validate(&serde_json::to_value(&checkpoint).unwrap())
+        .unwrap();
+    assert_eq!(
+        checkpoint.restore().unwrap().trace_hash(),
+        engine.trace_hash()
+    );
+}
+
+#[test]
+fn ipv6_actions_facts_and_checkpoint_match_the_portable_contracts() {
+    let source = include_bytes!("../../../fixtures/valid/ipv6-scenario.json");
+    let value = serde_json::from_slice(source).unwrap();
+    assert!(schema("network-scenario").is_valid(&value));
+    let scenario = sns_project::parse_scenario(source).unwrap();
+    let command_validator = schema("ipv6-command");
+    let mut envelopes = Vec::new();
+    for action in &scenario.network_actions[1..] {
+        let envelope = serde_json::json!({
+            "api_version": 1,
+            "command_id": action.id,
+            "project_id": scenario.project.project_id,
+            "run_id": "run-42-0",
+            "expected_revision": "0",
+            "command": action.command,
+        });
+        assert!(command_validator.is_valid(&envelope));
+        envelopes.push(envelope);
+    }
+    let mut invalid = envelopes[0].clone();
+    invalid["command"]["payload"]["hop_limit"] = 0.into();
+    assert!(!command_validator.is_valid(&invalid));
+
+    let mut initial = sns_engine::Engine::new(scenario, None, Default::default()).unwrap();
+    initial.run(5000, Some(2500)).unwrap();
+    assert!(
+        initial
+            .trace()
+            .iter()
+            .any(|event| event.kind == "ndp.solicitation.sent")
+    );
+    assert!(
+        !initial
+            .trace()
+            .iter()
+            .any(|event| event.kind == "ndp.advertisement.received")
+    );
+    let boundary = initial.trace().len();
+    let checkpoint = initial.checkpoint().unwrap();
+    let checkpoint_bytes = serde_json::to_vec(&checkpoint).unwrap();
+    assert!(schema("checkpoint").is_valid(&serde_json::from_slice(&checkpoint_bytes).unwrap()));
+
+    let mut restored = sns_engine::Checkpoint::from_bytes(&checkpoint_bytes)
+        .unwrap()
+        .restore()
+        .unwrap();
+    initial.run(5000, None).unwrap();
+    restored.run(5000, None).unwrap();
+    assert!(initial.trace().len() > boundary);
+    assert_eq!(initial.canonical_trace(), restored.canonical_trace());
+    let recording = initial.recording().unwrap();
+    assert!(schema("recording").is_valid(&serde_json::to_value(&recording).unwrap()));
+    assert_eq!(
+        recording.replay().unwrap().canonical_trace(),
+        initial.canonical_trace()
+    );
+
+    let event = schema("ipv6-event");
+    let versioned: Vec<_> = initial
+        .trace()
+        .iter()
+        .filter(|fact| fact.event_schema_version == 12)
+        .collect();
+    assert!(!versioned.is_empty());
+    for fact in versioned {
+        let value = serde_json::to_value(fact).unwrap();
+        let failures: Vec<_> = event.iter_errors(&value).collect();
+        assert!(failures.is_empty(), "{failures:?} for {value}");
+    }
+}

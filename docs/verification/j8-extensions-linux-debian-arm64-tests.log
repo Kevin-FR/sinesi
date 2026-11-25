@@ -1,0 +1,71 @@
++ uname -m
+aarch64
++ . /etc/os-release
++ PRETTY_NAME=Debian GNU/Linux 12 (bookworm)
++ NAME=Debian GNU/Linux
++ VERSION_ID=12
++ VERSION=12 (bookworm)
++ VERSION_CODENAME=bookworm
++ ID=debian
++ HOME_URL=https://www.debian.org/
++ SUPPORT_URL=https://www.debian.org/support
++ BUG_REPORT_URL=https://bugs.debian.org/
++ cat /etc/debian_version
++ echo debian 12.14
++ apt-get update -qq
+debian 12.14
++ apt-get install -y -qq --no-install-recommends python3 pkg-config libwayland-dev libxkbcommon-dev libdbus-1-dev libudev-dev libx11-dev libxi-dev libxcursor-dev libxrandr-dev
++ cd /src
++ rustc --version
+info: syncing channel updates for 1.95.0-aarch64-unknown-linux-gnu
+info: latest update on 2026-04-16 for version 1.95.0 (59807616e 2026-04-14)
+info: downloading component clippy
+rustc 1.95.0 (59807616e 2026-04-14)
++ cargo --version
+cargo 1.95.0 (f2d3ce0bd 2026-03-21)
++ cargo fetch --locked
++ cargo test -p sns-extension-host --locked --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.88s
+     Running unittests src/lib.rs (/target/debug/deps/sns_extension_host-4d4f74ae571bb2b0)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/limits.rs (/target/debug/deps/limits-88cc6fde6d6a702a)
+running 4 tests
+test copied_bytes_are_bounded_by_the_memory_budget ... ok
+test checkpoint_form_names_the_program_without_its_body ... ok
+test events_refuse_format_characters ... ok
+test names_count_characters_and_refuse_format_characters ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests sns_extension_host
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
++ cargo test -p sns-topology --test extensions --locked --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.16s
+     Running tests/extensions.rs (/target/debug/deps/extensions-6977c4992037b849)
+running 4 tests
+test one_installation_per_host_and_no_administration_on_an_extension_page ... ok
+test incompatible_or_undeclared_capabilities_and_limits_leave_other_apps_live ... ok
+test compile_install_save_reopen_echo_replay_and_remove ... ok
+test amplifying_server_stops_instead_of_stalling_virtual_time ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.16s
++ cargo test -p sns-cli --test extensions --locked --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.09s
+     Running tests/extensions.rs (/target/debug/deps/extensions-b966ae5ae3b44942)
+running 1 test
+test portable_extensions_execute_in_the_headless_runner_and_replay ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
++ cargo test -p sns-ui-egui --test extensions --locked --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.55s
+     Running tests/extensions.rs (/target/debug/deps/extensions-248228c06c2403fd)
+running 2 tests
+test checkpoint_from_another_project_refreshes_the_extension_catalogue ... ok
+test author_reads_a_localized_source_error_then_installs_and_activates_the_repair ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
++ cargo build --release --locked --offline -p sns-desktop -p sns-cli
+    Finished `release` profile [optimized] target(s) in 1m 33s
++ python3 packaging/build.py --bin-dir /target/release --output /out/packages
+dpkg-deb: building package 'sinesi' in '/out/packages/sinesi-geu0q6c_/package/sinesi_0.1.0_arm64.deb'.
+/out/packages/sinesi_0.1.0_arm64.deb
++ sha256sum /out/packages/sinesi_0.1.0_arm64.deb
+7089507766107b64c541e1d6ceb6c2dc45d9740a1e6699d49112cf89501c33a2  /out/packages/sinesi_0.1.0_arm64.deb
+exit=0

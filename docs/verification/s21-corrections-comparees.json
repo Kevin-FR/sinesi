@@ -1,0 +1,56 @@
+[
+  {
+    "parcours": "absent",
+    "code_cli": 2,
+    "rapport_sha256": "a62c5f3642312dabbc41ff6620a4665de4b4095337ae9a602b3d371d73a2aba8",
+    "trace_sha256": "9ff99861f43e7c08b29747ccf4c5b748eb993dd5f0bd65f895c7a9316fab90b7",
+    "faits": 16,
+    "objectifs": [
+      {
+        "id": "address",
+        "done": false,
+        "text": "Configurer 2001:db8:1::3/64 sur B.",
+        "explanation": "Dans la fiche de B, vérifie l’adresse IPv6 de host-b-p0. A sollicite l’adresse se terminant par ::3."
+      },
+      {
+        "id": "ping-ipv6",
+        "done": false,
+        "text": "Recevoir sur A la réponse de B en IPv6.",
+        "explanation": "Le récit indique si le voisin répond à la sollicitation. Après la correction, reteste avec ping -c 1 2001:db8:1::3 depuis A."
+      },
+      {
+        "id": "ping-ipv4",
+        "done": false,
+        "text": "Recevoir sur A la réponse de B en IPv4.",
+        "explanation": "Envoie ping -c 1 192.168.1.3 depuis A pour vérifier l’IPv4."
+      }
+    ]
+  },
+  {
+    "parcours": "repaired",
+    "code_cli": 0,
+    "rapport_sha256": "52f9cc90a6a6d0644ff6a9cd522efe2bc5dc1acccd92379c20a8365d729b2d25",
+    "trace_sha256": "bfae9eb99dbadb669af7cc35445e724cb9dc5e82b79d9ff563db25b2ecbbbb3c",
+    "faits": 76,
+    "objectifs": [
+      {
+        "id": "address",
+        "done": true,
+        "text": "Configurer 2001:db8:1::3/64 sur B.",
+        "explanation": null
+      },
+      {
+        "id": "ping-ipv6",
+        "done": true,
+        "text": "Recevoir sur A la réponse de B en IPv6.",
+        "explanation": null
+      },
+      {
+        "id": "ping-ipv4",
+        "done": true,
+        "text": "Recevoir sur A la réponse de B en IPv4.",
+        "explanation": null
+      }
+    ]
+  }
+]

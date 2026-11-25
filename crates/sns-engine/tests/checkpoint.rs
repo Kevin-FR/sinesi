@@ -124,6 +124,67 @@ fn corrupt_incompatible_and_forged_reachable_state_are_rejected() {
     assert_eq!(p.restore().err().unwrap().code, "checkpoint.incompatible");
     assert!(Checkpoint::from_bytes(b"{}").is_err());
 }
+
+#[test]
+fn extension_checkpoint_preserves_reference_bytes_and_reads_the_compact_state() {
+    let scenario = serde_json::from_str(include_str!(
+        "../../../fixtures/valid/extension-scenario.json"
+    ))
+    .unwrap();
+    let mut original = Engine::new(scenario, None, Limits::default()).unwrap();
+    original.run(20_000, Some(3_000_000)).unwrap();
+    let full = original.checkpoint().unwrap();
+    assert_eq!(
+        full.runtime_sha256,
+        "3946bacb7c3bfb57a77e5a7cc02670319fac5733aba4cf915fc2c5118387f4e7"
+    );
+
+    let application_path = "/applications/hosts/$entries";
+    let mut compact = full.clone();
+    for installation in [
+        "0/1/apps/$entries/1",
+        "1/1/apps/$entries/0",
+        "1/1/apps/$entries/1",
+    ] {
+        let program = compact
+            .runtime_state
+            .pointer_mut(&format!("{application_path}/{installation}/1/extension"))
+            .and_then(serde_json::Value::as_object_mut)
+            .unwrap();
+        assert!(program.remove("modules").is_some());
+    }
+    compact.runtime_sha256 =
+        "6981dc996566fb993b6b8db840512dbc1ec587f13edde09b1a0b85f55c9a4a00".into();
+    let mut from_full = full.restore().unwrap();
+    let mut from_compact = compact.restore().unwrap();
+    let prefix = original.canonical_trace();
+    original.run(20_000, Some(61_000_000)).unwrap();
+    let continued = original.canonical_trace();
+    assert!(continued.starts_with(&prefix) && continued.len() > prefix.len());
+    for engine in [&mut from_full, &mut from_compact] {
+        engine.run(20_000, Some(61_000_000)).unwrap();
+        assert_eq!(engine.canonical_trace(), continued);
+    }
+
+    let mut forged = full;
+    let modules = forged
+        .runtime_state
+        .pointer_mut(&format!(
+            "{application_path}/0/1/apps/$entries/1/1/extension/modules"
+        ))
+        .unwrap();
+    *modules = serde_json::json!({"$entries": []});
+    use sha2::{Digest, Sha256};
+    forged.runtime_sha256 = format!(
+        "{:x}",
+        Sha256::digest(serde_json::to_vec(&forged.runtime_state).unwrap())
+    );
+    assert_eq!(
+        forged.restore().err().unwrap().code,
+        "checkpoint.incompatible"
+    );
+}
+
 fn app(e: &mut Engine, name: &str, host: &str, command: AppCommand) {
     cmd(
         e,

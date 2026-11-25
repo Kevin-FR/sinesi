@@ -31,7 +31,9 @@ fn malformed_rip_cannot_update_the_forwarding_table() {
             frame_id: Decimal(1),
             source_mac: "02:01:00:00:00:04".into(),
             destination_mac: "ff:ff:ff:ff:ff:ff".into(),
-            ether_type: 0x0800,
+            ether_type: Some(0x0800),
+            llc: None,
+            vlan: None,
             payload: Payload::Ipv4Transport {
                 source: source.parse().unwrap(),
                 destination: "224.0.0.9".parse().unwrap(),

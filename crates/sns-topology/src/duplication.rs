@@ -270,6 +270,21 @@ pub fn duplicate_selection(
         }
     }
     let mut next = source.clone();
+    if let Some(switching) = &mut next.switching {
+        let original = source.switching.as_ref().unwrap();
+        switching.ports.extend(
+            original
+                .ports
+                .iter()
+                .filter_map(|(port, config)| Some((identities.get(port)?.clone(), config.clone()))),
+        );
+        if let Some(stp) = &mut switching.stp {
+            stp.priorities
+                .extend(original.stp.as_ref().unwrap().priorities.iter().filter_map(
+                    |(device, priority)| Some((identities.get(device)?.clone(), *priority)),
+                ));
+        }
+    }
     let mut created = BTreeSet::new();
     let mut messages = BTreeMap::new();
     for mut d in devices {
@@ -279,6 +294,9 @@ pub fn duplicate_selection(
         for i in &mut d.interfaces {
             i.id = identities[&i.id].clone();
             i.mac = macs[&i.mac.to_ascii_lowercase()].clone();
+            if let Some(ipv6) = &mut i.ipv6 {
+                ipv6.addresses.clear();
+            }
         }
         for a in &mut d.applications {
             a.id = identities[&a.id].clone();
@@ -395,7 +413,8 @@ pub fn duplicate_selection(
         potential_conflicts,
     })
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Alignment {
     Left,
     HorizontalCenter,

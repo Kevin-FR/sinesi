@@ -1,0 +1,442 @@
+{
+  "scenario_schema_version": 2,
+  "project": {
+    "schema_version": 2,
+    "semantic_profile": "sns-educational-lan-v1",
+    "project_id": "project-lan",
+    "name": "Extensions pédagogiques : écho TCP et page dynamique",
+    "devices": [
+      {
+        "id": "host-a",
+        "kind": "workstation",
+        "label": "Poste A",
+        "interfaces": [
+          {
+            "id": "host-a-p0",
+            "mac": "02:00:00:00:00:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.2",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "host-b",
+        "kind": "notebook",
+        "label": "Portable B",
+        "interfaces": [
+          {
+            "id": "host-b-p0",
+            "mac": "02:00:00:00:01:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.3",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": [
+          {
+            "path": "/www/class.html",
+            "media_type": "text/html",
+            "data_base64": "PGgxPlNhbGxlIGRlIGNsYXNzZTwvaDE+"
+          }
+        ]
+      },
+      {
+        "id": "host-c",
+        "kind": "workstation",
+        "label": "Poste C",
+        "interfaces": [
+          {
+            "id": "host-c-p0",
+            "mac": "02:00:00:00:02:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.4",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "switch",
+        "kind": "switch",
+        "label": "Commutateur",
+        "interfaces": [
+          {
+            "id": "switch-p0",
+            "mac": "02:00:00:00:03:01",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p1",
+            "mac": "02:00:00:00:03:02",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p2",
+            "mac": "02:00:00:00:03:03",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p3",
+            "mac": "02:00:00:00:03:04",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p4",
+            "mac": "02:00:00:00:03:05",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p5",
+            "mac": "02:00:00:00:03:06",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p6",
+            "mac": "02:00:00:00:03:07",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p7",
+            "mac": "02:00:00:00:03:08",
+            "medium": "ethernet",
+            "ipv4": null
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      }
+    ],
+    "links": [
+      {
+        "id": "cable-host-a",
+        "endpoints": [
+          "host-a-p0",
+          "switch-p0"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-b",
+        "endpoints": [
+          "host-b-p0",
+          "switch-p1"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-c",
+        "endpoints": [
+          "host-c-p0",
+          "switch-p2"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      }
+    ],
+    "layout": {
+      "devices": [
+        {
+          "device_id": "host-a",
+          "x": 120,
+          "y": 100
+        },
+        {
+          "device_id": "host-b",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "device_id": "host-c",
+          "x": 420,
+          "y": 320
+        },
+        {
+          "device_id": "switch",
+          "x": 230,
+          "y": 220
+        }
+      ]
+    },
+    "annotations": [],
+    "resources": [
+      {
+        "id": "class-client-source",
+        "media_type": "application/vnd.sinesi.extension+json",
+        "data_base64": "eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiQ2xpZW50IGRlIGxhIGNsYXNzZSIsInJvbGUiOiJjbGllbnQiLCJlbnRyeSI6Im1haW4uc25zIiwicm91dGUiOm51bGwsImNhcGFiaWxpdGllcyI6WyJ0Y3AiXSwiaW5zdHJ1Y3Rpb25zIjoxMjgsIm1lbW9yeV9ieXRlcyI6NjU1MzYsInNvdXJjZXMiOnsibWFpbi5zbnMiOiJqdW1wIGhhbmRsZXIuc25zXG4iLCJoYW5kbGVyLnNucyI6ImlucHV0XG5hcHBlbmQgXCI/XCJcbnJldHVyblxuIn19"
+      },
+      {
+        "id": "class-echo-source",
+        "media_type": "application/vnd.sinesi.extension+json",
+        "data_base64": "eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiw4ljaG8gZGUgbGEgY2xhc3NlIiwicm9sZSI6InNlcnZlciIsImVudHJ5IjoibWFpbi5zbnMiLCJyb3V0ZSI6bnVsbCwiY2FwYWJpbGl0aWVzIjpbInRjcCIsImV2ZW50cyJdLCJpbnN0cnVjdGlvbnMiOjEyOCwibWVtb3J5X2J5dGVzIjo2NTUzNiwic291cmNlcyI6eyJtYWluLnNucyI6Imp1bXAgaGFuZGxlci5zbnNcbiIsImhhbmRsZXIuc25zIjoiaW5wdXRcbmFwcGVuZCBcIiAhXCJcbmV2ZW50IFwiUsOpcG9uc2Ugw6ljaG9cIlxucmV0dXJuXG4ifX0="
+      },
+      {
+        "id": "class-page-source",
+        "media_type": "application/vnd.sinesi.extension+json",
+        "data_base64": "eyJ2ZXJzaW9uIjoxLCJuYW1lIjoiUGFnZSBkZSBsYSBjbGFzc2UiLCJyb2xlIjoicGFnZSIsImVudHJ5IjoibWFpbi5zbnMiLCJyb3V0ZSI6Ii9leHRlbnNpb24iLCJjYXBhYmlsaXRpZXMiOlsiaHR0cCIsInJlYWRfZmlsZXMiXSwiaW5zdHJ1Y3Rpb25zIjoxMjgsIm1lbW9yeV9ieXRlcyI6NjU1MzYsInNvdXJjZXMiOnsibWFpbi5zbnMiOiJqdW1wIGhhbmRsZXIuc25zXG4iLCJoYW5kbGVyLnNucyI6InJlYWQgXCIvd3d3L2NsYXNzLmh0bWxcIlxuYXBwZW5kIFwiPHA+UGFnZSBkeW5hbWlxdWU8L3A+XCJcbnJldHVyblxuIn19"
+      }
+    ],
+    "extensions": [
+      {
+        "id": "class-client",
+        "api_version": 1,
+        "resource_id": "class-client-source",
+        "enabled": false
+      },
+      {
+        "id": "class-echo",
+        "api_version": 1,
+        "resource_id": "class-echo-source",
+        "enabled": false
+      },
+      {
+        "id": "class-page",
+        "api_version": 1,
+        "resource_id": "class-page-source",
+        "enabled": false
+      }
+    ],
+    "lan": {
+      "host-a": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-b": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-c": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "switch": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      }
+    }
+  },
+  "seed": "42",
+  "actions": [],
+  "prototype_servers": [],
+  "network_actions": [
+    {
+      "id": "install-custom-client",
+      "at_us": "1000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "install_extension",
+            "application": "custom-client",
+            "extension": "class-client"
+          }
+        }
+      }
+    },
+    {
+      "id": "install-custom-echo",
+      "at_us": "1000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "install_extension",
+            "application": "custom-echo",
+            "extension": "class-echo"
+          }
+        }
+      }
+    },
+    {
+      "id": "install-custom-page",
+      "at_us": "1000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "install_extension",
+            "application": "custom-page",
+            "extension": "class-page"
+          }
+        }
+      }
+    },
+    {
+      "id": "activate-custom-client",
+      "at_us": "2000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "set_extension_active",
+            "application": "custom-client",
+            "active": true
+          }
+        }
+      }
+    },
+    {
+      "id": "activate-custom-echo",
+      "at_us": "2000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "set_extension_active",
+            "application": "custom-echo",
+            "active": true
+          }
+        }
+      }
+    },
+    {
+      "id": "activate-custom-page",
+      "at_us": "2000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "set_extension_active",
+            "application": "custom-page",
+            "active": true
+          }
+        }
+      }
+    },
+    {
+      "id": "install-browser",
+      "at_us": "2500",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "install",
+            "application": "browser",
+            "software": "web_browser"
+          }
+        }
+      }
+    },
+    {
+      "id": "start-echo",
+      "at_us": "3000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "start_server",
+            "application": "custom-echo",
+            "port": 7777
+          }
+        }
+      }
+    },
+    {
+      "id": "start-page",
+      "at_us": "3000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-b",
+          "command": {
+            "operation": "start_server",
+            "application": "custom-page",
+            "port": 80
+          }
+        }
+      }
+    },
+    {
+      "id": "connect",
+      "at_us": "4000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "connect",
+            "application": "custom-client",
+            "target": "192.168.1.3",
+            "port": 7777
+          }
+        }
+      }
+    },
+    {
+      "id": "send",
+      "at_us": "200000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "send",
+            "application": "custom-client",
+            "text": "Bonjour"
+          }
+        }
+      }
+    },
+    {
+      "id": "browse",
+      "at_us": "400000",
+      "command": {
+        "type": "app.command",
+        "payload": {
+          "device": "host-a",
+          "command": {
+            "operation": "navigate",
+            "application": "browser",
+            "url": "http://192.168.1.3/extension"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1697,7 +1697,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `filius`; état du référentiel : `removed`.
 - Exigence : Tracer l’ancien export SVG comme fonction retirée de l’interface; une réintroduction est optionnelle.
 - Recette : La matrice distingue export SVG retiré et export PNG actif sans annoncer SVG livré.
-- Composant : `reporting`; jalon : `J9`; état : `not_started`.
+- Composant : `reporting`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : F-TOP-001, F-OBS-001.
 - Preuve : [_archive/filius-master/Changelog.md](../../_archive/filius-master/Changelog.md#L149), ligne 149, `Remove svg export`.
 
@@ -1713,7 +1713,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Créer un logiciel client/serveur depuis des modèles et des métadonnées.
 - Recette : Un exemple echo personnalisé apparaît dans le catalogue de logiciels.
-- Composant : `extensions`; jalon : `J8`; état : `not_started`.
+- Composant : `extensions`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-OS-005, F-OS-006.
 - Preuve : [_archive/filius-master/src/main/java/filius/gui/quelltextsicht/FrameSoftwareWizard.java](../../_archive/filius-master/src/main/java/filius/gui/quelltextsicht/FrameSoftwareWizard.java#L47), ligne 47, `public class FrameSoftwareWizard`.
 
@@ -1724,7 +1724,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Éditer plusieurs sources, lancer la construction et afficher les erreurs localisées.
 - Recette : Une erreur de source est reliée au fichier et à la ligne; une version correcte peut être installée.
-- Composant : `extensions`; jalon : `J8`; état : `not_started`.
+- Composant : `extensions`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-OS-005, F-OS-006.
 - Preuve : [_archive/filius-master/src/main/java/filius/gui/quelltextsicht/PanelCompiler.java](../../_archive/filius-master/src/main/java/filius/gui/quelltextsicht/PanelCompiler.java#L162), ligne 162, `private boolean kompilieren`.
 
@@ -1735,7 +1735,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Créer, réouvrir, supprimer et embarquer les extensions avec le scénario sans exécution automatique à l’import.
 - Recette : Un scénario exporté référence son extension; à l’ouverture, son activation requiert une action explicite.
-- Composant : `extensions`; jalon : `J8`; état : `not_started`.
+- Composant : `extensions`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-OS-005, F-OS-006.
 - Preuve : [_archive/filius-master/src/main/java/filius/gui/quelltextsicht/PanelVerwaltung.java](../../_archive/filius-master/src/main/java/filius/gui/quelltextsicht/PanelVerwaltung.java#L65), ligne 65, `public class PanelVerwaltung`.
 
@@ -1746,7 +1746,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Exposer sockets simulées, fichiers virtuels, événements et pages dynamiques via un contrat versionné.
 - Recette : Une extension ne peut accéder qu’aux capacités déclarées et fonctionne dans un scénario headless.
-- Composant : `extensions`; jalon : `J8`; état : `not_started`.
+- Composant : `extensions`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-OS-005, F-OS-006.
 - Preuve : [_archive/filius-master/src/main/java/filius/software/www/WebServerPlugIn.java](../../_archive/filius-master/src/main/java/filius/software/www/WebServerPlugIn.java#L44), ligne 44, `public abstract class WebServerPlugIn`.
 
@@ -1768,7 +1768,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Exécuter les extensions dans une frontière isolée avec limites mémoire/instructions et sans accès hôte implicite.
 - Recette : Une boucle infinie est interrompue par quota; ni fichiers réels ni réseau réel ne sont accessibles sans capacité dédiée.
-- Composant : `extensions`; jalon : `J8`; état : `not_started`.
+- Composant : `extensions`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-OS-005, F-OS-006.
 
 
@@ -1944,7 +1944,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Exécuter tous les réseaux simulés sans accès Internet ni privilèges système.
 - Recette : Les recettes LAN, DNS et HTTP réussissent réseau réel coupé; aucun port réel n’est ouvert.
-- Composant : `quality`; jalon : `J0`; état : `in_progress`.
+- Composant : `quality`; jalon : `J0`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-nfr-002"></a>
@@ -1994,7 +1994,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Limiter archives, chemins, XML et HTML; séparer contenu simulé et accès hôte.
 - Recette : Des archives à chemins sortants, XML à entités externes et pages tentant une requête réelle sont rejetées.
-- Composant : `quality`; jalon : `J0`; état : `in_progress`.
+- Composant : `quality`; jalon : `J0`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-nfr-007"></a>
@@ -2039,7 +2039,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Étendre le modèle aux adresses IPv6, NDP et ICMPv6 dans un lot distinct.
 - Recette : Un LAN double pile résout ses voisins et échange des pings IPv6.
-- Composant : `future`; jalon : `J9`; état : `not_started`.
+- Composant : `future`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-adv-002"></a>
@@ -2049,7 +2049,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Ajouter VLAN, trunks et protocole de prévention des boucles avec contrats propres.
 - Recette : Deux VLAN restent isolés et une boucle est traitée par le protocole retenu.
-- Composant : `future`; jalon : `J9`; état : `not_started`.
+- Composant : `future`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-adv-003"></a>
@@ -2058,8 +2058,8 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Étudier TLS, DNS supplémentaires, routage avancé et suivi de connexion réel.
-- Recette : Chaque protocole ajouté possède sa matrice de conformité et un scénario pédagogique dédié.
-- Composant : `future`; jalon : `J9`; état : `not_started`.
+- Recette : Le lot A de D-023 couvre suivi IPv4, ordre NAT/pare-feu, retour établi, paquet invalide, ICMP associé, expiration, saturation et fermeture. Les parcours historiques donnent les mêmes verdicts. Le scénario de cours et son rejeu montrent acceptation, retour attendu et refus après expiration. La table ouvre le fait de trace correspondant.
+- Composant : `future`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-adv-004"></a>
@@ -2078,8 +2078,8 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Étudier l’édition partagée et les sessions de simulation synchronisées.
-- Recette : Deux éditeurs convergent sur le même projet avec conflits explicités.
-- Composant : `future`; jalon : `J9`; état : `not_started`.
+- Recette : Deux éditeurs convergent sur les identités, la révision et l’empreinte canonique. Un conflit expose les entités en cause et laisse réviser l’intention. Le transport local requiert une activation explicite et vérifie protocole, profil et code de session. Les files, instantanés et baux respectent leurs bornes. Deux machines autorisées réouvrent les copies après une session et une modification issue de la simulation locale. Les fichiers de projet excluent les métadonnées de session.
+- Composant : `future`; jalon : `J9`; état : `in_progress`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-adv-006"></a>
@@ -2089,7 +2089,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Étudier un adaptateur web du moteur et ses restrictions.
 - Recette : Un scénario de référence donne la même trace que l’adaptateur desktop.
-- Composant : `future`; jalon : `J9`; état : `not_started`.
+- Composant : `future`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
 

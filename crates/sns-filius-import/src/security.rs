@@ -341,6 +341,7 @@ pub(super) fn firewall(
         }
         Some(FirewallConfig {
             enabled: boolean(get(0, if built_in { "false" } else { "true" }))?,
+            stateful: false,
             default_policy: verdict(get(1, "0"))?,
             syn_only,
             filter_udp: boolean(get(4, "true"))?,

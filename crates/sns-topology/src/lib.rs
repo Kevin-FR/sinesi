@@ -1,13 +1,20 @@
 //! Transactional topology commands, independent of rendering and simulation.
 mod advice;
+mod collaboration;
 mod duplication;
 pub use advice::*;
+pub use collaboration::EditScope;
 pub use duplication::*;
 use sns_model::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Debug)]
 pub enum Edit {
+    StoreExtension {
+        id: Option<Id>,
+        manifest: sns_extension_host::Manifest,
+    },
+    RemoveExtension(Id),
     SetSymbol {
         device: Id,
         symbol: Option<DeviceSymbol>,
@@ -43,6 +50,7 @@ pub enum Edit {
         b: Id,
     },
     Configure(Box<Device>, LanConfig),
+    ConfigureSwitching(SwitchingConfig),
     Connect {
         a: Id,
         b: Id,
@@ -72,6 +80,20 @@ pub struct Editor {
     saved: Project,
     unsaved: bool,
 }
+fn authored_extension<'a>(project: &'a Project, id: &Id) -> Result<&'a Extension, Diagnostic> {
+    project
+        .extensions
+        .iter()
+        .find(|e| {
+            &e.id == id
+                && project
+                    .resources
+                    .iter()
+                    .any(|r| r.id == e.resource_id && r.media_type == EXTENSION_MEDIA_TYPE)
+        })
+        .ok_or_else(|| Diagnostic::new("extension.unsupported_format", id.as_str()))
+}
+
 /// Shared initial placement, without cloning host applications or files.
 pub fn complete_positions(project: &Project) -> Vec<Position> {
     let mut positions = project.layout.devices.clone();
@@ -143,6 +165,7 @@ impl Editor {
             resources: vec![],
             extensions: vec![],
             lan: BTreeMap::new(),
+            switching: None,
         })
         .unwrap()
     }
@@ -163,6 +186,14 @@ impl Editor {
         &mut self,
         source: Project,
         presentation_devices: &BTreeSet<Id>,
+    ) -> Result<(), Diagnostic> {
+        self.accept_runtime_checked(source, presentation_devices, |_| Ok(()))
+    }
+    fn accept_runtime_checked(
+        &mut self,
+        source: Project,
+        presentation_devices: &BTreeSet<Id>,
+        check: impl FnOnce(&Project) -> Result<(), Diagnostic>,
     ) -> Result<(), Diagnostic> {
         source.validate()?;
         if source.project_id != self.project.project_id {
@@ -188,7 +219,11 @@ impl Editor {
             project.semantic_profile = source.semantic_profile;
         }
         project.validate()?;
+        check(&project)?;
         if project != self.project {
+            if self.undo.len() == 100 {
+                self.undo.remove(0);
+            }
             self.undo.push(self.project.clone());
             self.redo.clear();
             self.project = project;
@@ -230,6 +265,14 @@ impl Editor {
         }
     }
     pub fn apply(&mut self, expected_revision: u64, edit: Edit) -> Result<EditResult, Diagnostic> {
+        self.apply_checked(expected_revision, edit, |_| Ok(()))
+    }
+    fn apply_checked(
+        &mut self,
+        expected_revision: u64,
+        edit: Edit,
+        check: impl FnOnce(&Project) -> Result<(), Diagnostic>,
+    ) -> Result<EditResult, Diagnostic> {
         if expected_revision != self.revision {
             return Err(Diagnostic::new("state.revision_conflict", "project"));
         }
@@ -246,6 +289,50 @@ impl Editor {
         let mut result = EditResult::default();
         let edited: Result<(), Diagnostic> = (|| {
             match edit {
+                Edit::StoreExtension { id, manifest } => {
+                    let (id, resource) = if let Some(id) = id {
+                        let existing = authored_extension(&next, &id)?;
+                        if next.devices.iter().flat_map(|d| &d.applications).any(|a| {
+                            a.config
+                                .get(EXTENSION_CONFIG_KEY)
+                                .is_some_and(|v| v == id.as_str())
+                                && a.kind != manifest.role.software().id()
+                        }) {
+                            return Err(Diagnostic::new("extension.in_use", id.as_str()));
+                        }
+                        let resource = if next
+                            .extensions
+                            .iter()
+                            .any(|e| e.id != id && e.resource_id == existing.resource_id)
+                        {
+                            self.id("extension-source")
+                        } else {
+                            existing.resource_id.clone()
+                        };
+                        (id, resource)
+                    } else {
+                        (self.id("extension"), self.id("extension-source"))
+                    };
+                    let (extension, source) = manifest.package(id.clone(), resource.clone())?;
+                    next.extensions.retain(|e| e.id != id);
+                    next.resources.retain(|r| r.id != resource);
+                    next.extensions.push(extension);
+                    next.resources.push(source);
+                }
+                Edit::RemoveExtension(id) => {
+                    let resource = authored_extension(&next, &id)?.resource_id.clone();
+                    if next.devices.iter().flat_map(|d| &d.applications).any(|a| {
+                        a.config
+                            .get(EXTENSION_CONFIG_KEY)
+                            .is_some_and(|v| v == id.as_str())
+                    }) {
+                        return Err(Diagnostic::new("extension.in_use", id.as_str()));
+                    }
+                    next.extensions.retain(|e| e.id != id);
+                    if !next.extensions.iter().any(|e| e.resource_id == resource) {
+                        next.resources.retain(|r| r.id != resource);
+                    }
+                }
                 Edit::SetSymbol { device, symbol } => {
                     next = next.with_symbol(&device, symbol)?;
                 }
@@ -315,6 +402,7 @@ impl Editor {
                             mac,
                             medium: Medium::Ethernet,
                             ipv4: None,
+                            ipv6: None,
                         });
                     }
                     if kind == DeviceKind::Router && next.schema_version < 4 {
@@ -452,6 +540,7 @@ impl Editor {
                                     mac,
                                     medium: Medium::Ethernet,
                                     ipv4: None,
+                                    ipv6: None,
                                 });
                         }
                     }
@@ -550,6 +639,17 @@ impl Editor {
                         next.schema_version = 8;
                         next.semantic_profile = PRESENTATION_PROFILE.into();
                     }
+                    if next.schema_version < J9_PROJECT_VERSION
+                        && (device.interfaces.iter().any(|i| i.ipv6.is_some())
+                            || device
+                                .network
+                                .firewall
+                                .as_ref()
+                                .is_some_and(|firewall| firewall.stateful))
+                    {
+                        next.schema_version = J9_PROJECT_VERSION;
+                        next.semantic_profile = J9_PROJECT_PROFILE.into();
+                    }
                     next.lan.insert(device.id.clone(), config);
                     *old = device;
                 }
@@ -576,6 +676,13 @@ impl Editor {
                         jitter_us: Decimal(0),
                     });
                 }
+                Edit::ConfigureSwitching(config) => {
+                    if !config.is_empty() && next.schema_version < J9_PROJECT_VERSION {
+                        next.schema_version = J9_PROJECT_VERSION;
+                        next.semantic_profile = J9_PROJECT_PROFILE.into();
+                    }
+                    next.switching = (!config.is_empty()).then_some(config);
+                }
                 Edit::Delete(ids) => {
                     let ports: BTreeSet<_> = next
                         .devices
@@ -590,6 +697,15 @@ impl Editor {
                     next.layout.devices.retain(|p| !ids.contains(&p.device_id));
                     next.annotations.retain(|a| !ids.contains(&a.id));
                     next.lan.retain(|id, _| !ids.contains(id));
+                    if let Some(switching) = &mut next.switching {
+                        switching.ports.retain(|port, _| !ports.contains(port));
+                        if let Some(stp) = &mut switching.stp {
+                            stp.priorities.retain(|device, _| !ids.contains(device));
+                        }
+                        if switching.is_empty() {
+                            next.switching = None;
+                        }
+                    }
                 }
                 Edit::Disconnect(id) => {
                     let d = next
@@ -620,7 +736,7 @@ impl Editor {
             self.serial = initial_serial;
             return Err(error);
         }
-        if let Err(error) = next.validate() {
+        if let Err(error) = next.validate().and_then(|()| check(&next)) {
             self.serial = initial_serial;
             return Err(error);
         }

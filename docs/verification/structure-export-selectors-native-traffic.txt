@@ -1,0 +1,38 @@
+N°	Temps (µs)	Événement	Équipement	Interface	Direction	Protocole	Couche	Corrélation
+1	0	icmp.echo.requested	host-a	—	—	icmp	Réseau	lan-ui-1
+2	0	ipv4.route.selected	host-a	host-a-p0	—	ipv4	Réseau	lan-ui-1
+3	0	arp.request	host-a	host-a-p0	—	arp	Accès réseau	lan-ui-1
+4	0	ethernet.sent	host-a	host-a-p0	Envoi	arp	Accès réseau	lan-ui-1
+5	1000	ethernet.received	switch	switch-p0	Réception	arp	Accès réseau	lan-ui-1
+6	1000	switch.sat.learned	switch	switch-p0	—	switch	Accès réseau	lan-ui-1
+7	1000	switch.flood	switch	—	—	switch	Accès réseau	lan-ui-1
+8	1000	ethernet.sent	switch	switch-p1	Envoi	arp	Accès réseau	lan-ui-1
+9	1000	ethernet.sent	switch	switch-p2	Envoi	arp	Accès réseau	lan-ui-1
+10	2000	ethernet.received	host-b	host-b-p0	Réception	arp	Accès réseau	lan-ui-1
+11	2000	arp.cache.learned	host-b	host-b-p0	—	arp	Accès réseau	lan-ui-1
+12	2000	arp.reply	host-b	host-b-p0	—	arp	Accès réseau	lan-ui-1
+13	2000	ethernet.sent	host-b	host-b-p0	Envoi	arp	Accès réseau	lan-ui-1
+14	2000	ethernet.received	host-c	host-c-p0	Réception	arp	Accès réseau	lan-ui-1
+15	3000	ethernet.received	switch	switch-p1	Réception	arp	Accès réseau	lan-ui-1
+16	3000	switch.sat.learned	switch	switch-p1	—	switch	Accès réseau	lan-ui-1
+17	3000	switch.forward	switch	—	—	switch	Accès réseau	lan-ui-1
+18	3000	ethernet.sent	switch	switch-p0	Envoi	arp	Accès réseau	lan-ui-1
+19	4000	ethernet.received	host-a	host-a-p0	Réception	arp	Accès réseau	lan-ui-1
+20	4000	arp.cache.learned	host-a	host-a-p0	—	arp	Accès réseau	lan-ui-1
+21	4000	ethernet.sent	host-a	host-a-p0	Envoi	ipv4	Accès réseau	lan-ui-1
+22	5000	ethernet.received	switch	switch-p0	Réception	ipv4	Accès réseau	lan-ui-1
+23	5000	switch.sat.learned	switch	switch-p0	—	switch	Accès réseau	lan-ui-1
+24	5000	switch.forward	switch	—	—	switch	Accès réseau	lan-ui-1
+25	5000	ethernet.sent	switch	switch-p1	Envoi	ipv4	Accès réseau	lan-ui-1
+26	6000	ethernet.received	host-b	host-b-p0	Réception	ipv4	Accès réseau	lan-ui-1
+27	6000	ipv4.delivered	host-b	—	—	ipv4	Réseau	lan-ui-1
+28	6000	icmp.echo.received	host-b	—	Réception	icmp	Réseau	lan-ui-1
+29	6000	arp.cache.hit	host-b	host-b-p0	—	arp	Accès réseau	lan-ui-1
+30	6000	ethernet.sent	host-b	host-b-p0	Envoi	ipv4	Accès réseau	lan-ui-1
+31	7000	ethernet.received	switch	switch-p1	Réception	ipv4	Accès réseau	lan-ui-1
+32	7000	switch.sat.learned	switch	switch-p1	—	switch	Accès réseau	lan-ui-1
+33	7000	switch.forward	switch	—	—	switch	Accès réseau	lan-ui-1
+34	7000	ethernet.sent	switch	switch-p0	Envoi	ipv4	Accès réseau	lan-ui-1
+35	8000	ethernet.received	host-a	host-a-p0	Réception	ipv4	Accès réseau	lan-ui-1
+36	8000	ipv4.delivered	host-a	—	—	ipv4	Réseau	lan-ui-1
+37	8000	icmp.echo.reply	host-a	—	—	icmp	Réseau	lan-ui-1

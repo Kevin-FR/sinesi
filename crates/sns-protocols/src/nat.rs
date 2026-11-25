@@ -37,7 +37,7 @@ pub struct Nat {
 }
 fn tuple(p: &Payload) -> Option<(Protocol, NatEndpoint, NatEndpoint)> {
     let (source, destination, a, b, protocol) = match p {
-        Payload::Arp { .. } => return None,
+        Payload::Arp { .. } | Payload::Ipv6 { .. } | Payload::Bpdu { .. } => return None,
         Payload::Ipv4 {
             source,
             destination,

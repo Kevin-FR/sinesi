@@ -76,25 +76,24 @@ impl Workbench {
         // Row 2: document commands; Expert adds the advanced transactions.
         ui.horizontal_wrapped(|ui| {
             if self.mode != Mode::Simulation {
+                let enabled = (self.editor.can_undo(), self.editor.can_redo());
+                #[cfg(not(target_arch = "wasm32"))]
+                let enabled = if self.collaboration.shared() {
+                    (true, true)
+                } else {
+                    enabled
+                };
                 if ui
-                    .add_enabled(
-                        self.editor.can_undo(),
-                        egui::Button::new(language.text("undo")),
-                    )
+                    .add_enabled(enabled.0, egui::Button::new(language.text("undo")))
                     .clicked()
                 {
-                    self.editor.undo();
-                    self.refresh_draft();
+                    self.edit_history(true);
                 }
                 if ui
-                    .add_enabled(
-                        self.editor.can_redo(),
-                        egui::Button::new(language.text("redo")),
-                    )
+                    .add_enabled(enabled.1, egui::Button::new(language.text("redo")))
                     .clicked()
                 {
-                    self.editor.redo();
-                    self.refresh_draft();
+                    self.edit_history(false);
                 }
             }
             if ui.button(language.text("new")).clicked() {
@@ -111,6 +110,8 @@ impl Workbench {
             }
             self.examples_menu(ui);
             self.session_toolbar(ui);
+            #[cfg(not(target_arch = "wasm32"))]
+            self.collaboration_toolbar(ui);
             if self.expert() {
                 if ui.button(language.text("import_filius")).clicked() {
                     self.replace(Replacement::ImportFilius);
@@ -123,8 +124,15 @@ impl Workbench {
                 if ui.button(language.text("runtime_menu")).clicked() {
                     self.runtime_ui.open = true;
                 }
-                if ui.button(language.text("export_network")).clicked() {
+                if self.mode == Mode::Design
+                    && ui.button(language.text("extensions_open")).clicked()
+                {
+                    self.extensions.open = true;
+                }
+                let export = ui.button(language.text("export_network"));
+                if export.clicked() {
                     self.export_ui.open = true;
+                    self.export_ui.return_focus = Some(export.id);
                 }
             }
         });

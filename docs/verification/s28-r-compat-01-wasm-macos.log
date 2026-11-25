@@ -1,0 +1,28 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+   Compiling sns-missions v0.1.0 (/Users/kevin/Web/SNS/crates/sns-missions)
+   Compiling sns-trace v0.1.0 (/Users/kevin/Web/SNS/crates/sns-trace)
+   Compiling sns-report v0.1.0 (/Users/kevin/Web/SNS/crates/sns-report)
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+   Compiling sns-web v0.1.0 (/Users/kevin/Web/SNS/apps/sns-web)
+    Finished `release` profile [optimized] target(s) in 19.67s
+/private/tmp/sinesi-r-compat-confirmation-wasm.QSavZV/web
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /trace.html HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /sns_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /sns_web_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /scenario.json HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:15] code 404, message File not found
+127.0.0.1 - - [22/Nov/2026 03:05:15] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /trace.html HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /sns_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /sns_web_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] code 404, message File not found
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [22/Nov/2026 03:05:17] "GET /scenario.json HTTP/1.1" 200 -
+v26.7.0
+Google Chrome 157.0.8103.79
+network-scenario.json: native = Node = Chromium, 61 events, sha256 21e9b5b6d457767af76fb5e666b504efbf6e0b16c4ccf30ee9466e1423d42502
+extension-scenario.json: native = Node = Chromium, 255 events, sha256 f6f02711e9d159018c1706bb0ef38039c353dfef2e402e65dbe73490192b1e07

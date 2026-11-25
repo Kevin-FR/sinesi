@@ -1,0 +1,15 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.61s
+     Running tests/lan.rs (target/debug/deps/lan-ce9f1a147e9f4a30)
+
+running 6 tests
+test j7_duplicate_align_undo_and_ipv4_warnings_preserve_all_languages_and_views ... ok
+test j7_runtime_restore_export_replay_preserves_languages_views_and_failed_load ... ok
+test j7_background_import_preserves_six_languages_views_and_previous_project_on_failure ... ok
+test j7_link_conditions_apply_and_repair_in_all_languages_and_views_without_editing_project ... ok
+test j7_cloud_switch_changes_live_with_ports_sat_and_run_preserved_in_six_languages ... ok
+test j7_trace_queries_exports_and_local_global_animation_preserve_six_languages_and_views ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 2.36s
+

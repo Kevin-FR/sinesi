@@ -87,12 +87,17 @@ fn mac(s: &str) -> bool {
 }
 fn validate_frame(f: &Frame) -> Result<(), Diagnostic> {
     let bad = || Diagnostic::new("bridge.invalid_message", "frame");
-    if !mac(&f.source_mac)
+    if f.vlan.is_some()
+        || f.llc.is_some()
+        || !mac(&f.source_mac)
         || !mac(&f.destination_mac)
         || !matches!(
             (&f.payload, f.ether_type),
-            (Payload::Arp { .. }, 0x0806)
-                | (Payload::Ipv4 { .. } | Payload::Ipv4Transport { .. }, 0x0800)
+            (Payload::Arp { .. }, Some(0x0806))
+                | (
+                    Payload::Ipv4 { .. } | Payload::Ipv4Transport { .. },
+                    Some(0x0800)
+                )
         )
     {
         return Err(bad());
@@ -102,6 +107,7 @@ fn validate_frame(f: &Frame) -> Result<(), Diagnostic> {
             return false;
         }
         match p {
+            Payload::Ipv6 { .. } | Payload::Bpdu { .. } => false,
             Payload::Arp {
                 operation,
                 sender_mac,

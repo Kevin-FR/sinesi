@@ -94,6 +94,18 @@ class Layers(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'model -> egui'):
                 check_layers.validate(check_layers.read_metadata(root), policy)
 
+    def test_web_rejects_transitive_bridge_dependency(self):
+        metadata, policy = fixture()
+        policy['packages']['settings'] = dict(kind='web', dependencies=['ui'])
+        policy['packages']['ui']['dependencies'] = ['model']
+        metadata['resolve']['nodes'][1]['deps'][0]['pkg'] = 'ui'
+        metadata['resolve']['nodes'][2]['deps'].append(
+            dict(pkg='model', dep_kinds=[dict(kind=None, target=None)]))
+        check_layers.validate(metadata, policy)
+        policy['packages']['model']['kind'] = 'bridge'
+        with self.assertRaisesRegex(ValueError, 'Forbidden web dependency: settings -> ui -> model'):
+            check_layers.validate(metadata, policy)
+
     def test_misspelled_kind_cannot_disable_headless_isolation(self):
         metadata, policy = fixture()
         policy['packages']['settings']['kind'] = 'headles'

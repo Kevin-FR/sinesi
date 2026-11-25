@@ -61,10 +61,13 @@ pub fn load(path: &Path) -> Result<Settings, String> {
     file.take(MAX_SETTINGS_BYTES + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
+    decode_settings(&bytes)
+}
+pub fn decode_settings(bytes: &[u8]) -> Result<Settings, String> {
     if bytes.len() as u64 > MAX_SETTINGS_BYTES {
         return Err(Diagnostic::new("resource.limit_exceeded", "settings").to_string());
     }
-    let mut value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let mut value: serde_json::Value = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     normalize_integer_numbers(&mut value);
     let settings: Settings = match value.get("settings_version").and_then(|v| v.as_u64()) {
         Some(1) => {
@@ -114,20 +117,20 @@ pub(crate) fn normalize_integer_numbers(value: &mut serde_json::Value) {
         _ => {}
     }
 }
-pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
+pub fn encode_settings(settings: &Settings) -> Result<Vec<u8>, String> {
     if settings.settings_version != 2 {
         return Err(Diagnostic::new("settings.unsupported_version", "settings").to_string());
     }
     settings.display.validate().map_err(str::to_owned)?;
     validate_missions(&settings.missions).map_err(str::to_owned)?;
+    serde_json::to_vec_pretty(settings).map_err(|error| error.to_string())
+}
+pub fn save(path: &Path, settings: &Settings) -> Result<(), String> {
+    let bytes = encode_settings(settings)?;
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    sns_project::atomic_write(
-        path,
-        &serde_json::to_vec_pretty(settings).map_err(|e| e.to_string())?,
-    )
-    .map_err(|e| e.to_string())
+    sns_project::atomic_write(path, &bytes).map_err(|e| e.to_string())
 }
 pub fn default_path() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("SINESI_SETTINGS_PATH") {

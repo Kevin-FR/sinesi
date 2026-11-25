@@ -1,0 +1,105 @@
+{
+  "facts": 1436,
+  "report_pages": 38,
+  "dimensions_png": [
+    2400,
+    1803
+  ],
+  "files": {
+    "echanges.jsonl": "bb0b910074ade8a4dbec5dac0fe333d494ef4613955eef4390cfb2be288f632f",
+    "rapport.pdf": "0e5435d2edded8e3a81eae62e198308bfc965e934a15db97cc1ef6fbc9792514",
+    "reponse-image.json": "18849eaf0665a831be298a2b37654181b0caf53f474adeee04e2667085877001",
+    "schema.png": "a099e36e8bc8fa49aaea0f0e8df5ef8ee09e3b362ea3f6cdba568891ba05ca4c",
+    "echanges.csv": "794080473681ce900abc23e6d70c5ac37864a7dc89360cea1e9436d81e1eeff9"
+  },
+  "image_receipt": {
+    "event_schema_version": 6,
+    "run_id": "run-42-1",
+    "event_id": "evt-1428",
+    "time_us": "240000",
+    "sequence": "1428",
+    "type": "http.response.received",
+    "device_id": "host-a",
+    "caused_by": "evt-1427",
+    "correlation_id": "lan-ui-7",
+    "payload": {
+      "bytes": 27986,
+      "media_type": "image/png",
+      "resource": true,
+      "status": 200,
+      "url": "http://www.ecole.test:80/cours.png"
+    }
+  },
+  "pdf_page_6_frames": [
+    {
+      "event_schema_version": 2,
+      "run_id": "run-42-1",
+      "event_id": "evt-19",
+      "time_us": "0",
+      "sequence": "19",
+      "type": "ethernet.sent",
+      "device_id": "host-a",
+      "caused_by": "evt-18",
+      "correlation_id": "lan-ui-7",
+      "payload": {
+        "frame": {
+          "destination_mac": "ff:ff:ff:ff:ff:ff",
+          "ether_type": 2054,
+          "frame_id": "2",
+          "payload": {
+            "operation": 1,
+            "protocol": "arp",
+            "sender_ip": "192.168.1.10",
+            "sender_mac": "02:00:00:00:00:01",
+            "target_ip": "192.168.1.3",
+            "target_mac": "00:00:00:00:00:00"
+          },
+          "source_mac": "02:00:00:00:00:01"
+        },
+        "interface": "host-a-p0"
+      }
+    },
+    {
+      "event_schema_version": 3,
+      "run_id": "run-42-1",
+      "event_id": "evt-112",
+      "time_us": "12000",
+      "sequence": "112",
+      "type": "ethernet.received",
+      "device_id": "host-a",
+      "caused_by": "evt-111",
+      "correlation_id": "lan-ui-7",
+      "payload": {
+        "frame": {
+          "destination_mac": "02:00:00:00:00:01",
+          "ether_type": 2048,
+          "frame_id": "11",
+          "payload": {
+            "destination": "192.168.1.10",
+            "packet": {
+              "acknowledgment": 2610298337,
+              "data_base64": "",
+              "destination_port": 49152,
+              "flags": {
+                "ack": true,
+                "fin": false,
+                "rst": false,
+                "syn": true
+              },
+              "protocol": "tcp",
+              "sequence": 3199314989,
+              "source_port": 80,
+              "window": 512
+            },
+            "protocol": "ipv4_transport",
+            "source": "192.168.1.3",
+            "ttl": 64
+          },
+          "source_mac": "02:00:00:00:01:01"
+        },
+        "interface": "host-a-p0",
+        "link": "cable-host-a"
+      }
+    }
+  ]
+}

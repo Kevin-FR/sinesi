@@ -55,6 +55,8 @@ J5 dispose de son [profil des réseaux privés](agnostique/RESEAUX_PRIVES_J5.md)
 
 ## Structure et travail courant
 
+Le [plan des 40 sprints et des 10 sprints transverses](rust/SPRINTS.md) donne les prérequis, le mandat et les preuves à remettre pour chaque tranche. Le premier sprint porte sur l’import d’un fichier réel dans un poste simulé.
+
 La [méthode portable](agnostique/EVOLUTION.md), le [guide de développement](rust/DEVELOPPEMENT.md) et [D-011](rust/decisions/D-011-structure-et-workflow.md) complètent la reprise du dossier. La carte Rust décrit désormais les modules réalisés; les propositions futures restent identifiées séparément. Les anciennes preuves et leurs révisions restent disponibles.
 
 Les [préférences d’affichage J7](agnostique/AFFICHAGE_J7.md) ont leur [adaptateur Rust](rust/AFFICHAGE_J7.md) et un contrat utilisateur distinct du projet.

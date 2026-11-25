@@ -1,0 +1,19 @@
+{"pending_events":36,"processed_events":531,"termination":"time_bound","time_us":"44000000","trace_sha256":"59f09b2618d706322dc2817c55872c51b21e8ad25c5d2cac24dd9610705d0515"}
+        0.03 real         0.02 user         0.00 sys
+            15958016  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                1153  page reclaims
+                  19  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   6  voluntary context switches
+                  31  involuntary context switches
+           334140031  instructions retired
+            83312828  cycles elapsed
+            12403168  peak memory footprint

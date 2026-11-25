@@ -10,6 +10,7 @@ pub struct TrafficFilter {
     pub follow: bool,
     pub after: u64,
     pub layered: bool,
+    pub show_bpdu: bool,
 }
 impl Default for TrafficFilter {
     fn default() -> Self {
@@ -20,6 +21,7 @@ impl Default for TrafficFilter {
             follow: true,
             after: 0,
             layered: false,
+            show_bpdu: false,
         }
     }
 }
@@ -61,6 +63,7 @@ pub fn protocol(event: &TraceEvent) -> &str {
 impl TrafficFilter {
     pub fn matches(&self, event: &TraceEvent, text: &str) -> bool {
         self.query.matches(event)
+            && (self.show_bpdu || !sns_trace::is_bpdu(event))
             && event.sequence.0 > self.after
             && self.layers[layer(event)]
             && self

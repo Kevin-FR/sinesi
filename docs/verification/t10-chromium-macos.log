@@ -1,0 +1,30 @@
+{
+  "status": "ready",
+  "title": "Sinesi",
+  "message": "Chargement de l’atelier Sinesi…",
+  "size": [
+    1440,
+    900
+  ],
+  "ms": 2022,
+  "exceptions": [],
+  "requests": [
+    "http://127.0.0.1:8769/?renderer=webgl",
+    "http://127.0.0.1:8769/startup.js",
+    "http://127.0.0.1:8769/pkg/sns_web.js",
+    "http://127.0.0.1:8769/pkg/snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js",
+    "http://127.0.0.1:8769/pkg/sns_web_bg.wasm"
+  ]
+}
+{"browser":"chromium","language":"fr","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"fr","view":"diagram","scale":150,"status":"ready"}
+{"browser":"chromium","language":"en","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"en","view":"diagram","scale":150,"status":"ready"}
+{"browser":"chromium","language":"es","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"es","view":"diagram","scale":150,"status":"ready"}
+{"browser":"chromium","language":"it","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"it","view":"diagram","scale":150,"status":"ready"}
+{"browser":"chromium","language":"pt","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"pt","view":"diagram","scale":150,"status":"ready"}
+{"browser":"chromium","language":"de","view":"icons","scale":150,"status":"ready"}
+{"browser":"chromium","language":"de","view":"diagram","scale":150,"status":"ready"}

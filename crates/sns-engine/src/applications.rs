@@ -60,11 +60,12 @@ impl<'a> ApplicationPlan<'a> {
             return Err(Diagnostic::new("device.not_host", device.as_str()));
         }
         let old_gateway = host.network.gateway.clone();
-        let purge = matches!(command, SecurityCommand::PurgeNat);
-        if purge && host.network.gateway.is_none() {
+        let purge_nat = matches!(command, SecurityCommand::PurgeNat);
+        let purge_conntrack = matches!(command, SecurityCommand::PurgeConntrack);
+        if purge_nat && host.network.gateway.is_none() {
             return Err(Diagnostic::new("nat.invalid_config", device.as_str()));
         }
-        if !purge {
+        if !(purge_nat || purge_conntrack) {
             let p = self.project.to_mut();
             let host = p.devices.iter_mut().find(|d| &d.id == device).unwrap();
             match command {
@@ -82,8 +83,12 @@ impl<'a> ApplicationPlan<'a> {
             p.validate()?;
             self.network.invalidate_configuration();
         }
-        let action = if purge {
+        let action = if purge_nat {
             sns_protocols::Action::PurgeNat {
+                device: device.clone(),
+            }
+        } else if purge_conntrack {
+            sns_protocols::Action::PurgeConntrack {
                 device: device.clone(),
             }
         } else {

@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-20",
+  "environment": {
+    "machine": "arm64",
+    "macos": "27.2",
+    "rust": "rustc 1.95.0 (59807616e 2026-04-14)"
+  },
+  "app": "Temporary development bundle using target/debug/sns-desktop, direct executable, local ad-hoc signing. Not release launcher qualification.",
+  "isolated_profile": true,
+  "native_ui_actions": [
+    "Add Portable 5; Save As; Cancel native sheet; document still present",
+    "Save As to temporary directory, name Réseau asynchrone.sinesi; return to workbench",
+    "Add Portable 6; Command+S; return to workbench",
+    "Add Portable 7; Nouveau; Enregistrer et continuer; empty new project visible"
+  ],
+  "final_file": {
+    "name": "Réseau asynchrone.sinesi",
+    "sha256": "4278b7f95e2318258784ee9a503902bbb684b883dd46003844976f9c0d1afa1c",
+    "devices": 7,
+    "labels": [
+      "Poste A",
+      "Portable B",
+      "Poste C",
+      "Commutateur",
+      "Portable 5",
+      "Portable 6",
+      "Portable 7"
+    ]
+  },
+  "close_limit": "Command+W and Command+Q did not yield an observable close in this temporary direct-entry bundle. Native close not qualified here; covered by harness confirmation test."
+}

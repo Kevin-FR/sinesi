@@ -1,0 +1,100 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+arm64
+0e42b0db0f7b2e3bbaa39ae0f522eb520b0685560a0701e0533adcfbd1297799  /Users/kevin/Web/SNS/artifacts/packages/s13-r-compat-macos/Sinesi-0.1.0-macos-arm64.zip
+OK — signed arm64 bundle, launcher and .sinesi document declaration
+OK — 12 startup combinations, portable save, ping, checkpoint, replay and PNG in /private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — fr/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — fr/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — en/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — en/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — es/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — es/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — it/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — it/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — pt/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — pt/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — de/icons at 150%: associated window, AX focus, Command+S, ICMP reply
+OK — LaunchServices delivered the Unicode project to the bundled desktop window
+OK — de/diagram at 150%: associated window, AX focus, Command+S, ICMP reply
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/replayed.jsonl: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/network-icons.png: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/checkpoint.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/import.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/recording.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/original.jsonl: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/network-diagram.png: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/diagram/sessions/session-29449-1795333691931146000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/diagram/sessions/session-29449-1795333691931146000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/icons/sessions/session-28917-1795333671893445000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/icons/sessions/session-28917-1795333671893445000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/it/icons/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/diagram/sessions/session-30475-1795333731997067000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/diagram/sessions/session-30475-1795333731997067000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/icons/sessions/session-29967-1795333711996580000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/icons/sessions/session-29967-1795333711996580000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/pt/icons/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/diagram/sessions/session-31523-1795333773345310000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/diagram/sessions/session-31523-1795333773345310000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/icons/sessions/session-31006-1795333752046512000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/icons/sessions/session-31006-1795333752046512000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/de/icons/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/diagram/sessions/session-26297-1795333570605422000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/diagram/sessions/session-26297-1795333570605422000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/icons/sessions/session-25764-1795333550703780000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/icons/sessions/session-25764-1795333550703780000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/fr/icons/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/diagram/sessions/session-28439-1795333651841000000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/diagram/sessions/session-28439-1795333651841000000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/icons/sessions/session-27921-1795333631875683000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/icons/sessions/session-27921-1795333631875683000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/es/icons/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/diagram/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/diagram/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/diagram/sessions/session-27327-1795333610608254000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/diagram/sessions/session-27327-1795333610608254000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/diagram/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/icons/settings.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/icons/sessions/session-26850-1795333590620495000-0.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/icons/sessions/.allocation.lock: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/icons/sessions/session-26850-1795333590620495000-0.json: OK
+/private/tmp/sinesi-s13-unlocked.BGGdm3/keyboard/exercise/keyboard/en/icons/- réseau de classe.sinesi: OK

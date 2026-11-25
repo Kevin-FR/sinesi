@@ -1,0 +1,9 @@
+   Compiling sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.74s
+     Running unittests src/lib.rs (target/debug/deps/sns_protocols-9545501ff2ac33c6)
+
+running 1 test
+test conntrack::tests::the_stateful_policy_holds_the_per_device_limit_and_purges ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.06s
+

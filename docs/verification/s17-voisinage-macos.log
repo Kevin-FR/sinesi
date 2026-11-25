@@ -1,0 +1,19 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-model v0.1.0 (/Users/kevin/Web/SNS/crates/sns-model)
+   Compiling sns-i18n v0.1.0 (/Users/kevin/Web/SNS/crates/sns-i18n)
+   Compiling sns-vfs v0.1.0 (/Users/kevin/Web/SNS/crates/sns-vfs)
+   Compiling sns-html v0.1.0 (/Users/kevin/Web/SNS/crates/sns-html)
+   Compiling sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+   Compiling sns-extension-host v0.1.0 (/Users/kevin/Web/SNS/crates/sns-extension-host)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.02s
+     Running tests/ipv6.rs (target/debug/deps/ipv6-289639ef9a6066cc)
+
+running 3 tests
+test timeout_loopback_and_invalid_hop_limit_have_distinct_outcomes ... ok
+test neighbors_reuse_cache_then_renew_expire_and_purge_at_virtual_times ... ok
+test double_stack_lan_resolves_one_multicast_neighbor_for_two_probes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

@@ -1,0 +1,14 @@
+{
+  "os": "macOS 27.2 arm64 (26B123)",
+  "binary_sha256": "a256f437021c65915260a1c92824eaddbaef091b684321d0448bbdcc4492d2ee",
+  "project_sha256": "eb0fc1fcd8cc0b48fda9d27afbc6c45bf9552e42b0d74ef37fa5b41d148f76d2",
+  "source_sha256": "a6d46007a25fb8e53cd0c8c9a4313acb8f4ca59f2cf3b94f8ad5df37308b5ba7",
+  "host_a": {
+    "path": "/Schéma du cours.png",
+    "media_type": "image/png",
+    "sha256": "a6d46007a25fb8e53cd0c8c9a4313acb8f4ca59f2cf3b94f8ad5df37308b5ba7"
+  },
+  "host_b_has_import": false,
+  "visible_after_relaunch": true,
+  "selector_cancelled_before_import": true
+}

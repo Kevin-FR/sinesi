@@ -1,0 +1,17 @@
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-i18n v0.1.0 (/Users/kevin/Web/SNS/crates/sns-i18n)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+   Compiling sns-trace v0.1.0 (/Users/kevin/Web/SNS/crates/sns-trace)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.47s
+     Running tests/observation.rs (target/debug/deps/observation-47f17a6552081d84)
+
+running 5 tests
+test ipv6_protocol_and_equivalent_address_filters_keep_the_real_network_layer ... ok
+test journey_excludes_causal_siblings_other_runs_and_marks_missing_ancestors ... ok
+test combined_queries_export_exact_stable_ids_without_mutating_http_engine ... ok
+test causal_journey_spans_four_layers_and_devices_and_preserves_snapshot ... ok
+test structured_exports_quote_unicode_and_reject_oversized_results ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.80s
+

@@ -1,0 +1,20 @@
+{
+  "status": "ready",
+  "title": "Sinesi",
+  "message": "Chargement de l’atelier Sinesi…",
+  "size": [
+    1440,
+    900
+  ],
+  "ms": 1765,
+  "exceptions": [],
+  "requests": [
+    "http://127.0.0.1:8769/?renderer=webgl",
+    "http://127.0.0.1:8769/startup.js",
+    "http://127.0.0.1:8769/pkg/sns_web.js",
+    "http://127.0.0.1:8769/pkg/snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js",
+    "http://127.0.0.1:8769/pkg/sns_web_bg.wasm"
+  ]
+}
+{"draftDevices":6,"storedDevices":6,"exclusiveLock":true}
+{"saved":"reseau.sinesi","devices":5,"requestsSinceOffline":0}

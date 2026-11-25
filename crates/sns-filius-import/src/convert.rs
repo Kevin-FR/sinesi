@@ -113,6 +113,7 @@ pub(super) fn project(
         resources: vec![],
         extensions: vec![],
         lan: BTreeMap::new(),
+        switching: None,
     };
     let mut ports = BTreeMap::new();
     let mut macs = BTreeSet::new();
@@ -282,6 +283,7 @@ pub(super) fn project(
                     mac,
                     medium,
                     ipv4,
+                    ipv6: None,
                 });
             }
         }
@@ -305,6 +307,7 @@ pub(super) fn project(
                     mac: fresh_mac(&mut serial, &mut macs),
                     medium: Medium::Ethernet,
                     ipv4: None,
+                    ipv6: None,
                 });
             }
         }
@@ -328,6 +331,7 @@ pub(super) fn project(
                 mac: fresh_mac(&mut serial, &mut macs),
                 medium: Medium::Ethernet,
                 ipv4: None,
+                ipv6: None,
             });
         }
         if device_kind == DeviceKind::Switch
@@ -340,6 +344,7 @@ pub(super) fn project(
                     mac: fresh_mac(&mut serial, &mut macs),
                     medium: Medium::Wireless,
                     ipv4: None,
+                    ipv6: None,
                 });
                 d.network.ssid = Some(ssid);
             } else {

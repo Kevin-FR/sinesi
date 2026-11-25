@@ -1,4 +1,6 @@
 //! Native projections of host applications. No application runs on the GUI thread.
+mod extensions;
+mod file_import;
 mod mail_ui;
 mod p2p_ui;
 mod services_ui;
@@ -14,6 +16,7 @@ pub(super) struct DesktopState {
     pub(super) top: f32,
     serial: u64,
     drafts: BTreeMap<(Id, Id), Draft>,
+    file_import: Option<file_import::FileImport>,
 }
 impl DesktopState {
     pub(super) fn dirty(&self) -> bool {
@@ -134,6 +137,27 @@ impl Workbench {
             }));
         }
     }
+    fn next_application_id(&mut self) -> Id {
+        loop {
+            self.desktop.serial += 1;
+            let id = Id::new(format!("app-ui-{}", self.desktop.serial)).unwrap();
+            let p = self.project();
+            if p.project_id != id
+                && !p.devices.iter().any(|d| {
+                    d.id == id
+                        || d.interfaces.iter().any(|i| i.id == id)
+                        || d.applications.iter().any(|a| a.id == id)
+                })
+                && !p.links.iter().any(|l| l.id == id)
+                && !p.annotations.iter().any(|a| a.id == id)
+                && !p.resources.iter().any(|r| r.id == id)
+                && !p.extensions.iter().any(|e| e.id == id)
+            {
+                return id;
+            }
+        }
+    }
+
     pub(super) fn desktop_ui(&mut self, ui: &mut egui::Ui) {
         let l = self.language;
         if self.mode != Mode::Simulation {
@@ -218,7 +242,7 @@ impl Workbench {
                             let installed = host
                                 .applications
                                 .iter()
-                                .find(|a| a.software == software.id());
+                                .find(|a| a.extension.is_none() && a.software == software.id());
                             if let Some(app) = installed {
                                 ui.label(l.text("installed"));
                                 if ui
@@ -272,24 +296,7 @@ impl Workbench {
                                 ))
                                 .clicked()
                             {
-                                let application = loop {
-                                    self.desktop.serial += 1;
-                                    let id =
-                                        Id::new(format!("app-ui-{}", self.desktop.serial)).unwrap();
-                                    let p = self.project();
-                                    if p.project_id != id
-                                        && !p.devices.iter().any(|d| {
-                                            d.id == id
-                                                || d.interfaces.iter().any(|i| i.id == id)
-                                                || d.applications.iter().any(|a| a.id == id)
-                                        })
-                                        && !p.links.iter().any(|l| l.id == id)
-                                        && !p.annotations.iter().any(|a| a.id == id)
-                                        && !p.resources.iter().any(|r| r.id == id)
-                                    {
-                                        break id;
-                                    }
-                                };
+                                let application = self.next_application_id();
                                 self.app_command(
                                     &host.device,
                                     AppCommand::Install {
@@ -308,6 +315,7 @@ impl Workbench {
                         })
                     });
                 }
+                self.extension_software(ui, host);
                 for unknown in host
                     .applications
                     .iter()
@@ -382,10 +390,18 @@ impl Workbench {
                     .min(bounds.max.y - 100.)
                     .max(bounds.min.y);
                 let bounds = Rect::from_min_max(Pos2::new(bounds.min.x, top), bounds.max);
-                let window =
-                    egui::Window::new(format!("{} · {name}", l.text(software.label_key())))
-                        .id(egui::Id::unique(("application", &host.device, &app.id)))
-                        .open(&mut open);
+                let extension = app.extension.as_ref().and_then(|id| {
+                    self.extension_catalogue()
+                        .iter()
+                        .find(|entry| &entry.id == id)
+                        .map(|entry| entry.label.clone())
+                });
+                let application_name = extension
+                    .as_deref()
+                    .unwrap_or_else(|| l.text(software.label_key()));
+                let window = egui::Window::new(format!("{application_name} · {name}"))
+                    .id(egui::Id::unique(("application", &host.device, &app.id)))
+                    .open(&mut open);
                 let response = self
                     .configured_window(ctx, software.id(), window, size)
                     .max_size(bounds.size().max(Vec2::splat(100.)))
@@ -406,6 +422,9 @@ impl Workbench {
                                     },
                                 );
                             }
+                        }
+                        if app.extension.is_some() && !app.extension_active {
+                            ui.label(l.text("extension.inactive"));
                         }
                         match software {
                             Software::P2p => self.p2p_ui(ui, &host.device, app, &mut draft),
@@ -685,11 +704,11 @@ impl Workbench {
             );
         }
     }
-    fn file_command(&mut self, host: &Id, app: &AppView, command: FileCommand) {
+    fn file_command(&mut self, host: &Id, application: &Id, command: FileCommand) {
         self.app_command(
             host,
             AppCommand::File {
-                application: app.id.clone(),
+                application: application.clone(),
                 command,
             },
         );
@@ -713,7 +732,7 @@ impl Workbench {
         }
         field(ui, l.text("path"), &mut draft.path);
         if software == Software::FileExplorer {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ui
                     .button(l.text("parent_folder"))
                     .on_hover_text(l.text("parent_folder"))
@@ -721,55 +740,21 @@ impl Workbench {
                 {
                     draft.path = sns_vfs::resolve(&draft.path, "..").unwrap_or_else(|_| "/".into());
                 }
-                if ui.button(l.text("import_file")).clicked()
-                    && let Some(path) = rfd::FileDialog::new()
-                        .set_title(l.text("import_file"))
-                        .pick_file()
+                let pending = self.desktop.file_import.as_ref();
+                if ui
+                    .add_enabled(pending.is_none(), egui::Button::new(l.text("import_file")))
+                    .clicked()
                 {
-                    let result = (|| -> Result<(), String> {
-                        let file = std::fs::File::open(&path).map_err(|e| e.to_string())?;
-                        use std::io::Read;
-                        let mut bytes = Vec::new();
-                        file.take((sns_vfs::MAX_HOST_BYTES + 1) as u64)
-                            .read_to_end(&mut bytes)
-                            .map_err(|e| e.to_string())?;
-                        if bytes.len() > sns_vfs::MAX_HOST_BYTES {
-                            return Err("resource.limit_exceeded".into());
-                        }
-                        let name = path
-                            .file_name()
-                            .and_then(|s| s.to_str())
-                            .ok_or("fs.invalid_path")?;
-                        let destination =
-                            sns_vfs::resolve(&draft.path, name).map_err(|e| e.to_string())?;
-                        let mime = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-                            "image/png"
-                        } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
-                            "image/jpeg"
-                        } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
-                            "image/gif"
-                        } else if bytes.starts_with(b"BM") {
-                            "image/bmp"
-                        } else if std::str::from_utf8(&bytes).is_ok() {
-                            "text/plain"
-                        } else {
-                            "application/octet-stream"
-                        };
-                        self.file_command(
-                            host,
-                            app,
-                            FileCommand::Write {
-                                path: destination,
-                                media_type: mime.into(),
-                                data_base64: STANDARD.encode(bytes),
-                                overwrite: false,
-                            },
-                        );
-                        Ok(())
-                    })();
-                    if let Err(e) = result {
-                        self.error = Some(e);
-                    }
+                    self.choose_host_file(host, &app.id, &draft.path);
+                }
+                if let Some(folder) = self
+                    .desktop
+                    .file_import
+                    .as_ref()
+                    .and_then(|import| import.folder_for(host, &app.id))
+                {
+                    ui.spinner();
+                    ui.label(format!("{} · {folder}", l.text("host_file_import_working")));
                 }
             });
             match files.list(&draft.path) {
@@ -858,7 +843,7 @@ impl Workbench {
                 if ui.button(l.text("new_folder")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Mkdir {
                             path: draft.destination.clone(),
                         },
@@ -867,7 +852,7 @@ impl Workbench {
                 if ui.button(l.text("new_file")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Write {
                             path: draft.destination.clone(),
                             media_type: "text/plain".into(),
@@ -879,7 +864,7 @@ impl Workbench {
                 if ui.button(l.text("delete")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Remove {
                             path: draft.destination.clone(),
                             recursive: false,
@@ -892,7 +877,7 @@ impl Workbench {
                 if ui.button(l.text("copy")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Copy {
                             source: draft.input.clone(),
                             destination: draft.destination.clone(),
@@ -902,7 +887,7 @@ impl Workbench {
                 if ui.button(l.text("rename_move")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Move {
                             source: draft.input.clone(),
                             destination: draft.destination.clone(),
@@ -924,7 +909,7 @@ impl Workbench {
                 if ui.button(l.text("virtual_save")).clicked() {
                     self.file_command(
                         host,
-                        app,
+                        &app.id,
                         FileCommand::Write {
                             path: draft.path.clone(),
                             media_type: if draft.path.ends_with(".html") {
@@ -944,7 +929,7 @@ impl Workbench {
             if ui.button(l.text("virtual_save_as")).clicked() {
                 self.file_command(
                     host,
-                    app,
+                    &app.id,
                     FileCommand::Write {
                         path: draft.destination.clone(),
                         media_type: "text/plain".into(),

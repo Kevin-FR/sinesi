@@ -81,6 +81,7 @@ pub fn atomic_write_runtime(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     }
     write_atomic(path, bytes)
 }
+#[cfg(not(target_arch = "wasm32"))]
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     let parent = path
         .parent()
@@ -94,11 +95,20 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     File::open(parent)?.sync_all()?;
     Ok(())
 }
-pub fn save_project(path: &Path, project: &Project) -> Result<(), Error> {
+#[cfg(target_arch = "wasm32")]
+fn write_atomic(_path: &Path, _bytes: &[u8]) -> Result<(), Error> {
+    Err(std::io::Error::from(std::io::ErrorKind::Unsupported).into())
+}
+
+pub fn encode_project(project: &Project) -> Result<Vec<u8>, Error> {
     project.validate()?;
     let mut bytes = serde_json::to_vec_pretty(project)?;
     bytes.push(b'\n');
-    atomic_write(path, &bytes)
+    limit(&bytes)?;
+    Ok(bytes)
+}
+pub fn save_project(path: &Path, project: &Project) -> Result<(), Error> {
+    write_atomic(path, &encode_project(project)?)
 }
 
 /// Only the documented v0 prototype is migrated. The original is backed up before replacement.

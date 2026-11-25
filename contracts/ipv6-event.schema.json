@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/ipv6-event.schema.json",
+  "title": "Sinesi IPv6 trace events v12",
+  "type": "object",
+  "properties": {
+    "event_schema_version": {
+      "const": 12
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "event_id": {
+      "$ref": "#/$defs/id"
+    },
+    "time_us": {
+      "$ref": "#/$defs/decimal"
+    },
+    "sequence": {
+      "$ref": "#/$defs/decimal"
+    },
+    "type": {
+      "enum": [
+        "ethernet.sent",
+        "ethernet.received",
+        "ethernet.filtered",
+        "ethernet.dropped",
+        "wireless.frame.sent",
+        "ndp.solicitation.sent",
+        "ndp.solicitation.received",
+        "ndp.advertisement.sent",
+        "ndp.advertisement.received",
+        "ndp.cache.learned",
+        "ndp.cache.expired",
+        "ndp.cache.cleared",
+        "ndp.timeout",
+        "icmpv6.echo.request",
+        "icmpv6.echo.reply",
+        "icmpv6.echo.responded",
+        "icmpv6.echo.timeout",
+        "icmpv6.error",
+        "ipv6.dropped"
+      ]
+    },
+    "device_id": {
+      "$ref": "#/$defs/id"
+    },
+    "caused_by": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/id"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "#/$defs/id"
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 32,
+      "properties": {
+        "frame": {
+          "$ref": "#/$defs/frame"
+        }
+      }
+    }
+  },
+  "required": [
+    "event_schema_version",
+    "run_id",
+    "event_id",
+    "time_us",
+    "sequence",
+    "type",
+    "device_id",
+    "caused_by",
+    "correlation_id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4][0-9]{0}|18446744073709551615)$"
+    },
+    "frame": {
+      "type": "object",
+      "properties": {
+        "frame_id": {
+          "$ref": "#/$defs/decimal"
+        },
+        "vlan": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4094
+        },
+        "source_mac": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$"
+        },
+        "destination_mac": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$"
+        },
+        "ether_type": {
+          "const": 34525
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "const": "ipv6"
+            },
+            "source": {
+              "type": "string",
+              "format": "ipv6"
+            },
+            "destination": {
+              "type": "string",
+              "format": "ipv6"
+            },
+            "hop_limit": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "icmp": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "neighbor_solicitation"
+                    },
+                    "target": {
+                      "type": "string",
+                      "format": "ipv6"
+                    },
+                    "source_mac": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "target",
+                    "source_mac"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "neighbor_advertisement"
+                    },
+                    "target": {
+                      "type": "string",
+                      "format": "ipv6"
+                    },
+                    "target_mac": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$"
+                    },
+                    "solicited": {
+                      "type": "boolean"
+                    },
+                    "override_existing": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "target",
+                    "target_mac",
+                    "solicited",
+                    "override_existing"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "echo_request",
+                        "echo_reply"
+                      ]
+                    },
+                    "identifier": {
+                      "$ref": "#/$defs/id"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "identifier"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol",
+            "source",
+            "destination",
+            "hop_limit",
+            "icmp"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "frame_id",
+        "source_mac",
+        "destination_mac",
+        "ether_type",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

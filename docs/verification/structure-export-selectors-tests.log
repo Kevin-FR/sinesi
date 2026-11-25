@@ -1,0 +1,14 @@
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.06s
+     Running unittests src/lib.rs (target/debug/deps/sns_ui_egui-f9bcd75b2870f08c)
+
+running 6 tests
+test workbench::file_export::tests::cancelling_runtime_destination_leaves_the_simulation_running ... ok
+test workbench::file_export::tests::selection_renders_waiting_frame_and_cancellation_keeps_document_and_confirmation ... ok
+test workbench::file_export::tests::slow_write_reserves_destination_defers_close_and_rejects_a_stale_receipt ... ok
+test workbench::file_export::tests::selected_destinations_and_explicit_paths_protect_project_preferences_and_report_io_errors ... ok
+test workbench::file_export::tests::obsolete_selections_never_write_after_revision_epoch_or_mode_changes ... ok
+test workbench::file_export::tests::selected_and_explicit_file_exports_match_in_six_languages_and_both_views ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 2.41s
+

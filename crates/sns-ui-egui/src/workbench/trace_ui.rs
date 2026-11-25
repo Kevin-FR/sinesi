@@ -13,7 +13,6 @@ pub(super) struct ObservationUi {
     cursor: usize,
     playing: bool,
     next_frame: f64,
-    export: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
 }
 impl Workbench {
     pub fn filtered_event_ids(&self) -> Vec<Id> {
@@ -66,63 +65,20 @@ impl Workbench {
         };
         self.trace().get(*indices.get(self.observation.cursor)?)
     }
-    pub(super) fn export_filtered_trace(&mut self, path: &std::path::Path, format: ExportFormat) {
-        if let Err(e) = self.begin_trace_export(path.to_owned(), format) {
-            self.error = Some(e);
-        }
-    }
-    pub fn trace_export_busy(&self) -> bool {
-        self.observation.export.is_some()
-    }
-    pub fn begin_trace_export(
-        &mut self,
-        path: PathBuf,
-        format: ExportFormat,
-    ) -> Result<(), String> {
-        self.document_output_allowed(&path)?;
-        if self.trace_export_busy() {
-            return Err("state.pending_commands".into());
-        }
-        self.traffic.query.validate().map_err(|e| e.to_string())?;
-        let resolved = |p: &std::path::Path| -> Result<PathBuf, String> {
-            if p.exists() {
-                p.canonicalize().map_err(|e| e.to_string())
-            } else {
-                p.parent()
-                    .filter(|p| !p.as_os_str().is_empty())
-                    .unwrap_or(std::path::Path::new("."))
-                    .canonicalize()
-                    .map(|parent| parent.join(p.file_name().unwrap_or_default()))
-                    .map_err(|e| e.to_string())
-            }
-        };
-        if let Some(project) = &self.path
-            && resolved(project)? == resolved(&path)?
-        {
-            return Err("runtime.project_path_conflict".into());
-        }
-        let events = self.worker.view.trace.clone();
-        let filter = self.traffic.clone();
-        let text = self.filter.clone();
-        let (tx, rx) = std::sync::mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .name("trace-export".into())
-            .spawn(move || {
-                let result =
-                    sns_trace::export(events.iter().filter(|e| filter.matches(e, &text)), format)
-                        .map_err(|e| e.to_string())
-                        .and_then(|bytes| {
-                            sns_project::atomic_write_runtime(&path, &bytes)
-                                .map_err(|e| e.to_string())
-                        });
-                let _ = tx.send(result);
-            })
-            .map_err(|e| e.to_string())?;
-        self.observation.export = Some(rx);
+
+    pub(super) fn open_story_fact(&mut self, event: &Id) -> Result<(), Diagnostic> {
+        self.open_message_journey(event)?;
+        let path = self.observation.path.as_ref().unwrap();
+        self.observation.cursor = path
+            .local_indices(self.trace(), &path.device)
+            .into_iter()
+            .position(|index| &self.trace()[index].event_id == event)
+            .unwrap_or_default();
         Ok(())
     }
     pub(super) fn trace_search_ui(&mut self, ui: &mut egui::Ui) {
         let l = self.language;
+        let vlans: BTreeSet<_> = self.trace().iter().filter_map(sns_trace::vlan).collect();
         ui.horizontal_wrapped(|ui| {
             egui::ComboBox::new("trace-device", l.text("device"))
                 .selected_text(
@@ -166,6 +122,37 @@ impl Workbench {
                 )
                 .labelled_by(label.id);
             }
+            if !vlans.is_empty() {
+                let label = ui.label(l.text("vlan.vid"));
+                egui::ComboBox::from_id_salt("trace-vlan")
+                    .selected_text(
+                        self.traffic
+                            .query
+                            .vlan
+                            .map_or_else(|| l.text("vlan.all").to_owned(), |vid| vid.to_string()),
+                    )
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(&mut self.traffic.query.vlan, None, l.text("vlan.all"));
+                        for vlan in vlans {
+                            ui.selectable_value(
+                                &mut self.traffic.query.vlan,
+                                Some(vlan),
+                                vlan.to_string(),
+                            );
+                        }
+                    })
+                    .response
+                    .labelled_by(label.id);
+            }
+            if self.expert()
+                && self
+                    .project()
+                    .switching
+                    .as_ref()
+                    .is_some_and(|config| config.stp.is_some())
+            {
+                ui.checkbox(&mut self.traffic.show_bpdu, l.text("stp.show_bpdu"));
+            }
             if ui.button(l.text("reset_trace_filters")).clicked() {
                 self.traffic.query = Default::default();
                 self.observation.from.clear();
@@ -173,6 +160,7 @@ impl Workbench {
                 self.filter.clear();
                 self.traffic.interface = None;
                 self.traffic.layers = [true; 4];
+                self.traffic.show_bpdu = false;
             }
         });
         let parse = |s: &str| -> Result<Option<u64>, ()> {
@@ -202,23 +190,6 @@ impl Workbench {
         }
     }
     pub(super) fn journey_window(&mut self, ctx: &egui::Context) {
-        if let Some(rx) = &self.observation.export {
-            match rx.try_recv() {
-                Ok(result) => {
-                    self.observation.export = None;
-                    if let Err(e) = result {
-                        self.error = Some(e);
-                    }
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    self.observation.export = None;
-                    self.error = Some("runtime.worker_failed".into());
-                }
-                Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    ctx.request_repaint_after(std::time::Duration::from_millis(30))
-                }
-            }
-        }
         if self.observation.path.is_some()
             && self.observation.worker_run.as_ref() != Some(self.run_id())
         {

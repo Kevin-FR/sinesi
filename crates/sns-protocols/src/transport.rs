@@ -244,6 +244,19 @@ impl Transport {
         }
         Err(failure("socket.no_ephemeral_port", device))
     }
+    /// Bytes an established, open TCP session still accepts before `Send` is refused.
+    pub fn send_room(&self, device: &Id, socket: &Id) -> usize {
+        let Some(s) = self.sessions.get(&(device.clone(), socket.clone())) else {
+            return 0;
+        };
+        if s.state != TcpState::Established || s.closing {
+            return 0;
+        }
+        let total: usize = self.sessions.values().map(buffered).sum();
+        MAX_BUFFER
+            .saturating_sub(buffered(s))
+            .min(MAX_TOTAL_BUFFER.saturating_sub(total))
+    }
     pub fn views(&self) -> Vec<SocketView> {
         let mut views: Vec<_> = self
             .bindings

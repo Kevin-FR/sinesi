@@ -2,12 +2,6 @@
 use super::*;
 use sns_engine::Engine;
 use std::collections::BTreeMap;
-#[derive(Clone, Debug, serde::Serialize)]
-pub struct BridgeView {
-    pub state: String,
-    pub endpoint: String,
-    pub detail: Option<String>,
-}
 struct Session {
     id: Id,
     transport: Option<Bridge>,

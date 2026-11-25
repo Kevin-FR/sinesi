@@ -12,7 +12,7 @@ def inventory():
     paths = {ROOT / name for name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', 'AGENTS.md']}
     for directory in ['crates', 'apps', 'xtask', '.cargo', 'contracts', 'fixtures', 'scripts', '.github', 'assets', 'packaging']:
         paths.update(p for p in (ROOT / directory).rglob('*')
-                     if p.is_file() and (p.suffix in ['.rs', '.toml', '.json', '.jsonl', '.png', '.py', '.yml', '.svg', '.xml', '.fls', '.ttf', '.otf', '.txt', '.swift', '.desktop', '.iss', '.ps1', '.sh']
+                     if p.is_file() and (p.suffix in ['.rs', '.toml', '.json', '.jsonl', '.png', '.py', '.yml', '.svg', '.xml', '.fls', '.ttf', '.otf', '.txt', '.swift', '.desktop', '.iss', '.ps1', '.sh', '.js', '.mjs', '.html']
                                          or (directory == 'assets' and p.suffix == '.md') or p.name == 'AGENTS.md'))
     paths.add(ROOT / 'docs/rust/layers.json')
     return {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()

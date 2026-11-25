@@ -1,0 +1,12 @@
+   Compiling sns-bridge v0.1.0 (/Users/kevin/Web/SNS/crates/sns-bridge)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.82s
+     Running tests/collaboration.rs (target/debug/deps/collaboration-c19aa28a445fd291)
+
+running 4 tests
+test incompatible_profile_and_public_target_are_refused ... ok
+test two_local_participants_receive_the_same_receipt_and_retain_the_copy_after_host_loss ... ok
+test repeated_wrong_code_is_refused_then_the_local_address_is_temporarily_locked ... ok
+test a_project_near_eight_mib_is_fragmented_and_checked_before_admission_to_the_replica ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.37s
+

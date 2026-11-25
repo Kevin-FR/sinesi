@@ -98,18 +98,7 @@ fn plan(task: &str) -> Result<Vec<Step>, String> {
             "sns-ui-egui",
             "--features",
             "ui-snapshots",
-            "--test",
-            "png",
-            "--test",
-            "report",
-            "--test",
-            "help",
-            "--test",
-            "preferences",
-            "--test",
-            "configuration",
-            "--test",
-            "student",
+            "--no-fail-fast",
             "--locked",
             "--offline",
         ])]),
@@ -152,7 +141,7 @@ fn main() -> ExitCode {
     let arguments: Vec<_> = env::args().skip(1).collect();
     if arguments.is_empty() || arguments.as_slice() == ["--help"] {
         println!(
-            "cargo xtask <check|layers|ci|ui>\ncheck: static checks; ci: checks + lint + workspace tests + PNG proofs; ui: current PNG/PDF/help/preferences/configuration GPU suites.\nci requires cached dependencies (cargo fetch --locked first). It neither regenerates snapshots nor proves native/three-OS workflows."
+            "cargo xtask <check|layers|ci|ui>\ncheck: static checks; ci: checks + lint + workspace tests + PNG proofs; ui: all native UI harness tests and GPU comparisons.\nci requires cached dependencies (cargo fetch --locked first). It neither regenerates snapshots nor proves native/three-OS workflows."
         );
         return ExitCode::SUCCESS;
     }

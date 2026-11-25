@@ -1,0 +1,290 @@
+[
+  {
+    "browser": "chromium",
+    "language": "fr",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "b4f889289c52f32857c6893903447ae3e8e95735283515eab3b53a8bdca0419c",
+    "screenshot": "chromium-fr-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "fr",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "cd28fcfe62a10bd24af69c03aef5650f0b4c895daca91481ac9e2c17681db651",
+    "screenshot": "chromium-fr-diagram.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "en",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "f1b507a3b9e2eac3cc1dbbdf35cfededa28417bf88bd5288db9098bbe763f028",
+    "screenshot": "chromium-en-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "en",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "5f4e4a4364362472414571b25a2ad9fa542b2f71ad83dac95110c063e8d63cc0",
+    "screenshot": "chromium-en-diagram.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "es",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "998c7dd91327c69952813b7a10afa53914487b009cb9387c0876c5c7d9045904",
+    "screenshot": "chromium-es-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "es",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "978106264131fbc7a47d84195a14fe6a0206f6b05614a11ae3be1131b69957e2",
+    "screenshot": "chromium-es-diagram.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "it",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "0a7e348f5a76097c3d60305c5bb10a3cfdc458af843c3bd4f0698f9853088d97",
+    "screenshot": "chromium-it-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "it",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "9f7b460e06934067f0633b02ff054b226f921fb7344af2070967a1117db205e8",
+    "screenshot": "chromium-it-diagram.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "pt",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "f392bee88ac3aa60772a14e759b41292d2607065ca02db8dacdf499e283552f4",
+    "screenshot": "chromium-pt-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "pt",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "41bb0ed69bf0013de5d72161972d293cf99425f3a6ba2ce574176f9e5c4ee710",
+    "screenshot": "chromium-pt-diagram.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "de",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "ce09b06d89b7aec762977f7a5e2217eb62e50d73feaac5094dbbfafd407a9381",
+    "screenshot": "chromium-de-icons.png"
+  },
+  {
+    "browser": "chromium",
+    "language": "de",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "02b49fe0a322c3d248459845aec7d8d16dfd1eec1ce81ad3e0fe31647108da0a",
+    "screenshot": "chromium-de-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "fr",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "5149cadd2522583b7bd24e487de160bbcf507056545370ae298ea922de6ee4bb",
+    "screenshot": "firefox-fr-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "fr",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "4db0710ea19a3e50e764dcc54550ac72ac0cbf8daece0c36f7a36426c922e5a0",
+    "screenshot": "firefox-fr-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "en",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "ad99c55a951e7528077094f97c957297ddcbf9017570d192dec8ba49d771f9aa",
+    "screenshot": "firefox-en-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "en",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "bd6753d04587f6deff30f5a77b1bf52ced33c2249ab8925517731121c5903dcc",
+    "screenshot": "firefox-en-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "es",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "32c83725d0243b68a9e6cbeb777c03d7f06128a5e3c7adc62574304c2b4dfd4f",
+    "screenshot": "firefox-es-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "es",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "02e95d7e615997610683863eaacd59a95214848b84bfe7b5d538b61306fee63c",
+    "screenshot": "firefox-es-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "it",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "d1e3cfe6cac84d75cd30749324237624b5848cc94dda3228e9f518fc4d5e7bc8",
+    "screenshot": "firefox-it-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "it",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "0778b4ab700ea1b793c8a57cc320f61cab03503b416793e2879b123d8aca0217",
+    "screenshot": "firefox-it-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "pt",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "15f7cf682ba96b98a220cf9dff0a938d24b0d85bb6754bd031e9ee18c4415063",
+    "screenshot": "firefox-pt-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "pt",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "27d1a6a549543a25c93879adf2a4d11b7c8b1881138d3043308cb4b6b2d37064",
+    "screenshot": "firefox-pt-diagram.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "de",
+    "view": "icons",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "4b3d8328400dc4e8ce4192963932797a3c922ad9d36075826f57e4de2e62f7be",
+    "screenshot": "firefox-de-icons.png"
+  },
+  {
+    "browser": "firefox",
+    "language": "de",
+    "view": "diagram",
+    "scale_percent": 150,
+    "size": [
+      1440,
+      900
+    ],
+    "sha256": "73452e0a6cf232901ce6a300626fbf4b45318067baefbd1899b76413c9b6fd13",
+    "screenshot": "firefox-de-diagram.png"
+  }
+]

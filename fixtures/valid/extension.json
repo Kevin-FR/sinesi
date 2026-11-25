@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "Écho de la classe",
+  "role": "server",
+  "entry": "main.sns",
+  "route": null,
+  "capabilities": [
+    "tcp",
+    "events"
+  ],
+  "instructions": 128,
+  "memory_bytes": 65536,
+  "sources": {
+    "main.sns": "jump handler.sns\n",
+    "handler.sns": "input\nappend \" !\"\nevent \"Réponse écho\"\nreturn\n"
+  }
+}

@@ -29,6 +29,7 @@ fn frame_color(event: &sns_engine::TraceEvent) -> Color32 {
         .and_then(|t| t.as_u64());
     match (protocol, icmp) {
         (Some("arp"), _) => Color32::from_rgb(0x8B, 0x5C, 0xF6),
+        (Some("bpdu"), _) => Color32::from_rgb(0xA1, 0x62, 0x07),
         (_, Some(8)) => Color32::from_rgb(0xEA, 0x58, 0x0C),
         (_, Some(0)) => Color32::from_rgb(0x25, 0x63, 0xEB),
         _ => Color32::from_rgb(0x14, 0xB8, 0xA6),
@@ -39,6 +40,9 @@ impl Workbench {
     pub(super) fn queue_flight(&mut self, event_index: usize, now: f64) {
         let event = &self.worker.view.trace[event_index];
         if event.kind != "ethernet.sent" {
+            return;
+        }
+        if !self.expert() && sns_trace::is_bpdu(event) {
             return;
         }
         let port = crate::traffic::interface(event);

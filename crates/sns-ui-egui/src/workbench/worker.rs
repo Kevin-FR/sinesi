@@ -1,14 +1,28 @@
 //! Single engine owner. Wall time only determines requested virtual bounds.
 use sns_engine::{Engine, Limits, TraceEvent};
 use sns_model::*;
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
 use std::{
     sync::{Arc, OnceLock, mpsc},
-    time::{Duration, Instant},
+    time::Duration,
 };
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
+
+#[derive(Clone)]
+pub(super) struct VlanSatRow {
+    pub device: Id,
+    pub vlan: u16,
+    pub mac: String,
+    pub interface: Id,
+    pub expires: Decimal,
+}
 #[derive(Clone)]
 pub struct Snapshot {
     pub wait_factor: WaitFactor,
-    pub bridges: std::collections::BTreeMap<Id, sns_bridge::BridgeView>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub bridges: std::collections::BTreeMap<Id, BridgeView>,
     pub epoch: u64,
     pub generation: u64,
     pub seed: u64,
@@ -21,6 +35,7 @@ pub struct Snapshot {
     pub sockets: Vec<SocketView>,
     pub nat: Vec<sns_protocols::nat::Mapping>,
     pub firewall: std::collections::BTreeMap<Id, Vec<sns_protocols::firewall::Decision>>,
+    pub tracked_connections: Arc<Vec<sns_protocols::ConnectionView>>,
     pub routes: std::collections::BTreeMap<Id, Vec<sns_protocols::routing::RouteView>>,
     pub rip_muted: std::collections::BTreeSet<Id>,
     pub trace: Arc<Vec<TraceEvent>>,
@@ -28,6 +43,9 @@ pub struct Snapshot {
     pub pending: usize,
     pub running: bool,
     pub tables: String,
+    pub(super) vlan_sat: Vec<VlanSatRow>,
+    pub neighbors: std::collections::BTreeMap<(Id, std::net::Ipv6Addr), sns_protocols::Neighbor>,
+    pub(super) stp: Arc<Vec<sns_protocols::StpPortView>>,
     pub error: Option<String>,
     pub run_id: Id,
 }
@@ -38,10 +56,12 @@ pub enum Job {
         wait_factor: WaitFactor,
     },
     Stop,
+    #[cfg(not(target_arch = "wasm32"))]
     BridgeStart {
         device: Id,
         config: ModemConfig,
     },
+    #[cfg(not(target_arch = "wasm32"))]
     BridgeStop {
         device: Id,
     },
@@ -53,173 +73,228 @@ pub enum Job {
         checkpoint: bool,
         reply: mpsc::SyncSender<Result<Vec<u8>, String>>,
     },
+    #[cfg(not(target_arch = "wasm32"))]
     Fence(mpsc::SyncSender<Snapshot>),
 }
+struct Owner {
+    engine: Engine,
+    #[cfg(not(target_arch = "wasm32"))]
+    bridges: sns_bridge::Driver,
+    epoch: u64,
+    running: bool,
+    speed: u32,
+    serial: u64,
+    command_identity: u64,
+    horizon: u64,
+    wall: Instant,
+    last_error: Option<String>,
+}
+
+impl Owner {
+    fn new(engine: Engine) -> Self {
+        Self {
+            engine,
+            #[cfg(not(target_arch = "wasm32"))]
+            bridges: Default::default(),
+            epoch: 0,
+            running: false,
+            speed: 1,
+            serial: 0,
+            command_identity: 0,
+            horizon: 0,
+            wall: Instant::now(),
+            last_error: None,
+        }
+    }
+
+    fn bridge_active(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.bridges.active()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
+    }
+
+    fn stop_bridges(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.bridges.stop_all(&mut self.engine);
+    }
+
+    fn view(&self) -> Snapshot {
+        #[cfg(not(target_arch = "wasm32"))]
+        let bridges = self.bridges.views();
+        #[cfg(target_arch = "wasm32")]
+        let bridges = Default::default();
+        snapshot(
+            &self.engine,
+            self.running,
+            self.last_error.clone(),
+            self.epoch,
+            self.serial,
+            bridges,
+        )
+    }
+
+    fn command(&mut self, job: Job) -> Result<(), Diagnostic> {
+        match job {
+            Job::Start {
+                project,
+                epoch,
+                wait_factor,
+            } => {
+                self.stop_bridges();
+                self.engine
+                    .replace_project_with_wait_factor(project, wait_factor)?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    self.bridges = sns_bridge::Driver::default();
+                }
+                self.epoch = epoch;
+                self.running = false;
+                self.horizon = 0;
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Job::BridgeStart { device, config } => {
+                self.bridges.start(&mut self.engine, &device, config)?
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Job::BridgeStop { device } => self.bridges.stop(&mut self.engine, &device),
+            Job::Stop => {
+                self.stop_bridges();
+                self.running = false;
+                self.engine.stop()?;
+            }
+            Job::Step => {
+                self.running = false;
+                self.engine.step()?;
+                self.horizon = self.engine.now();
+            }
+            Job::Running(value) => {
+                self.running = value;
+                self.horizon = self.engine.now();
+            }
+            Job::Speed(value) => self.speed = value.clamp(1, 100),
+            Job::Command(command) => {
+                self.serial += 1;
+                send(&mut self.engine, &mut self.command_identity, command)?;
+            }
+            Job::Capture { checkpoint, reply } => {
+                self.running = false;
+                self.horizon = self.engine.now();
+                let serialize = |error: serde_json::Error| error.to_string();
+                let result = if checkpoint {
+                    self.engine
+                        .checkpoint()
+                        .map_err(|d| d.to_string())
+                        .and_then(|p| serde_json::to_vec(&p).map_err(serialize))
+                } else {
+                    self.engine
+                        .recording()
+                        .map_err(|d| d.to_string())
+                        .and_then(|r| serde_json::to_vec(&r).map_err(serialize))
+                };
+                let _ = reply.send(result);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Job::Fence(reply) => {
+                let _ = reply.send(self.view());
+            }
+        }
+        self.wall = Instant::now();
+        Ok(())
+    }
+
+    fn advance(&mut self) -> Result<bool, Diagnostic> {
+        if !self.running {
+            return Ok(false);
+        }
+        let elapsed = self.wall.elapsed().as_micros().min(100_000) as u64;
+        self.wall = Instant::now();
+        self.horizon = self
+            .horizon
+            .saturating_add(elapsed.saturating_mul(u64::from(self.speed)));
+        let (processed, _) = self.engine.pump(128, Some(self.horizon))?;
+        if self.engine.pending() == 0 && !self.bridge_active() {
+            self.running = false;
+            return Ok(true);
+        }
+        Ok(processed > 0)
+    }
+
+    fn tick(&mut self, job: Option<Job>) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        let fence = matches!(&job, Some(Job::Fence(_)));
+        #[cfg(target_arch = "wasm32")]
+        let fence = false;
+        let result = if let Some(job) = job {
+            self.command(job).map(|()| true)
+        } else {
+            self.advance()
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let bridged = self.bridges.poll(&mut self.engine);
+        #[cfg(target_arch = "wasm32")]
+        let bridged = false;
+        match result {
+            Err(error) => {
+                self.running = false;
+                self.last_error = Some(error.to_string());
+                true
+            }
+            Ok(changed) => {
+                if (changed || bridged) && !fence {
+                    self.last_error = None;
+                }
+                changed || bridged
+            }
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+struct Cooperative {
+    owner: Owner,
+    jobs: mpsc::Receiver<Job>,
+}
+
 pub struct Worker {
     pub epoch: u64,
     submitted: u64,
     sender: mpsc::SyncSender<Job>,
+    #[cfg(not(target_arch = "wasm32"))]
     receiver: mpsc::Receiver<Snapshot>,
+    #[cfg(target_arch = "wasm32")]
+    cooperative: Cooperative,
     pub view: Snapshot,
     wake: Arc<OnceLock<egui::Context>>,
 }
+
 impl Worker {
     pub fn new(project: Project, wait_factor: WaitFactor) -> Result<Self, String> {
         let engine =
             Engine::from_project_with_wait_factor(project, 42, Limits::default(), wait_factor)
-                .map_err(|e| e.to_string())?;
+                .map_err(|error| error.to_string())?;
         Self::from_engine(engine)
     }
+
     pub(super) fn from_engine(engine: Engine) -> Result<Self, String> {
-        let view = snapshot(&engine, false, None, 0, 0, Default::default());
+        let owner = Owner::new(engine);
+        let view = owner.view();
         let (sender, jobs) = mpsc::sync_channel(16);
-        // One replaceable projection in transit. A slow GUI never grows the queue.
-        let (updates, receiver) = mpsc::sync_channel(1);
         let wake = Arc::new(OnceLock::<egui::Context>::new());
-        let worker_wake = wake.clone();
-        std::thread::Builder::new()
-            .name("sinesi-lan".into())
-            .spawn(move || {
-                let mut e = engine;
-                let mut bridges = sns_bridge::Driver::default();
-                let mut epoch = 0;
-                let mut running = false;
-                let mut speed = 1_u32;
-                let mut serial = 0;
-                let mut command_identity = 0;
-                let mut horizon = 0;
-                let mut last = Instant::now();
-                let mut unpublished = None;
-                let mut last_error = None;
-                loop {
-                    if let Some(view) = unpublished.take() {
-                        match updates.try_send(view) {
-                            Ok(()) => {
-                                if let Some(ctx) = worker_wake.get() {
-                                    ctx.request_repaint();
-                                }
-                            }
-                            Err(mpsc::TrySendError::Full(view)) => unpublished = Some(view),
-                            Err(mpsc::TrySendError::Disconnected(_)) => break,
-                        }
-                    }
-                    let job = if running || unpublished.is_some() || bridges.active() {
-                        match jobs.recv_timeout(Duration::from_millis(20)) {
-                            Ok(j) => Some(j),
-                            Err(mpsc::RecvTimeoutError::Timeout) => None,
-                            Err(_) => break,
-                        }
-                    } else {
-                        match jobs.recv() {
-                            Ok(j) => Some(j),
-                            Err(_) => break,
-                        }
-                    };
-                    let fence = matches!(&job, Some(Job::Fence(_)));
-                    let mut changed = job.is_some();
-                    let result = (|| -> Result<(), Diagnostic> {
-                        if let Some(job) = job {
-                            match job {
-                                Job::Start {
-                                    project,
-                                    epoch: next_epoch,
-                                    wait_factor,
-                                } => {
-                                    bridges.stop_all(&mut e);
-                                    e.replace_project_with_wait_factor(project, wait_factor)?;
-                                    bridges = sns_bridge::Driver::default();
-                                    epoch = next_epoch;
-                                    running = false;
-                                    horizon = 0;
-                                }
-                                Job::BridgeStart { device, config } => {
-                                    bridges.start(&mut e, &device, config)?
-                                }
-                                Job::BridgeStop { device } => bridges.stop(&mut e, &device),
-                                Job::Stop => {
-                                    bridges.stop_all(&mut e);
-                                    running = false;
-                                    e.stop()?;
-                                }
-                                Job::Step => {
-                                    running = false;
-                                    e.step()?;
-                                    horizon = e.now();
-                                }
-                                Job::Running(value) => {
-                                    running = value;
-                                    horizon = e.now();
-                                }
-                                Job::Speed(value) => speed = value.clamp(1, 100),
-                                Job::Command(command) => {
-                                    serial += 1;
-                                    send(&mut e, &mut command_identity, command)?;
-                                }
-                                Job::Capture { checkpoint, reply } => {
-                                    running = false;
-                                    horizon = e.now();
-                                    let result = if checkpoint {
-                                        e.checkpoint().map_err(|d| d.to_string()).and_then(|p| {
-                                            serde_json::to_vec(&p).map_err(|d| d.to_string())
-                                        })
-                                    } else {
-                                        e.recording().map_err(|d| d.to_string()).and_then(|r| {
-                                            serde_json::to_vec(&r).map_err(|d| d.to_string())
-                                        })
-                                    };
-                                    let _ = reply.send(result);
-                                }
-                                Job::Fence(reply) => {
-                                    let _ = reply.send(snapshot(
-                                        &e,
-                                        running,
-                                        last_error.clone(),
-                                        epoch,
-                                        serial,
-                                        bridges.views(),
-                                    ));
-                                }
-                            }
-                            last = Instant::now();
-                        } else if running {
-                            let elapsed = last.elapsed().as_micros().min(100_000) as u64;
-                            last = Instant::now();
-                            horizon = horizon.saturating_add(elapsed.saturating_mul(speed as u64));
-                            let (processed, _) = e.pump(128, Some(horizon))?;
-                            changed = processed > 0;
-                            if e.pending() == 0 && !bridges.active() {
-                                running = false;
-                                changed = true;
-                            }
-                        }
-                        Ok(())
-                    })();
-                    changed |= bridges.poll(&mut e);
-                    let failed = result.is_err();
-                    if let Err(error) = result {
-                        running = false;
-                        last_error = Some(error.to_string());
-                    } else if changed && !fence {
-                        last_error = None;
-                    }
-                    if changed || failed {
-                        unpublished = Some(snapshot(
-                            &e,
-                            running,
-                            last_error.clone(),
-                            epoch,
-                            serial,
-                            bridges.views(),
-                        ));
-                    }
-                }
-            })
-            .map_err(|e| e.to_string())?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let receiver = start_native(owner, jobs, wake.clone())?;
         Ok(Self {
             epoch: 0,
             submitted: 0,
             sender,
+            #[cfg(not(target_arch = "wasm32"))]
             receiver,
+            #[cfg(target_arch = "wasm32")]
+            cooperative: Cooperative { owner, jobs },
             view,
             wake,
         })
@@ -262,11 +337,33 @@ impl Worker {
             Err(e) => self.view.error = Some(format!("command.queue_full:{e}")),
         }
     }
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn poll(&mut self) {
         while let Ok(view) = self.receiver.try_recv() {
             self.view = view;
         }
     }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn poll(&mut self) {
+        let mut changed = false;
+        // A render may service at most one user command and one bounded engine batch.
+        let runtime = &mut self.cooperative;
+        if let Ok(job) = runtime.jobs.try_recv() {
+            changed = runtime.owner.tick(Some(job));
+        }
+        changed |= runtime.owner.tick(None);
+        if changed {
+            self.view = runtime.owner.view();
+        }
+        if let Some(context) = self.wake.get()
+            && (runtime.owner.running || changed)
+        {
+            context.request_repaint_after(Duration::from_millis(16));
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn wait(&mut self) -> Result<(), String> {
         // Tests fence the worker; the GUI never blocks on this method.
         let (reply, result) = mpsc::sync_channel(1);
@@ -279,7 +376,62 @@ impl Worker {
         while self.receiver.try_recv().is_ok() {}
         Ok(())
     }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn wait(&mut self) -> Result<(), String> {
+        self.poll();
+        if self.pending_commands() {
+            return Err("state.pending_commands".into());
+        }
+        Ok(())
+    }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start_native(
+    mut owner: Owner,
+    jobs: mpsc::Receiver<Job>,
+    wake: Arc<OnceLock<egui::Context>>,
+) -> Result<mpsc::Receiver<Snapshot>, String> {
+    // One replaceable projection in transit. A slow GUI never grows the queue.
+    let (updates, receiver) = mpsc::sync_channel(1);
+    std::thread::Builder::new()
+        .name("sinesi-lan".into())
+        .spawn(move || {
+            let mut unpublished = None;
+            loop {
+                if let Some(view) = unpublished.take() {
+                    match updates.try_send(view) {
+                        Ok(()) => {
+                            if let Some(context) = wake.get() {
+                                context.request_repaint();
+                            }
+                        }
+                        Err(mpsc::TrySendError::Full(view)) => unpublished = Some(view),
+                        Err(mpsc::TrySendError::Disconnected(_)) => break,
+                    }
+                }
+                let job = if owner.running || unpublished.is_some() || owner.bridge_active() {
+                    match jobs.recv_timeout(Duration::from_millis(20)) {
+                        Ok(job) => Some(job),
+                        Err(mpsc::RecvTimeoutError::Timeout) => None,
+                        Err(_) => break,
+                    }
+                } else {
+                    match jobs.recv() {
+                        Ok(job) => Some(job),
+                        Err(_) => break,
+                    }
+                };
+                if owner.tick(job) {
+                    unpublished = Some(owner.view());
+                }
+            }
+        })
+        .map_err(|error| error.to_string())?;
+    Ok(receiver)
+}
+
 fn send(e: &mut Engine, serial: &mut u64, command: Command) -> Result<(), Diagnostic> {
     let command_id = loop {
         *serial = serial
@@ -305,16 +457,38 @@ fn snapshot(
     error: Option<String>,
     epoch: u64,
     command_serial: u64,
-    bridges: std::collections::BTreeMap<Id, sns_bridge::BridgeView>,
+    _bridges: std::collections::BTreeMap<Id, BridgeView>,
 ) -> Snapshot {
     let arp:Vec<_>=e.network().arp.iter().map(|((port,ip),entry)|serde_json::json!({"interface":port,"ip":ip,"mac":entry.mac,"expires_us":entry.expires_us})).collect();
-    let sat:Vec<_>=e.network().sat.iter().map(|((switch,mac),entry)|serde_json::json!({"switch":switch,"mac":mac,"interface":entry.interface,"expires_us":entry.expires_us})).collect();
+    let mut vlan_sat = Vec::new();
+    let sat: Vec<_> = e.network().sat.iter().filter_map(|(key, entry)| {
+        let (switch, vlan, mac) = key.fields();
+        if let Some(vid) = vlan {
+            vlan_sat.push(VlanSatRow {
+                device: switch.clone(), vlan: vid, mac: mac.into(),
+                interface: entry.interface.clone(), expires: entry.expires_us,
+            });
+            None
+        } else {
+            Some(serde_json::json!({"switch":switch,"mac":mac,"interface":entry.interface,"expires_us":entry.expires_us}))
+        }
+    }).collect();
+    let mut tables =
+        serde_json::json!({"ARP":arp,"NAT":e.network().nat.entries.values().collect::<Vec<_>>()});
+    if e.project()
+        .switching
+        .as_ref()
+        .is_none_or(|config| !config.uses_vlan())
+    {
+        tables["SAT"] = serde_json::json!(sat);
+    }
     Snapshot {
         wait_factor: e.network().wait_factor(),
         generation: e.generation(),
-        seed:e.seed(),
-        link_conditions:e.network().configured_links(),
-        bridges,
+        seed: e.seed(),
+        link_conditions: e.network().configured_links(),
+        #[cfg(not(target_arch = "wasm32"))]
+        bridges: _bridges,
         epoch,
         command_serial,
         revision: e.revision(),
@@ -322,8 +496,9 @@ fn snapshot(
         effective: Arc::new(e.network().effective_project(e.project())),
         hosts: Arc::new(e.apps().views(e.project())),
         sockets: e.network().transport.views(),
-        nat:e.network().nat.entries.values().cloned().collect(),
-        firewall:e.network().firewall.journal.clone(),
+        nat: e.network().nat.entries.values().cloned().collect(),
+        firewall: e.network().firewall.journal.clone(),
+        tracked_connections: Arc::new(e.network().tracked_connections(None)),
         routes: e
             .network()
             .effective_project(e.project())
@@ -337,7 +512,10 @@ fn snapshot(
         now: e.now(),
         pending: e.pending(),
         running,
-        tables: serde_json::to_string_pretty(&serde_json::json!({"ARP":arp,"SAT":sat,"NAT":e.network().nat.entries.values().collect::<Vec<_>>()})).unwrap(),
+        tables: serde_json::to_string_pretty(&tables).unwrap(),
+        vlan_sat,
+        neighbors: e.network().neighbors().clone(),
+        stp: Arc::new(e.network().spanning_tree_ports()),
         error,
         run_id: e.run_id().clone(),
     }

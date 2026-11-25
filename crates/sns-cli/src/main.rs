@@ -18,7 +18,7 @@ fn main() -> ExitCode {
 fn execute(args: Vec<String>) -> Result<u8, String> {
     if args.is_empty() || matches!(args[0].as_str(), "--help" | "-h" | "help") {
         println!(
-            "Sinesi — Simple network simulator\n\nUsage:\n  sinesi run <scenario.json> [--seed N] [--rtt-factor 1..5] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi resume <checkpoint.json> [--continuation recording.json] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi replay <recording.json> [--trace FILE] [--checkpoint FILE]\n  sinesi ping <project.json> --source ID --target IPv4 [--count N] [--ttl N] [--rtt-factor 1..5] [--trace FILE]\n  sinesi render-png <project.json> --output <network.png> [--view icons|diagram] [--size 256..4096] [--background transparent|canvas]\n  sinesi report-pdf <input.json> --output <report.pdf> [--input project|checkpoint] [--view icons|diagram] [--language fr|en|es|it|pt|de]\n  sinesi validate <project.json>\n  sinesi migrate <v0-project.json>\n  sinesi import-filius <source.fls> --output <project.json> --report <report.json>\n  sinesi mission-check <mission.json> [--project P] [--trace FILE] [--hints N] [--language fr|en|es|it|pt|de] [--output report.json]\n\nrun: scenario 1 = isolated J0 prototype; scenario 2 = scheduled simulated network commands. Replay is offline."
+            "Sinesi — Simple network simulator\n\nUsage:\n  sinesi run <scenario.json> [--seed N] [--rtt-factor 1..5] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi resume <checkpoint.json> [--continuation recording.json] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi replay <recording.json> [--trace FILE] [--checkpoint FILE]\n  sinesi ping <project.json> --source ID --target IPv4|IPv6 [--interface ID] [--count N] [--ttl N] [--rtt-factor 1..5] [--trace FILE]\n  sinesi render-png <project.json> --output <network.png> [--view icons|diagram] [--size 256..4096] [--background transparent|canvas]\n  sinesi report-pdf <input.json> --output <report.pdf> [--input project|checkpoint] [--view icons|diagram] [--language fr|en|es|it|pt|de]\n  sinesi validate <project.json>\n  sinesi migrate <v0-project.json>\n  sinesi import-filius <source.fls> --output <project.json> --report <report.json>\n  sinesi mission-check <mission.json> [--project P] [--trace FILE] [--hints N] [--language fr|en|es|it|pt|de] [--output report.json]\n\nrun: scenario 1 = isolated J0 prototype; scenario 2 = scheduled simulated network commands. Replay is offline."
         );
         return Ok(0);
     }
@@ -53,6 +53,7 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
     use sns_model::*;
     let mut source = None;
     let mut target = None;
+    let mut interface = None;
     let mut count = 1_usize;
     let mut ttl = 64_u8;
     let mut wait_factor = sns_model::WaitFactor::default();
@@ -71,6 +72,7 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
             }
             "--source" => source = Some(Id::new(&pair[1]).map_err(|e| e.to_string())?),
             "--target" => target = Some(pair[1].clone()),
+            "--interface" => interface = Some(Id::new(&pair[1]).map_err(|e| e.to_string())?),
             "--count" => count = pair[1].parse().map_err(|_| "invalid --count")?,
             "--ttl" => ttl = pair[1].parse().map_err(|_| "invalid --ttl")?,
             "--trace" => trace = Some(PathBuf::from(&pair[1])),
@@ -85,6 +87,36 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
     }
     let source = source.ok_or("missing --source")?;
     let destination = target.ok_or("missing --target")?;
+    let ipv6 = destination
+        .contains(':')
+        .then(|| {
+            destination
+                .parse::<std::net::Ipv6Addr>()
+                .map_err(|_| "validation.invalid_ipv6")
+        })
+        .transpose()?;
+    if ipv6.is_none() && interface.is_some() {
+        return Err("--interface requires an IPv6 destination".into());
+    }
+    let command = if let Some(destination) = ipv6 {
+        Command::PingV6 {
+            source,
+            destination,
+            interface,
+            hop_limit: ttl,
+        }
+    } else {
+        Command::Ping {
+            source,
+            destination,
+            ttl,
+        }
+    };
+    let delay = if ipv6.is_some() {
+        3_000_000
+    } else {
+        wait_factor.scale(3_000_000).map_err(|e| e.to_string())?
+    };
     let project = load_project(path).map_err(|e| e.to_string())?;
     let mut e = Engine::from_project_with_wait_factor(project, 42, Limits::default(), wait_factor)
         .map_err(|e| e.to_string())?;
@@ -95,21 +127,13 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
             project_id: e.project().project_id.clone(),
             expected_revision: Decimal(0),
             run_id: e.run_id().clone(),
-            command: Command::Ping {
-                source: source.clone(),
-                destination: destination.clone(),
-                ttl,
-            },
+            command: command.clone(),
         })
         .map_err(|e| e.to_string())?;
         let report = e
             .run(
                 100_000,
-                Some(
-                    e.now()
-                        .checked_add(wait_factor.scale(3_000_000).map_err(|e| e.to_string())?)
-                        .ok_or("time overflow")?,
-                ),
+                Some(e.now().checked_add(delay).ok_or("time overflow")?),
             )
             .map_err(|e| e.to_string())?;
         if report.termination == Termination::EventBudget {
@@ -119,14 +143,21 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
     if let Some(path) = trace {
         atomic_write(&path, &e.canonical_trace()).map_err(|e| e.to_string())?;
     }
-    let replies = e
-        .trace()
-        .iter()
-        .filter(|f| f.kind == "icmp.echo.reply")
-        .count();
+    let (reply, lookup, lookup_field) = if ipv6.is_some() {
+        (
+            "icmpv6.echo.reply",
+            "ndp.solicitation.sent",
+            "neighbor_solicitations",
+        )
+    } else {
+        ("icmp.echo.reply", "arp.request", "arp_requests")
+    };
+    let replies = e.trace().iter().filter(|fact| fact.kind == reply).count();
+    let lookup_count = e.trace().iter().filter(|fact| fact.kind == lookup).count();
     println!(
         "{}",
-        serde_json::json!({"sent":count,"replies":replies,"arp_requests":e.trace().iter().filter(|f|f.kind=="arp.request").count(),"time_us":Decimal(e.now()),"trace_sha256":e.trace_hash()})
+        serde_json::json!({"sent": count, "replies": replies, (lookup_field): lookup_count,
+            "time_us": Decimal(e.now()), "trace_sha256": e.trace_hash()})
     );
     Ok(if replies == count { 0 } else { 1 })
 }

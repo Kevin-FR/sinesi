@@ -1,0 +1,18 @@
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /trace.html HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /sns_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /sns_web_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /scenario.json HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:48] code 404, message File not found
+127.0.0.1 - - [22/Nov/2026 02:23:48] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /trace.html HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /sns_web.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /snippets/sns-ui-egui-88ebb1fdb7a3fe8d/js/document-store.js HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /sns_web_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] code 404, message File not found
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [22/Nov/2026 02:23:49] "GET /scenario.json HTTP/1.1" 200 -
+v26.7.0
+Google Chrome 157.0.8103.79
+network-scenario.json: native = Node = Chromium, 61 events, sha256 21e9b5b6d457767af76fb5e666b504efbf6e0b16c4ccf30ee9466e1423d42502
+extension-scenario.json: native = Node = Chromium, 255 events, sha256 f6f02711e9d159018c1706bb0ef38039c353dfef2e402e65dbe73490192b1e07

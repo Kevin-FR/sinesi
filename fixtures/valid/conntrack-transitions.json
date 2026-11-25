@@ -1,0 +1,30 @@
+{
+  "profile": "sns-educational-advanced-v1",
+  "legacy": [
+    {"fixture": "private.json", "mode": "syn_only", "expected": "R-FILTRE"},
+    {"fixture": "private.json", "mode": "all_segments", "expected": "R-FILTRE"},
+    {"fixture": "private.json", "mode": "nat", "expected": "R-NAT"}
+  ],
+  "capacity_per_device": 1024,
+  "timeout_us": {
+    "tcp_opening": "10000000",
+    "tcp_established": "60000000",
+    "tcp_closing": "10000000",
+    "udp": "15000000",
+    "echo": "5000000"
+  },
+  "cases": [
+    {"id": "tcp-syn", "previous": "absent", "input": "syn", "direction": "initial", "class": "new", "next": "opening"},
+    {"id": "tcp-syn-ack", "previous": "opening", "input": "syn_ack", "direction": "reply", "class": "established", "next": "opening_confirmed"},
+    {"id": "tcp-ack", "previous": "opening_confirmed", "input": "ack", "direction": "initial", "class": "established", "next": "established"},
+    {"id": "tcp-late-reply", "previous": "expired", "input": "ack", "direction": "reply", "class": "invalid", "next": "absent"},
+    {"id": "tcp-fin", "previous": "established", "input": "fin_ack", "direction": "initial", "class": "closing", "next": "closing"},
+    {"id": "tcp-rst", "previous": "established", "input": "rst", "direction": "reply", "class": "closing", "next": "absent"},
+    {"id": "udp-first", "previous": "absent", "input": "udp", "direction": "initial", "class": "new", "next": "established"},
+    {"id": "udp-return", "previous": "established", "input": "udp", "direction": "reply", "class": "established", "next": "established"},
+    {"id": "echo-request", "previous": "absent", "input": "echo_request", "direction": "initial", "class": "new", "next": "echo_seen"},
+    {"id": "echo-response", "previous": "echo_seen", "input": "echo_reply", "direction": "reply", "class": "established", "next": "echo_seen"},
+    {"id": "icmp-related", "previous": "established", "input": "icmp_error_for_tracked_tuple", "direction": "reply", "class": "related", "next": "established"},
+    {"id": "table-full", "previous": "capacity_reached", "input": "syn", "direction": "initial", "class": "table_full", "next": "absent"}
+  ]
+}

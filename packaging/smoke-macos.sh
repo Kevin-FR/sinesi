@@ -1,8 +1,8 @@
 #!/bin/sh
 # Default mode is safe without a logged-in graphical session.
 set -eu
-if [ "$#" -lt 2 ] || [ "$#" -gt 3 ] || { [ "$#" -eq 3 ] && [ "$3" != --association ] && [ "$3" != --keyboard ]; }; then
-    echo "Usage: $0 package.zip new-work-directory [--association|--keyboard]" >&2
+if [ "$#" -lt 2 ] || { [ "$#" -ge 3 ] && [ "$3" != --keyboard ] && { [ "$#" -ne 3 ] || [ "$3" != --association ]; }; }; then
+    echo "Usage: $0 package.zip new-work-directory [--association | --keyboard [language/view ...]]" >&2
     exit 2
 fi
 mkdir "$2"
@@ -37,9 +37,10 @@ python3 packaging/smoke.py --desktop "$app/Contents/MacOS/sinesi-launcher" \
     --cli "$app/Contents/MacOS/sinesi" --exercise-dir "$exercise"
 project="$exercise/- réseau de classe.sinesi"
 shasum -a 256 "$project" > "$root/project.sha256"
-case "${3-}" in
+shift 2
+case "${1-}" in
     --association) "$root/smoke-association" "$app" "$project" "$exercise" ;;
-    --keyboard) "$root/smoke-association" "$app" "$project" "$exercise" --keyboard ;;
+    --keyboard) "$root/smoke-association" "$app" "$project" "$exercise" "$@" ;;
 esac
 shasum -a 256 -c "$root/project.sha256"
 find "$exercise" -type f -exec shasum -a 256 {} + > "$root/exercise.sha256"

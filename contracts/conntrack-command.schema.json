@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/conntrack-command.schema.json",
+  "title": "Sinesi stateful firewall commands API 1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "api_version": {
+      "const": 1
+    },
+    "command_id": {
+      "$ref": "#/$defs/id"
+    },
+    "project_id": {
+      "$ref": "#/$defs/id"
+    },
+    "expected_revision": {
+      "$ref": "#/$defs/decimal"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "type": {
+          "const": "security.command"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "device",
+            "command"
+          ],
+          "properties": {
+            "device": {
+              "$ref": "#/$defs/id"
+            },
+            "command": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "operation",
+                    "config"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "configure_firewall"
+                    },
+                    "config": {
+                      "allOf": [
+                        {
+                          "$ref": "#/$defs/firewall"
+                        },
+                        {
+                          "required": [
+                            "stateful"
+                          ],
+                          "properties": {
+                            "stateful": {
+                              "const": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "operation"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "operation": {
+                      "const": "purge_conntrack"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "api_version",
+    "command_id",
+    "project_id",
+    "expected_revision",
+    "run_id",
+    "command"
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4][0-9]{0}|18446744073709551615)$"
+    },
+    "firewall": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "default_policy": {
+          "enum": [
+            "accept",
+            "drop"
+          ]
+        },
+        "syn_only": {
+          "type": "boolean"
+        },
+        "filter_udp": {
+          "type": "boolean"
+        },
+        "drop_icmp": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/firewall_rule"
+          }
+        },
+        "stateful": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "enabled",
+        "default_policy",
+        "syn_only",
+        "filter_udp",
+        "drop_icmp",
+        "rules"
+      ],
+      "additionalProperties": false
+    },
+    "firewall_rule": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/ip_match"
+        },
+        "destination": {
+          "$ref": "#/$defs/ip_match"
+        },
+        "protocol": {
+          "enum": [
+            "any",
+            "tcp",
+            "udp"
+          ]
+        },
+        "destination_port": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "accept",
+            "drop"
+          ]
+        }
+      },
+      "required": [
+        "source",
+        "destination",
+        "protocol",
+        "destination_port",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "ip_match": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "match": {
+              "const": "any"
+            }
+          },
+          "required": [
+            "match"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "match": {
+              "const": "local_network"
+            }
+          },
+          "required": [
+            "match"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "match": {
+              "const": "subnet"
+            },
+            "network": {
+              "type": "string",
+              "format": "ipv4"
+            },
+            "prefix": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 32
+            }
+          },
+          "required": [
+            "match",
+            "network",
+            "prefix"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

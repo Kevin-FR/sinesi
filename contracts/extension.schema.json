@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/extension.schema.json",
+  "title": "Sinesi extension manifest v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string",
+      "maxLength": 128
+    },
+    "role": {
+      "enum": [
+        "client",
+        "server",
+        "page"
+      ]
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,60}\\.sns$"
+    },
+    "route": {
+      "anyOf": [
+        {
+          "type": "string",
+          "maxLength": 2048
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "tcp",
+          "http",
+          "read_files",
+          "events"
+        ]
+      }
+    },
+    "instructions": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1024
+    },
+    "memory_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "sources": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.-]{1,60}\\.sns$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 32768
+      }
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "role",
+    "entry",
+    "route",
+    "capabilities",
+    "instructions",
+    "memory_bytes",
+    "sources"
+  ],
+  "additionalProperties": false
+}

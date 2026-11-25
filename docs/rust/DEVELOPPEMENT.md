@@ -16,7 +16,7 @@ cargo fetch --locked             # préparation explicite du cache
 cargo xtask check                # format, couches, catalogues/assets/fontes, outils, registres
 cargo xtask layers               # graphe de production et tests négatifs de la politique
 cargo xtask ci                   # check + Clippy + workspace + quatre preuves PNG décodées
-cargo xtask ui                   # comparaison des captures PNG/PDF, aide, préférences et configuration J7 actuelles sur GPU
+cargo xtask ui                   # harnais UI et comparaison GPU des captures courantes
 ```
 
 L’alias lance l’outil local `xtask`, sans bibliothèque tierce ni téléchargement
@@ -31,8 +31,9 @@ Les sous-processus de `xtask` ignorent `UPDATE_SNAPSHOTS`. Une mise à jour
 voulue passe par un appel direct au test graphique concerné, puis par une revue
 des images et du diff. Les échecs de comparaison peuvent produire des images de diagnostic.
 Il ne qualifie ni un dialogue natif ni trois plateformes par sa seule présence dans
-un workflow. `ui` couvre actuellement les tranches PNG/PDF, aide, préférences et configuration; la réconciliation de la suite
-graphique historique complète reste ouverte et ne doit pas être masquée par ce nom.
+un workflow. `ui` exécute les tests du crate de présentation avec la
+fonctionnalité `ui-snapshots` et compare ses références courantes. Les captures
+archivées servent à l’historique.
 
 ## Choisir les tests
 
@@ -100,8 +101,31 @@ d’import ou d’exécution existant. L’application du résultat vérifie le 
 l’époque du worker et la révision du projet. Nouveau, Ouvrir, Exemples et Import
 partagent l’installation d’un projet validé.
 
-Les prochains sélecteurs à extraire concernent l’enregistrement, les exports
-encore synchrones et les fichiers des applications simulées.
+L’enregistrement du projet passe aussi hors frame. `document_save.rs` possède
+la sélection, l’écriture et l’acquittement. `begin_project_save_to` injecte un
+chemin explicite dans la même opération. `save_project_to` et
+`wait_for_project_save` conservent une attente explicite pour les outils et
+tests, hors rendu. Le reçu vérifie époque, mode et révision avant de marquer
+le document enregistré ou de poursuivre une fermeture. La destination est
+réservée pendant l’écriture.
+
+Les exports passent par `export_ui.rs` : sélection asynchrone, réservation de la
+destination et réception. `file_export.rs` prépare les instantanés texte,
+JSONL/CSV et rapport d’import; les fichiers d’exécution proviennent toujours de
+la capture du worker moteur. La sérialisation et l’écriture restent hors frame.
+Les chemins explicites des API `begin_trace_export`, `begin_traffic_text_export`,
+`begin_import_report_export` et `export_runtime_to` utilisent les mêmes opérations
+que les sélecteurs. Une sélection périmée n’écrit rien; un reçu périmé ne valide
+pas une autre exécution. PNG/PDF conservent leurs reçus d’instantané, utilisables
+pendant l’édition. `document_export_busy` couvre toutes les destinations;
+`trace_export_busy` et `runtime_busy` identifient les opérations correspondantes.
+
+Dans l’explorateur d’un hôte simulé, `desktop/file_import.rs` reçoit le chemin
+du sélecteur asynchrone ou une sélection injectée. Il borne la lecture et
+prépare la commande VFS hors frame. Le workbench contrôle le poste,
+l’application et la révision d’exécution avant d’envoyer la commande au moteur.
+La [recette S01–S02](../verification/S01-S02-IMPORT-HOTE.md) vérifie aussi
+l’annulation, le doublon et la persistance de l’image dans le bon hôte.
 La [revue du 9 novembre](REVUE_STRUCTURE_2026_11.md) précise les extractions
 restantes, leurs propriétaires et leurs critères de remplacement.
 L’aide et les exports PNG/PDF sont désormais qualifiés dans leurs tranches J7.

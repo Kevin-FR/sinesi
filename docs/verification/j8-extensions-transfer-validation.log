@@ -1,0 +1,3 @@
+Démarrage refusé avant activation : extension.inactive: extension.inactive
+Après activation : réponse Bonjour! et fait extension.event
+Nouvelle instance : extension.inactive, projet inchangé

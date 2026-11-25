@@ -1,0 +1,104 @@
+{
+  "initial": {
+    "cli_exit": 2,
+    "project_sha256": "719fad1eff5ab32045936e0bbf48908433b7ee45937f4252e4e55fba0df26b72",
+    "trace_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "trace_events": 0,
+    "report": {
+      "report_version": 1,
+      "mission": "broken-directory",
+      "language": "fr",
+      "complete": false,
+      "hints_used": 0,
+      "stars": null,
+      "objectives": [
+        {
+          "id": "start-dns",
+          "done": false,
+          "text": "Démarre l’annuaire (DNS) du Serveur école",
+          "explanation": "L’annuaire du Serveur école n’a pas encore été démarré : en Tester, ouvre le Bureau du Serveur école, puis le Serveur DNS, et démarre-le."
+        },
+        {
+          "id": "dns-server",
+          "done": false,
+          "text": "Indique à Poste A le bon serveur DNS",
+          "explanation": "Poste A interroge un annuaire qui n’existe pas : son serveur DNS n’est pas celui de l’école."
+        },
+        {
+          "id": "resolve",
+          "done": false,
+          "text": "Obtiens l’adresse de www.ecole.test depuis Poste A",
+          "explanation": "Poste A n’a encore reçu aucune réponse DNS réussie pour www.ecole.test : en Tester, ouvre son terminal et tape host www.ecole.test."
+        }
+      ]
+    }
+  },
+  "service": {
+    "cli_exit": 2,
+    "project_sha256": "760866ead63a0296f6b824c34efe5271d085528df28441e6b165efe5ca9b56a3",
+    "trace_sha256": "8d15a1004a6b74be090989544a906e6c4f8d1003811920f699fb107d7c64306d",
+    "trace_events": 6,
+    "report": {
+      "report_version": 1,
+      "mission": "broken-directory",
+      "language": "fr",
+      "complete": false,
+      "hints_used": 0,
+      "stars": null,
+      "objectives": [
+        {
+          "id": "start-dns",
+          "done": true,
+          "text": "Démarre l’annuaire (DNS) du Serveur école",
+          "explanation": null
+        },
+        {
+          "id": "dns-server",
+          "done": false,
+          "text": "Indique à Poste A le bon serveur DNS",
+          "explanation": "Poste A interroge un annuaire qui n’existe pas : son serveur DNS n’est pas celui de l’école."
+        },
+        {
+          "id": "resolve",
+          "done": false,
+          "text": "Obtiens l’adresse de www.ecole.test depuis Poste A",
+          "explanation": "Poste A n’a encore reçu aucune réponse DNS réussie pour www.ecole.test : en Tester, ouvre son terminal et tape host www.ecole.test."
+        }
+      ]
+    }
+  },
+  "repaired": {
+    "cli_exit": 0,
+    "project_sha256": "d8e387bddde9f46b68a1cb39c03d477a18c297fda8edd4996c88b20dd75146e0",
+    "trace_sha256": "2a643be674cd27c1b4787e9c017108bb9f550d19f7719b356a30a40337273fcb",
+    "trace_events": 87,
+    "report": {
+      "report_version": 1,
+      "mission": "broken-directory",
+      "language": "fr",
+      "complete": true,
+      "hints_used": 0,
+      "stars": 3,
+      "objectives": [
+        {
+          "id": "start-dns",
+          "done": true,
+          "text": "Démarre l’annuaire (DNS) du Serveur école",
+          "explanation": null
+        },
+        {
+          "id": "dns-server",
+          "done": true,
+          "text": "Indique à Poste A le bon serveur DNS",
+          "explanation": null
+        },
+        {
+          "id": "resolve",
+          "done": true,
+          "text": "Obtiens l’adresse de www.ecole.test depuis Poste A",
+          "explanation": null
+        }
+      ]
+    }
+  }
+}

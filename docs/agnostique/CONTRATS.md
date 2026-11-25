@@ -16,7 +16,7 @@ Le projet 4 / `sns-educational-routing-v1` ajoute options de transfert/RIP, rout
 
 Le profil LAN version 2, ses événements et ses commandes sont décrits dans [LAN_J1](LAN_J1.md) et les [schémas autonomes](../../contracts/README.md#extension-lan-j1). Le socle J0 ci-dessous reste le contrat historique version 1.
 
-Le socle version 1 possède désormais des schémas formels et des fixtures dans [contracts/](../../contracts/README.md). Les exemples projet, commande et événement ci-dessous correspondent à ce socle. Les familles applicatives complètes, archives, checkpoints et extensions décrites ensuite restent la cible des jalons suivants; elles ne sont pas annoncées comme implémentées.
+Le socle version 1 possède désormais des schémas formels et des fixtures dans [contracts/](../../contracts/README.md). Les exemples projet, commande et événement ci-dessous correspondent à ce socle. Les familles applicatives complètes, archives et checkpoints décrits ensuite restent la cible des jalons suivants; ils ne sont pas annoncés comme implémentés. Les extensions pédagogiques J8 ont leur contrat propre dans [EXTENSIONS_J8](EXTENSIONS_J8.md).
 
 ## Types et invariants
 
@@ -106,7 +106,8 @@ J0 implémente pause, reprise, pas à pas, arrêt et envoi de message de prototy
 | Applications | `app.install/uninstall/start/stop/configure`, `terminal.execute/cancel` | Hôte et application existants; capacité autorisée |
 | Fichiers | `file.create/read/write/copy/move/remove/import` | Chemin virtuel valide; accès hôte limité au fichier choisi |
 | Observation | `trace.query/export/clear`, `table.query/clear` | Séparer purge de trace et purge de table réseau |
-| Avancé | `checkpoint.save/restore`, `bridge.connect/disconnect`, `extension.enable/disable` | Action explicite et capacités annoncées |
+| Avancé | `checkpoint.save/restore`, `bridge.connect/disconnect`, `app.command` `install_extension` / `set_extension_active` ([EXTENSIONS_J8](EXTENSIONS_J8.md)) | Action explicite et capacités annoncées |
+| Édition partagée | Héberger, rejoindre, quitter ou fermer une session et demander ou libérer un bail ([COLLABORATION_J9](COLLABORATION_J9.md)) | L’hôte séquence les intentions de projet. La simulation reste locale au participant. |
 
 Une commande reçoit une réponse d’acceptation ou de rejet; les effets différés sont des événements. Réessayer le même `command_id` retourne le résultat déjà connu dans la fenêtre de déduplication publiée et ne déclenche pas un second envoi. Une révision de projet périmée produit un conflit explicite.
 
@@ -166,7 +167,7 @@ Les abandons réseau attendus sont des faits de simulation, pas des exceptions f
 
 ## Contrats d’extension et du pont
 
-Une extension déclare identifiant, version, version d’API, point d’entrée, capacités et quotas. L’API permet des commandes sur les ressources virtuelles autorisées, des événements et des données de configuration. La compilation de sources est une opération d’outillage séparée de l’exécution du scénario.
+Le [contrat d’extension J8](EXTENSIONS_J8.md) fixe l’identifiant, la version d’API, le point d’entrée, les capacités et les quotas. Les sources et la déclaration sont embarquées dans les ressources du projet. La construction, l’installation et l’activation sont des opérations distinctes. L’hôte borné échange avec TCP, HTTP, le VFS et la trace de la simulation.
 
 Un pont déclare version de protocole, identités d’instances et liaison virtuelle associée. Ses messages sont cadrés et bornés; une connexion incompatible est rejetée. L’ouverture et la fermeture sont explicites. Le format natif historique et ses objets sérialisés ne constituent pas un contrat d’interopérabilité à conserver.
 

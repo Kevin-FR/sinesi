@@ -628,7 +628,11 @@ impl Runtime {
                         {
                             self.admin_response(project, net, now, n, request, out)?
                         } else {
-                            self.serve(&n.device, cfg, request)
+                            let Some(response) = self.serve(n, cfg, request, out) else {
+                                self.cancel_web(&n.device, &n.owner);
+                                return Ok(true);
+                            };
+                            response
                         }
                     }
                     Err(_) => response(400, "text/plain", b"Bad request".to_vec()),
@@ -676,48 +680,72 @@ impl Runtime {
         }
         Ok(true)
     }
-    fn serve(&self, device: &Id, cfg: &HttpConfig, request: Message) -> Vec<u8> {
+    fn serve(
+        &mut self,
+        notice: &SocketNotice,
+        cfg: &HttpConfig,
+        request: Message,
+        out: &mut Output,
+    ) -> Option<Vec<u8>> {
+        let device = &notice.device;
         let words: Vec<_> = request.first.split(' ').collect();
         if words.len() != 3 || words[2] != "HTTP/1.1" || !request.headers.contains_key("host") {
-            return response(400, "text/plain", b"Bad request".to_vec());
+            return Some(response(400, "text/plain", b"Bad request".to_vec()));
         }
         let method = words[0];
         if method != "GET" && method != "POST" {
-            return response(501, "text/plain", b"Not implemented".to_vec());
+            return Some(response(501, "text/plain", b"Not implemented".to_vec()));
         }
         let Ok(path) = decode(words[1].split('?').next().unwrap_or("/"), false) else {
-            return response(400, "text/plain", b"Invalid path".to_vec());
+            return Some(response(400, "text/plain", b"Invalid path".to_vec()));
         };
         if !path.starts_with('/') || path.split('/').any(|s| s == ".." || s == ".") {
-            return response(403, "text/plain", b"Forbidden".to_vec());
+            return Some(response(403, "text/plain", b"Forbidden".to_vec()));
+        }
+        if let Some(host) = self.hosts.get_mut(device)
+            && host
+                .apps
+                .get(&notice.owner)
+                .and_then(|state| state.extension.as_ref())
+                .and_then(|program| program.route())
+                == Some(path.as_str())
+        {
+            let bytes = host.invoke(
+                device,
+                &notice.owner,
+                &notice.correlation,
+                &request.body,
+                out,
+            )?;
+            return Some(response(200, "text/html; charset=utf-8", bytes));
         }
         if method == "POST" {
             if cfg.form_path.as_deref() != Some(&path) {
-                return response(404, "text/plain", b"Not found".to_vec());
+                return Some(response(404, "text/plain", b"Not found".to_vec()));
             }
             if request
                 .headers
                 .get("content-type")
                 .is_none_or(|v| !v.starts_with("application/x-www-form-urlencoded"))
             {
-                return response(400, "text/plain", b"Unsupported form".to_vec());
+                return Some(response(400, "text/plain", b"Unsupported form".to_vec()));
             }
             let Ok(body) = std::str::from_utf8(&request.body) else {
-                return response(400, "text/plain", b"Invalid form".to_vec());
+                return Some(response(400, "text/plain", b"Invalid form".to_vec()));
             };
             let mut html = String::from("<html><body><h1>POST</h1>");
             if body.split('&').count() > 64 {
-                return response(400, "text/plain", b"Too many fields".to_vec());
+                return Some(response(400, "text/plain", b"Too many fields".to_vec()));
             }
             for field in body.split('&').filter(|f| !f.is_empty()) {
                 let (k, v) = field.split_once('=').unwrap_or((field, ""));
                 let (Ok(k), Ok(v)) = (decode(k, true), decode(v, true)) else {
-                    return response(400, "text/plain", b"Invalid form".to_vec());
+                    return Some(response(400, "text/plain", b"Invalid form".to_vec()));
                 };
                 html += &format!("<p>{}: {}</p>", escape(&k), escape(&v));
             }
             html += "</body></html>";
-            return response(200, "text/html; charset=utf-8", html.into_bytes());
+            return Some(response(200, "text/html; charset=utf-8", html.into_bytes()));
         }
         let host = request.headers["host"].split(':').next().unwrap_or("");
         let host = dns_name(host).unwrap_or_default();
@@ -732,10 +760,12 @@ impl Runtime {
         } else {
             format!("{}{path}", root.trim_end_matches('/'))
         };
-        match self.files(device).and_then(|fs| fs.read(&path).ok()) {
-            Some(bytes) => response(200, mime(&path), bytes.to_vec()),
-            None => response(404, "text/plain", b"Not found".to_vec()),
-        }
+        Some(
+            match self.files(device).and_then(|fs| fs.read(&path).ok()) {
+                Some(bytes) => response(200, mime(&path), bytes.to_vec()),
+                None => response(404, "text/plain", b"Not found".to_vec()),
+            },
+        )
     }
     #[expect(
         clippy::too_many_arguments,

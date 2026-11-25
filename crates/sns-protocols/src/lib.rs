@@ -1,13 +1,21 @@
 //! Educational Ethernet/ARP/IPv4/ICMP state machines. No OS clock or sockets.
 pub mod bridge;
+mod conntrack;
+pub use conntrack::ConnectionView;
 mod dhcp;
 pub mod firewall;
 mod forwarding;
+mod ipv6;
 mod link_conditions;
+pub use ipv6::{Icmpv6, Neighbor};
 pub mod nat;
 pub use forwarding::arp_injection_route;
 mod rip;
 pub mod routing;
+mod switching;
+pub use switching::SatKey;
+mod stp;
+pub use stp::{Bpdu, BridgeId, Llc, PortRole, PortState, StpPortView};
 pub mod transport;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -70,12 +78,21 @@ pub fn next_hop(device: &Device, target: Ipv4Addr) -> Result<(Id, Ipv4Addr, Ipv4
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, tag = "protocol", rename_all = "snake_case")]
 pub enum Payload {
+    Bpdu {
+        bpdu: Bpdu,
+    },
     Arp {
         operation: u16,
         sender_ip: Ipv4Addr,
         sender_mac: String,
         target_ip: Ipv4Addr,
         target_mac: String,
+    },
+    Ipv6 {
+        source: std::net::Ipv6Addr,
+        destination: std::net::Ipv6Addr,
+        hop_limit: u8,
+        icmp: Icmpv6,
     },
     Ipv4Transport {
         source: Ipv4Addr,
@@ -106,7 +123,12 @@ pub struct Frame {
     pub frame_id: Decimal,
     pub source_mac: String,
     pub destination_mac: String,
-    pub ether_type: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ether_type: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub llc: Option<Llc>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vlan: Option<u16>,
     pub payload: Payload,
     #[serde(skip)]
     remaining_hops: u8,
@@ -123,6 +145,27 @@ pub struct Event {
 }
 #[derive(Clone, Debug, serde::Serialize)]
 pub enum Action {
+    ConntrackExpire {
+        device: Id,
+        id: u64,
+    },
+    PurgeConntrack {
+        device: Id,
+    },
+    StpStart,
+    StpHello {
+        device: Id,
+    },
+    StpExpire {
+        device: Id,
+        port: Id,
+        deadline: u64,
+    },
+    StpTransition {
+        device: Id,
+        port: Id,
+        deadline: u64,
+    },
     ConfigureLink {
         link: Id,
         conditions: LinkConditions,
@@ -206,6 +249,28 @@ pub enum Action {
         link: Id,
         frame: Frame,
     },
+    Ipv6Ping {
+        source: Id,
+        interface: Option<Id>,
+        destination: std::net::Ipv6Addr,
+        hop_limit: u8,
+    },
+    NeighborExpire {
+        interface: Id,
+        address: std::net::Ipv6Addr,
+        expires: u64,
+    },
+    NeighborTimeout {
+        interface: Id,
+        address: std::net::Ipv6Addr,
+        token: Id,
+    },
+    Ipv6PingTimeout {
+        source: Id,
+    },
+    PurgeNeighbors {
+        device: Id,
+    },
     ArpExpire {
         interface: Id,
         address: Ipv4Addr,
@@ -215,6 +280,8 @@ pub enum Action {
         device: Id,
         mac: String,
         expires: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        vlan: Option<u16>,
     },
     ArpTimeout {
         interface: Id,
@@ -271,10 +338,16 @@ pub struct Network {
     bridge_sessions: BTreeMap<Id, (Id, u64, u64)>,
     pub nat: nat::Nat,
     pub firewall: firewall::Firewall,
+    #[serde(skip_serializing_if = "conntrack::State::is_empty")]
+    conntrack: conntrack::State,
     pub dhcp: dhcp::Dhcp,
     pub routing: routing::Routing,
     pub arp: BTreeMap<(Id, Ipv4Addr), ArpEntry>,
-    pub sat: BTreeMap<(Id, String), SatEntry>,
+    pub sat: BTreeMap<SatKey, SatEntry>,
+    #[serde(skip_serializing_if = "stp::State::is_empty")]
+    stp: stp::State,
+    #[serde(skip_serializing_if = "ipv6::State::is_empty")]
+    ipv6: ipv6::State,
     waiting: BTreeMap<(Id, Ipv4Addr), Waiting>,
     probes: BTreeMap<Id, (Id, u64)>,
     broadcast_probes: BTreeMap<Id, BTreeSet<Ipv4Addr>>,
@@ -296,7 +369,22 @@ struct Context<'a> {
 }
 impl Context<'_> {
     fn fact(&mut self, kind: &'static str, device: &Id, value: Value) {
-        let event_schema_version = if kind.starts_with("simulation.link.")
+        let event_schema_version = if kind.starts_with("icmpv6.")
+            || kind.starts_with("ndp.")
+            || kind.starts_with("ipv6.")
+            || kind.starts_with("vlan.")
+            || kind.starts_with("stp.")
+            || kind.starts_with("conntrack.")
+            || value.get("vlan").is_some()
+            || value.pointer("/frame/vlan").is_some()
+            || matches!(
+                value
+                    .pointer("/frame/payload/protocol")
+                    .and_then(Value::as_str),
+                Some("ipv6" | "bpdu")
+            ) {
+            12
+        } else if kind.starts_with("simulation.link.")
             || value.get("reason").and_then(Value::as_str) == Some("simulation.link_loss")
         {
             9
@@ -404,11 +492,17 @@ impl Network {
             } => self.configure_link(&mut c, link, conditions, *seed)?,
             Action::Bridge { device, command } => self.bridge_command(&mut c, device, command)?,
             Action::NatExpire { entry } => self.nat_expire(&mut c, *entry)?,
-            Action::PurgeNat { device } => self.nat_clear(&mut c, device, "user"),
+            Action::PurgeNat { device } => {
+                self.nat_clear(&mut c, device, "user");
+                self.conntrack.purge(&mut c, device);
+            }
+            Action::ConntrackExpire { device, id } => self.conntrack.expire(&mut c, device, *id)?,
+            Action::PurgeConntrack { device } => self.conntrack.purge(&mut c, device),
             Action::SecurityChanged { device, purge_nat } => {
                 if *purge_nat {
                     self.nat_clear(&mut c, device, "configuration_changed");
                 }
+                self.conntrack.purge(&mut c, device);
                 c.fact("security.configuration.changed",device,json!({"gateway":project.device(device).unwrap().network.gateway,"firewall":project.device(device).unwrap().network.firewall}));
             }
             Action::DhcpStart { interface } => self.dhcp_start(&mut c, interface, 0)?,
@@ -648,6 +742,7 @@ impl Network {
                                     sequence: 1,
                                 },
                             };
+                            self.observe_local_packet(&mut c, device, &packet)?;
                             self.resolve(&mut c, &port, hop, packet)?;
                             c.timer(
                                 PING_TIMEOUT_US,
@@ -681,7 +776,25 @@ impl Network {
                         &device.id,
                         json!({"interface":interface,"link":link,"frame":frame}),
                     );
-                    if device.kind == DeviceKind::Modem {
+                    if let Payload::Bpdu { bpdu } = &frame.payload {
+                        if device.kind == DeviceKind::Switch {
+                            self.stp_receive(&mut c, &device.id, interface, bpdu)?;
+                        }
+                    } else if device.kind != DeviceKind::Switch && frame.vlan.is_some() {
+                        c.fact(
+                            "vlan.dropped",
+                            &device.id,
+                            json!({"reason":"vlan.tagged_to_host","interface":interface,"frame":frame}),
+                        );
+                    } else if device.kind == DeviceKind::Modem
+                        && matches!(frame.payload, Payload::Ipv6 { .. })
+                    {
+                        c.fact(
+                            "ipv6.dropped",
+                            &device.id,
+                            json!({"reason":"ipv6.disabled","interface":interface,"frame":frame}),
+                        );
+                    } else if device.kind == DeviceKind::Modem {
                         if let Some((_, _, sequence)) = self.bridge_sessions.get_mut(&device.id) {
                             if frame.remaining_hops == 0 {
                                 c.fact(
@@ -726,6 +839,18 @@ impl Network {
                     }
                 }
             }
+            Action::Ipv6Ping {
+                source,
+                interface,
+                destination,
+                hop_limit,
+            } => {
+                self.ping_v6(&mut c, source, interface.as_ref(), *destination, *hop_limit)?;
+            }
+            action @ (Action::NeighborExpire { .. }
+            | Action::NeighborTimeout { .. }
+            | Action::Ipv6PingTimeout { .. }
+            | Action::PurgeNeighbors { .. }) => self.neighbor_timer(&mut c, action),
             Action::ArpExpire {
                 interface,
                 address,
@@ -749,17 +874,34 @@ impl Network {
                 device,
                 mac,
                 expires,
+                vlan,
             } => {
-                let key = (device.clone(), mac.clone());
+                let key = SatKey::new(device, *vlan, mac);
                 if self
                     .sat
                     .get(&key)
                     .is_some_and(|e| e.expires_us.0 == *expires)
                 {
                     self.sat.remove(&key);
-                    c.fact("switch.sat.expired", device, json!({"mac":mac}));
+                    c.fact(
+                        "switch.sat.expired",
+                        device,
+                        switching::with_vlan(json!({"mac":mac}), *vlan),
+                    );
                 }
             }
+            Action::StpStart => self.stp_start(&mut c)?,
+            Action::StpHello { device } => self.stp_hello(&mut c, device)?,
+            Action::StpExpire {
+                device,
+                port,
+                deadline,
+            } => self.stp_expire(&mut c, device, port, *deadline)?,
+            Action::StpTransition {
+                device,
+                port,
+                deadline,
+            } => self.stp_advance(&mut c, device, port, *deadline)?,
             Action::ArpTimeout {
                 interface,
                 address,
@@ -833,7 +975,7 @@ impl Network {
                 c.fact("arp.cache.cleared", device, json!({}));
             }
             Action::PurgeSat { device } => {
-                self.sat.retain(|(id, _), _| id != device);
+                self.sat.retain(|key, _| key.fields().0 != device);
                 c.fact("switch.sat.cleared", device, json!({}));
             }
         }
@@ -969,6 +1111,7 @@ impl Network {
                         );
                         return Ok(());
                     }
+                    self.observe_local_packet(c, host, &payload)?;
                     self.resolve(c, &port, hop, payload)?;
                 }
                 Err(_) => c.fact("ipv4.dropped", device, json!({"reason":"routing.no_route"})),
@@ -995,11 +1138,14 @@ impl Network {
             frame_id: Decimal(self.serial),
             source_mac: source,
             destination_mac: destination,
-            ether_type: if matches!(payload, Payload::Arp { .. }) {
-                0x0806
-            } else {
-                0x0800
+            ether_type: match payload {
+                Payload::Bpdu { .. } => None,
+                Payload::Arp { .. } => Some(0x0806),
+                Payload::Ipv6 { .. } => Some(0x86dd),
+                _ => Some(0x0800),
             },
+            llc: matches!(payload, Payload::Bpdu { .. }).then_some(stp::SAP),
+            vlan: None,
             payload,
             remaining_hops: 64,
         })
@@ -1174,7 +1320,39 @@ impl Network {
         port: &Id,
         frame: &Frame,
     ) -> Result<(), Diagnostic> {
-        if frame.remaining_hops == 0 || !self.seen.insert((device.id.clone(), frame.frame_id.0)) {
+        let stp = stp::config(c.project).is_some();
+        let ingress_state = stp.then(|| self.stp.port_state(&device.id, port));
+        if ingress_state
+            .is_some_and(|state| !matches!(state, PortState::Learning | PortState::Forwarding))
+        {
+            c.fact(
+                "stp.data_blocked",
+                &device.id,
+                json!({
+                    "state":ingress_state,"interface":port,"frame_id":frame.frame_id,"direction":"ingress",
+                }),
+            );
+            return Ok(());
+        }
+        let switching = switching::enabled(c.project);
+        let vlan = if let Some(config) = switching {
+            match switching::ingress_vlan(config, port, frame.vlan) {
+                Ok(vid) => Some(vid),
+                Err(reason) => {
+                    c.fact(
+                        "vlan.dropped",
+                        &device.id,
+                        json!({"reason":reason,"interface":port,"frame":frame}),
+                    );
+                    return Ok(());
+                }
+            }
+        } else {
+            None
+        };
+        if frame.remaining_hops == 0
+            || !stp && !self.seen.insert((device.id.clone(), frame.frame_id.0))
+        {
             c.fact(
                 "ethernet.dropped",
                 &device.id,
@@ -1192,11 +1370,12 @@ impl Network {
             .get(&device.id)
             .map(|v| v.sat_retention_us.0)
             .unwrap_or(300_000_000);
+        let retention = self.stp_retention(c, &device.id, retention);
         let expires = c
             .now
             .checked_add(retention)
             .ok_or_else(|| Diagnostic::new("simulation.time_overflow", "sat"))?;
-        let key = (device.id.clone(), frame.source_mac.clone());
+        let key = SatKey::new(&device.id, vlan, &frame.source_mac);
         if self.sat.len() >= 65_536 && !self.sat.contains_key(&key) {
             return Err(Diagnostic::new("resource.limit_exceeded", "sat"));
         }
@@ -1210,7 +1389,10 @@ impl Network {
         c.fact(
             "switch.sat.learned",
             &device.id,
-            json!({"mac":frame.source_mac,"interface":port,"expires_us":expires.to_string()}),
+            switching::with_vlan(
+                json!({"mac":frame.source_mac,"interface":port,"expires_us":expires.to_string()}),
+                vlan,
+            ),
         );
         c.timer(
             retention,
@@ -1218,11 +1400,15 @@ impl Network {
                 device: device.id.clone(),
                 mac: frame.source_mac.clone(),
                 expires,
+                vlan,
             },
         )?;
+        if ingress_state == Some(PortState::Learning) {
+            return Ok(());
+        }
         let known = self
             .sat
-            .get(&(device.id.clone(), frame.destination_mac.clone()))
+            .get(&SatKey::new(&device.id, vlan, &frame.destination_mac))
             .filter(|entry| entry.expires_us.0 > c.now)
             .map(|e| e.interface.clone());
         let mut ports: Vec<_> = device
@@ -1240,6 +1426,45 @@ impl Network {
             .map(|i| i.id.clone())
             .collect();
         ports.sort();
+        if stp {
+            ports.retain(|port| {
+                let state = self.stp.port_state(&device.id, port);
+                if state == PortState::Forwarding {
+                    true
+                } else {
+                    c.fact("stp.data_blocked", &device.id, json!({
+                        "state":state,"interface":port,"frame_id":frame.frame_id,"direction":"egress",
+                    }));
+                    false
+                }
+            });
+        }
+        let ports: Vec<_> = ports.into_iter().filter_map(|port| {
+            let Some((config, vid)) = switching.zip(vlan) else {
+                return Some((port, None));
+            };
+            match switching::egress_vlan(config, &port, vid) {
+                Ok(tag) => {
+                    if tag.is_none()
+                        && let Some((peer, native, peer_native)) = config.native_mismatch(c.project, &port)
+                    {
+                        c.fact("vlan.native_mismatch", &device.id, json!({
+                            "interface":port,"peer":peer,"vlan":native,"peer_vlan":peer_native,"frame_id":frame.frame_id,
+                        }));
+                    }
+                    Some((port, tag))
+                }
+                Err(reason) => {
+                    if let Some(reason) = reason {
+                        c.fact("vlan.dropped", &device.id, json!({
+                            "reason":reason,"interface":port,"vlan":vid,"frame_id":frame.frame_id,
+                        }));
+                    }
+                    None
+                }
+            }
+        }).collect();
+        let egress: Vec<_> = ports.iter().map(|(port, _)| port).collect();
         c.fact(
             if known.is_some() {
                 "switch.forward"
@@ -1247,11 +1472,28 @@ impl Network {
                 "switch.flood"
             },
             &device.id,
-            json!({"ingress":port,"egress":ports,"frame_id":frame.frame_id}),
+            switching::with_vlan(
+                json!({"ingress":port,"egress":egress,"frame_id":frame.frame_id}),
+                vlan,
+            ),
         );
-        for port in ports {
+        for (port, tag) in ports {
+            if tag != frame.vlan
+                && let Some(vid) = tag.or(frame.vlan)
+            {
+                c.fact(
+                    if tag.is_some() {
+                        "vlan.tag_added"
+                    } else {
+                        "vlan.tag_removed"
+                    },
+                    &device.id,
+                    json!({"interface":port,"vlan":vid,"frame_id":frame.frame_id}),
+                );
+            }
             let mut frame = frame.clone();
             frame.remaining_hops -= 1;
+            frame.vlan = tag;
             self.send(c, &port, frame);
         }
         Ok(())
@@ -1316,6 +1558,9 @@ impl Network {
         frame: &Frame,
     ) -> Result<(), Diagnostic> {
         let nic = device.interfaces.iter().find(|i| &i.id == port).unwrap();
+        if matches!(frame.payload, Payload::Ipv6 { .. }) {
+            return self.receive_v6(c, device, nic, frame);
+        }
         if !frame.destination_mac.eq_ignore_ascii_case(&nic.mac)
             && frame.destination_mac != BROADCAST
         {
@@ -1326,7 +1571,7 @@ impl Network {
             );
             return Ok(());
         }
-        if !self.filter_ingress(c, device, port, frame) {
+        if !self.filter_ingress(c, device, port, frame)? {
             return Ok(());
         }
         if self.dhcp_receive(c, device, port, frame)? {
@@ -1335,11 +1580,16 @@ impl Network {
         let Some(translated) = self.nat_inbound(c, device, port, frame)? else {
             return Ok(());
         };
+        self.conntrack
+            .translated(c.now, &device.id, &frame.payload, &translated.payload);
         let frame = &translated;
         if self.forward_or_control(c, device, port, frame)? {
             return Ok(());
         }
         match &frame.payload {
+            Payload::Ipv6 { .. } | Payload::Bpdu { .. } => {
+                unreachable!("handled before IPv4 ingress")
+            }
             Payload::Ipv4Transport {
                 source,
                 destination,

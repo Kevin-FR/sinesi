@@ -161,6 +161,11 @@ impl Runtime {
             .find(|l| Some(l.code()) == params.get("lang").map(String::as_str))
             .unwrap_or_default();
         let version = version(host);
+        let follows_connections = host
+            .network
+            .firewall
+            .as_ref()
+            .is_some_and(|config| config.stateful);
         if words[0] == "POST" {
             if params.get("version") != Some(&version) {
                 return Ok(response(
@@ -180,6 +185,9 @@ impl Runtime {
                 let values = fields(&request.body)?;
                 if path == "/admin/nat/purge" {
                     return Ok(SecurityCommand::PurgeNat);
+                }
+                if follows_connections && path == "/admin/conntrack/purge" {
+                    return Ok(SecurityCommand::PurgeConntrack);
                 }
                 if path.starts_with("/admin/nat/") {
                     let mut cfg = *host
@@ -326,6 +334,13 @@ impl Runtime {
                 "<a href=\"{path}?lang={}\">{}</a> ",
                 lang.code(),
                 lang.label()
+            );
+        }
+        if follows_connections {
+            html += &format!(
+                "<p><a href=\"/admin/conntrack?lang={}\">{}</a></p>",
+                l.code(),
+                escape(l.text("conntrack.table"))
             );
         }
         match path {
@@ -584,6 +599,37 @@ impl Runtime {
                     l.text("firewall_add_rule"),
                 );
             }
+            "/admin/conntrack" if follows_connections => {
+                html += &format!("<h2>{}</h2>", escape(l.text("conntrack.table")));
+                let connections = net.tracked_connections(Some(&host.id));
+                if connections.is_empty() {
+                    html += &format!("<p>{}</p>", escape(l.text("conntrack.empty")));
+                } else {
+                    let page = page_index(&params, connections.len());
+                    pages(&mut html, path, l, connections.len());
+                    let endpoint = |address: Ipv4Addr, port: Option<u16>| {
+                        port.map_or_else(|| address.to_string(), |port| format!("{address}:{port}"))
+                    };
+                    for entry in connections.iter().skip(page * 64).take(64) {
+                        html += &format!(
+                            "<p>{} · {} → {} · {} · {} µs</p>",
+                            entry.protocol,
+                            endpoint(entry.source, entry.source_port),
+                            endpoint(entry.destination, entry.destination_port),
+                            escape(l.text(entry.phase)),
+                            entry.expires_us.0,
+                        );
+                    }
+                    form(
+                        &mut html,
+                        "/admin/conntrack/purge",
+                        l,
+                        &version,
+                        &[],
+                        l.text("conntrack.purge"),
+                    );
+                }
+            }
             "/admin/log" => {
                 let rows = net
                     .firewall
@@ -606,6 +652,9 @@ impl Runtime {
                         escape(l.text("frame")),
                         row.frame_id.0
                     );
+                    if row.reason.starts_with("conntrack.") {
+                        html += &format!("<p>{}</p>", escape(l.text(&row.reason)));
+                    }
                 }
             }
             _ => return Ok(response(404, "text/plain", b"Not found".to_vec())),

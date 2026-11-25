@@ -14,15 +14,17 @@ Le binaire bureau active les fonctionnalités natives d’eframe. Le crate de
 présentation active ses fontes egui et son chargement SVG.
 Les versions upstream egui/eframe 0.37.0 sont conservées; aucune dépendance Craft
 ou patch de fenêtrage n’est activé. La [politique de dépendances](layers.json)
-énumère les **20 membres**, leurs arêtes internes et leur catégorie.
+énumère les membres, leurs arêtes internes et leur catégorie.
 
 | Crate réalisée | Responsabilité |
 | --- | --- |
 | `sns-model` | Identités, données, versions et validation de configuration |
 | `sns-topology` | Édition transactionnelle, historique, placement de repli et avis de configuration pour l’élève |
+| `sns-collab` | Intentions versionnées, empreintes, arbitrage, baux et convergence via l’éditeur |
 | `sns-protocols` | Automates réseau, routage, transport, NAT et filtrage |
 | `sns-vfs` | Fichiers virtuels bornés |
 | `sns-apps` | Terminal et logiciels pédagogiques sur la pile simulée |
+| `sns-extension-host` | Validation et exécution bornée des extensions déclaratives |
 | `sns-engine` | Propriétaire de simulation, événements virtuels, commandes, checkpoints et rejeu |
 | `sns-trace` | Requêtes, parcours causaux et exports de faits |
 | `sns-missions` | Missions évaluables : format, contrôles sur projet et trace, étoiles, correction ([D-016](decisions/D-016-missions.md)) |
@@ -38,6 +40,7 @@ ou patch de fenêtrage n’est activé. La [politique de dépendances](layers.js
 | `sns-ui-egui` | Présentation native et workers/adaptateurs de fenêtre |
 | `sns-cli` | Exécution sans GUI, import, reprise/rejeu et export |
 | `sns-desktop` | Binaire eframe et arguments de lancement |
+| `sns-web` | Entrée statique eframe/wasm et harnais de comparaison des traces |
 | `xtask` | Contrôles du dépôt, sans dépendance au produit ni bibliothèque tierce |
 
 Les bibliothèques sans GUI ne dépendent pas de la présentation ou du pont, même
@@ -47,6 +50,8 @@ leurs dépendances optionnelles, et contrôle l’héritage des manifestes.
 Les tests peuvent composer deux adaptateurs; cette exception n’autorise pas une
 arête de production. Le code métier ne réalise pas d’I/O hôte implicite. Les appels
 à la bibliothèque standard restent également vérifiés par revue et recettes.
+Le contrôle du graphe navigateur filtre la cible wasm32. Les sockets du
+pont et les fichiers temporaires de l’écriture native y sont absents.
 
 ## Moteur et commandes
 
@@ -60,6 +65,10 @@ Le worker de présentation échange des commandes et projections bornées. Il po
 les générations, révisions et acquittements nécessaires à rejeter un retour périmé.
 Une frame ne fait pas avancer un protocole et un rendu ne possède pas la simulation.
 Les entrées externes du pont sont enregistrées; le rejeu n’ouvre pas de socket réelle.
+L’édition collaborative confie le transport au pont et la décision au
+séquenceur, en dehors du temps simulé. Le navigateur et le bureau font tourner
+le même propriétaire du moteur. Le navigateur le sollicite par lots bornés et
+utilise ses services de sélection, IndexedDB et téléchargement.
 
 ## Présentation
 
@@ -77,16 +86,21 @@ crates/sns-ui-egui/src/
     preferences_ui.rs        # profil d’affichage et écritures asynchrones
     configuration_ui.rs      # diagnostics et rôles des fichiers de démarrage
     canvas.rs, inspector.rs  # dessin/interaction et configuration
-    document.rs              # ouverture asynchrone, installation et sauvegarde du projet
+    document.rs              # ouverture asynchrone et installation du projet
+    document_save.rs         # sélection et sauvegarde asynchrones, révision du reçu et suite de confirmation
     annotations.rs           # zones, notes et gestes
     trace_ui.rs, trace_table.rs
-    export_ui.rs, session_ui.rs, import_ui.rs, runtime_ui.rs
+    export_ui.rs             # cycle commun de sélection, réservation et reçus d’export
+    file_export.rs           # texte, traces, rapport d’import et captures du worker moteur
+    session_ui.rs, import_ui.rs, runtime_ui.rs
     routing_ui.rs, security_ui.rs, link_conditions_ui.rs
     topology_ui.rs, presentation_ui.rs
     desktop/                 # logiciels d’hôte, services, courrier et P2P
+      file_import.rs         # sélection et lecture bornée avant commande VFS
   prototype/                 # expérience J0 et son contrôleur isolés
   network_art.rs, traffic.rs # ressources et filtres de présentation
 apps/sns-desktop/             # assemblage eframe
+apps/sns-web/                 # scénario en octets → moteur portable → trace canonique
 crates/sns-cli/               # adaptateur sans fenêtre
 xtask/                       # qualité commune local/CI
 ```
@@ -111,7 +125,12 @@ un renommage de type d’interface ne constitue pas une migration de fichier.
 
 ## Cibles encore ouvertes
 
-Le [rapport PDF](decisions/D-012-rapport-pdf-j7.md) est réalisé avec Krilla directement; l’hôte d’extensions et les composants Craft restent ouverts. Il n’existe pas de crate `sns-devices` distincte : les données
+L’adaptateur navigateur exécute les scénarios de référence avec le même
+moteur et livre la même trace canonique sous Node et Chromium. La séparation
+des services hôte de l’atelier et son stockage web appartiennent à S39.
+[Qualification du moteur wasm](../verification/S38-TRACE-WASM.md)
+
+Le [rapport PDF](decisions/D-012-rapport-pdf-j7.md) est réalisé avec Krilla directement; l’hôte d’extensions J8 est isolé dans `sns-extension-host`. Celui-ci compile et interprète les sources bornées. `sns-apps` traduit ses résultats en effets du moteur et `sns-topology` embarque les sources via les transactions d’édition. Voir [D-017](decisions/D-017-extensions-j8.md). Il n’existe pas de crate `sns-devices` distincte : les données
 et comportements correspondants vivent dans le modèle et les protocoles.
 Les anciennes arborescences de cadrage sont des propositions, pas une carte du code.
 Consulter [DEPENDANCES](DEPENDANCES.md), [J7 en cours](J7-EN-COURS.md) et l’état de reprise

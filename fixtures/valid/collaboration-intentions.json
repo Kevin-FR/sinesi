@@ -1,0 +1,33 @@
+{
+  "protocol_version": 1,
+  "project_fixture": "lan.json",
+  "cases": [
+    {
+      "id": "disjoint",
+      "first": {"author": "poste-1", "base_revision": "0", "target": "host-a", "operation": "configure"},
+      "second": {"author": "poste-2", "base_revision": "0", "target": "host-b", "operation": "configure"},
+      "decisions": ["accepted", "accepted"],
+      "final_revision": "2"
+    },
+    {
+      "id": "overlapping",
+      "first": {"author": "poste-1", "base_revision": "0", "target": "host-a", "operation": "configure"},
+      "second": {"author": "poste-2", "base_revision": "0", "target": "host-a", "operation": "configure"},
+      "decisions": ["accepted", "collab.conflict"],
+      "final_revision": "1"
+    },
+    {
+      "id": "duplicate",
+      "first": {"author": "poste-1", "base_revision": "0", "target": "host-a", "operation": "configure"},
+      "repeat": "same_command_id_and_payload",
+      "decisions": ["accepted", "same_receipt"],
+      "final_revision": "1"
+    },
+    {
+      "id": "incompatible",
+      "join_protocol_version": 2,
+      "decisions": ["collab.incompatible_version"],
+      "final_revision": "0"
+    }
+  ]
+}

@@ -3658,6 +3658,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "sns-extension-host",
  "sns-html",
  "sns-i18n",
  "sns-model",
@@ -3669,11 +3670,16 @@ dependencies = [
 name = "sns-bridge"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "getrandom 0.4.3",
  "serde",
  "serde_json",
+ "sha2",
+ "sns-collab",
  "sns-engine",
  "sns-model",
  "sns-protocols",
+ "sns-topology",
  "tempfile",
 ]
 
@@ -3681,6 +3687,7 @@ dependencies = [
 name = "sns-cli"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "serde_json",
  "sns-engine",
  "sns-filius-import",
@@ -3691,6 +3698,18 @@ dependencies = [
  "sns-render",
  "sns-report",
  "tempfile",
+]
+
+[[package]]
+name = "sns-collab"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sns-model",
+ "sns-topology",
 ]
 
 [[package]]
@@ -3718,6 +3737,16 @@ dependencies = [
  "sns-html",
  "sns-model",
  "sns-protocols",
+]
+
+[[package]]
+name = "sns-extension-host"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "sns-model",
 ]
 
 [[package]]
@@ -3854,10 +3883,15 @@ dependencies = [
 name = "sns-topology"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "jsonschema",
  "serde",
  "serde_json",
  "sns-engine",
+ "sns-extension-host",
  "sns-model",
+ "sns-project",
+ "tempfile",
 ]
 
 [[package]]
@@ -3878,13 +3912,16 @@ dependencies = [
  "egui_extras",
  "egui_kittest",
  "image",
+ "js-sys",
  "pollster 0.4.0",
  "rfd",
  "serde",
  "serde_json",
  "sns-apps",
  "sns-bridge",
+ "sns-collab",
  "sns-engine",
+ "sns-extension-host",
  "sns-filius-import",
  "sns-fonts",
  "sns-html",
@@ -3900,6 +3937,10 @@ dependencies = [
  "sns-trace",
  "sns-vfs",
  "tempfile",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -3909,6 +3950,20 @@ dependencies = [
  "base64",
  "serde",
  "sns-model",
+]
+
+[[package]]
+name = "sns-web"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "sns-engine",
+ "sns-project",
+ "sns-ui-egui",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+ "wgpu",
 ]
 
 [[package]]

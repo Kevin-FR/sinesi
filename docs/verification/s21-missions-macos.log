@@ -1,0 +1,44 @@
+   Compiling sns-model v0.1.0 (/Users/kevin/Web/SNS/crates/sns-model)
+   Compiling sns-i18n v0.1.0 (/Users/kevin/Web/SNS/crates/sns-i18n)
+   Compiling sns-extension-host v0.1.0 (/Users/kevin/Web/SNS/crates/sns-extension-host)
+   Compiling sns-vfs v0.1.0 (/Users/kevin/Web/SNS/crates/sns-vfs)
+   Compiling sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+   Compiling sns-html v0.1.0 (/Users/kevin/Web/SNS/crates/sns-html)
+   Compiling sns-project v0.1.0 (/Users/kevin/Web/SNS/crates/sns-project)
+   Compiling sns-topology v0.1.0 (/Users/kevin/Web/SNS/crates/sns-topology)
+   Compiling sns-filius-import v0.1.0 (/Users/kevin/Web/SNS/crates/sns-filius-import)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-render v0.1.0 (/Users/kevin/Web/SNS/crates/sns-render)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+   Compiling sns-missions v0.1.0 (/Users/kevin/Web/SNS/crates/sns-missions)
+   Compiling sns-report v0.1.0 (/Users/kevin/Web/SNS/crates/sns-report)
+   Compiling sns-cli v0.1.0 (/Users/kevin/Web/SNS/crates/sns-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.82s
+     Running tests/missions.rs (target/debug/deps/missions-0fc3c919c5fec24d)
+
+running 1 test
+test mission_check_reports_unmet_objectives_then_a_completed_repair ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/missions.rs (target/debug/deps/missions-28caf5a4673738b1)
+
+running 5 tests
+test forgotten_cable_needs_the_link_and_a_reply ... ok
+test builtin_missions_are_valid_ordered_and_translated ... ok
+test invalid_missions_are_refused ... ok
+test missing_gateway_is_explained_then_repaired_with_a_real_ping ... ok
+test repaired_dns_fault_is_validated_and_the_failure_is_explained ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-missions v0.1.0 (/Users/kevin/Web/SNS/crates/sns-missions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 30.66s
+     Running tests/contracts.rs (target/debug/deps/contracts-aa91ef8026c18804)
+
+running 1 test
+test builtin_missions_and_reports_follow_their_contracts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -72,33 +72,30 @@ impl Workbench {
                 self.traffic.after = self.trace().last().map(|e| e.sequence.0).unwrap_or(0);
                 self.event_index = None;
             }
-            if ui.button(language.text("export_text")).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("traffic.txt")
-                    .save_file()
-            {
-                let text = self
-                    .traffic
-                    .export_text(self.trace(), &self.filter, language);
-                if let Err(e) = self.export_output_allowed(&path).and_then(|()| {
-                    sns_project::atomic_write(&path, text.as_bytes()).map_err(|e| e.to_string())
-                }) {
-                    self.error = Some(e);
+            for (key, format) in [
+                ("export_text", file_export::FileExport::TrafficText),
+                (
+                    "export_jsonl",
+                    file_export::FileExport::Trace(sns_trace::ExportFormat::Jsonl),
+                ),
+                (
+                    "export_csv",
+                    file_export::FileExport::Trace(sns_trace::ExportFormat::Csv),
+                ),
+            ] {
+                if ui
+                    .add_enabled(
+                        !self.document_export_busy(),
+                        egui::Button::new(language.text(key)),
+                    )
+                    .clicked()
+                {
+                    self.choose_file_export(format);
                 }
             }
-            if ui.button(language.text("export_jsonl")).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("trace-lan.jsonl")
-                    .save_file()
-            {
-                self.export_filtered_trace(&path, sns_trace::ExportFormat::Jsonl);
-            }
-            if ui.button(language.text("export_csv")).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("trace-lan.csv")
-                    .save_file()
-            {
-                self.export_filtered_trace(&path, sns_trace::ExportFormat::Csv);
+            if self.trace_export_busy() {
+                ui.spinner();
+                ui.label(language.text("document_export_working"));
             }
         });
         ui.horizontal_wrapped(|ui| {
@@ -193,6 +190,9 @@ impl Workbench {
                     event.run_id.as_str(),
                     event.event_id.as_str()
                 ));
+                if let Some(vid) = sns_trace::vlan(event) {
+                    ui.label(format!("{} {vid}", language.text("vlan.vid")));
+                }
                 if ui.button(language.text("message_journey")).clicked()
                     && let Err(e) = self.open_message_journey(&event.event_id)
                 {

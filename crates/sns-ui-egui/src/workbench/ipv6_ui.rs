@@ -1,0 +1,125 @@
+use sns_i18n::Language;
+use sns_model::{Id, Interface, Ipv6Config, Ipv6StaticAddress};
+use std::{collections::BTreeMap, net::Ipv6Addr};
+
+fn address_list(input: &str) -> Result<Vec<Ipv6StaticAddress>, &'static str> {
+    let mut addresses = Vec::with_capacity(4);
+    for line in input.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        if addresses.len() == 4 {
+            return Err("ipv6.address_limit");
+        }
+        let (address, prefix) = line.split_once('/').unwrap_or((line, "64"));
+        let address = address.parse().map_err(|_| "validation.invalid_ipv6")?;
+        let prefix_length = prefix
+            .parse::<u8>()
+            .ok()
+            .filter(|value| (1..=128).contains(value))
+            .ok_or("validation.invalid_ipv6_prefix")?;
+        addresses.push(Ipv6StaticAddress {
+            address,
+            prefix_length,
+        });
+    }
+    Ok(addresses)
+}
+
+pub(super) fn edit_interface(
+    ui: &mut egui::Ui,
+    language: Language,
+    nic: &mut Interface,
+    inputs: &mut BTreeMap<Id, String>,
+) -> bool {
+    let mut enabled = nic.ipv6.is_some();
+    if ui
+        .checkbox(&mut enabled, language.text("ipv6.enable"))
+        .changed()
+    {
+        if enabled {
+            nic.ipv6 = Some(Ipv6Config {
+                addresses: Vec::new(),
+            });
+        } else {
+            nic.ipv6 = None;
+        }
+    }
+    let Some(config) = nic.ipv6.as_mut() else {
+        return true;
+    };
+    let input = inputs.entry(nic.id.clone()).or_insert_with(|| {
+        config
+            .addresses
+            .iter()
+            .map(|entry| format!("{}/{}", entry.address, entry.prefix_length))
+            .collect::<Vec<_>>()
+            .join("\n")
+    });
+    let label = ui.label(language.text("ipv6.configured_addresses"));
+    ui.add(
+        egui::TextEdit::multiline(input)
+            .id_salt(("static-ipv6", &nic.id))
+            .font(egui::TextStyle::Monospace)
+            .desired_rows(2)
+            .char_limit(200),
+    )
+    .labelled_by(label.id);
+    match address_list(input) {
+        Ok(addresses) => config.addresses = addresses,
+        Err(code) => {
+            ui.colored_label(egui::Color32::LIGHT_RED, language.text(code));
+            return false;
+        }
+    }
+    show_link_local(ui, language, nic);
+    true
+}
+
+fn show_link_local(ui: &mut egui::Ui, language: Language, nic: &Interface) {
+    if let Some(address) = nic.ipv6_link_local() {
+        ui.label(language.text("ipv6.link_local"));
+        ui.add(egui::Label::new(egui::RichText::new(format!("{address}/64")).monospace()).wrap());
+    }
+}
+
+pub(super) fn show_interface(ui: &mut egui::Ui, language: Language, nic: &Interface) {
+    if let Some(config) = &nic.ipv6 {
+        if !config.addresses.is_empty() {
+            ui.label(language.text("ipv6.configured"));
+        }
+        for entry in &config.addresses {
+            ui.add(
+                egui::Label::new(
+                    egui::RichText::new(format!("{}/{}", entry.address, entry.prefix_length))
+                        .monospace(),
+                )
+                .wrap(),
+            );
+        }
+        show_link_local(ui, language, nic);
+    }
+}
+
+pub(super) fn show_cache(
+    ui: &mut egui::Ui,
+    language: Language,
+    neighbors: &BTreeMap<(Id, Ipv6Addr), sns_protocols::Neighbor>,
+) {
+    ui.heading(language.text("ipv6.neighbor_cache"));
+    if neighbors.is_empty() {
+        ui.label(language.text("ipv6.neighbor_empty"));
+    }
+    for ((interface, address), neighbor) in neighbors {
+        ui.label(
+            language
+                .format(
+                    "ipv6.neighbor_row",
+                    &[
+                        ("interface", interface.as_str()),
+                        ("address", &address.to_string()),
+                        ("mac", &neighbor.mac),
+                        ("expires", &neighbor.expires_us.0.to_string()),
+                    ],
+                )
+                .unwrap(),
+        );
+    }
+}

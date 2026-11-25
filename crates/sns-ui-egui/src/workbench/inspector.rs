@@ -117,273 +117,314 @@ impl Workbench {
                 .unwrap(),
         );
         self.cloud_checkbox(ui, &device, &mut config);
-        ui.add_enabled_ui(
-            self.mode == Mode::Design && !self.worker.pending_commands(),
-            |ui| {
-                let label = ui.label(language.text("device_name"));
-                ui.text_edit_singleline(&mut device.label)
-                    .labelled_by(label.id);
-                egui::ComboBox::new("device-display-mode", language.text("display_mode"))
-                    .selected_text(match config.display {
-                        DisplayName::Name => language.text("name"),
-                        DisplayName::Ipv4 => "IPv4",
-                        DisplayName::Mac => "MAC",
-                    })
+        let vlan_project = self
+            .project()
+            .switching
+            .as_ref()
+            .is_some_and(|config| config.uses_vlan());
+        if vlan_project {
+            self.switch_vlan_inspector(ui, &device);
+        }
+        let stp_project = self
+            .project()
+            .switching
+            .as_ref()
+            .is_some_and(|config| config.stp.is_some());
+        if stp_project {
+            self.switch_stp_inspector(ui, &device);
+        }
+        let mut ipv6_valid = true;
+        let editable = self.mode == Mode::Design && !self.worker.pending_commands();
+        #[cfg(not(target_arch = "wasm32"))]
+        let editable = editable && self.collaboration_has_lease(&device.id);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.collaboration.shared() && !editable {
+            ui.label(language.text("collab.read_only"));
+        }
+        ui.add_enabled_ui(editable, |ui| {
+            let label = ui.label(language.text("device_name"));
+            ui.text_edit_singleline(&mut device.label)
+                .labelled_by(label.id);
+            egui::ComboBox::new("device-display-mode", language.text("display_mode"))
+                .selected_text(match config.display {
+                    DisplayName::Name => language.text("name"),
+                    DisplayName::Ipv4 => "IPv4",
+                    DisplayName::Mac => "MAC",
+                })
+                .show_ui(ui, |ui| {
+                    for (v, label) in [
+                        (DisplayName::Name, language.text("name")),
+                        (DisplayName::Ipv4, "IPv4"),
+                        (DisplayName::Mac, "MAC"),
+                    ] {
+                        ui.selectable_value(&mut config.display, v, label);
+                    }
+                });
+            if self.mode == Mode::Design {
+                egui::ComboBox::new("device-symbol", language.text("device_symbol"))
+                    .selected_text(
+                        language.text(
+                            config
+                                .symbol
+                                .unwrap_or(if device.network.ssid.is_some() {
+                                    DeviceSymbol::AccessPoint
+                                } else {
+                                    DeviceSymbol::automatic(device.kind)
+                                })
+                                .key(),
+                        ),
+                    )
                     .show_ui(ui, |ui| {
-                        for (v, label) in [
-                            (DisplayName::Name, language.text("name")),
-                            (DisplayName::Ipv4, "IPv4"),
-                            (DisplayName::Mac, "MAC"),
-                        ] {
-                            ui.selectable_value(&mut config.display, v, label);
+                        for symbol in DeviceSymbol::ALL
+                            .into_iter()
+                            .filter(|s| *s != DeviceSymbol::Cloud)
+                        {
+                            ui.selectable_value(
+                                &mut config.symbol,
+                                Some(symbol),
+                                language.text(symbol.key()),
+                            );
                         }
                     });
-                if self.mode == Mode::Design {
-                    egui::ComboBox::new("device-symbol", language.text("device_symbol"))
-                        .selected_text(
-                            language.text(
-                                config
-                                    .symbol
-                                    .unwrap_or(if device.network.ssid.is_some() {
-                                        DeviceSymbol::AccessPoint
-                                    } else {
-                                        DeviceSymbol::automatic(device.kind)
-                                    })
-                                    .key(),
-                            ),
-                        )
-                        .show_ui(ui, |ui| {
-                            for symbol in DeviceSymbol::ALL
-                                .into_iter()
-                                .filter(|s| *s != DeviceSymbol::Cloud)
-                            {
-                                ui.selectable_value(
-                                    &mut config.symbol,
-                                    Some(symbol),
-                                    language.text(symbol.key()),
-                                );
-                            }
-                        });
-                    ui.label(language.text("symbol_hint"));
-                }
-                if device.kind == DeviceKind::Modem {
-                    let modem = device.network.modem.get_or_insert_with(Default::default);
-                    ui.label(language.text("bridge_external_hint"));
-                    let role_label = ui.label(language.text("bridge_role"));
-                    egui::ComboBox::from_id_salt("modem-role")
-                        .selected_text(language.text(if modem.role == ModemRole::Listen {
-                            "bridge_listen_role"
-                        } else {
-                            "bridge_connect_role"
-                        }))
-                        .show_ui(ui, |ui| {
-                            ui.selectable_value(
-                                &mut modem.role,
-                                ModemRole::Listen,
-                                language.text("bridge_listen_role"),
-                            );
-                            ui.selectable_value(
-                                &mut modem.role,
-                                ModemRole::Connect,
-                                language.text("bridge_connect_role"),
-                            );
-                        })
-                        .response
-                        .labelled_by(role_label.id);
-                    let label = ui.label(language.text("bridge_endpoint"));
-                    ui.text_edit_singleline(&mut modem.endpoint)
-                        .labelled_by(label.id);
-                }
-                if device.kind == DeviceKind::Switch {
-                    let label = ui.label(language.text("sat_retention"));
-                    ui.add(
-                        egui::DragValue::new(&mut config.sat_retention_us.0)
-                            .range(1..=86_400_000_000_u64),
-                    )
+                ui.label(language.text("symbol_hint"));
+            }
+            if device.kind == DeviceKind::Modem {
+                let modem = device.network.modem.get_or_insert_with(Default::default);
+                ui.label(language.text("bridge_external_hint"));
+                let role_label = ui.label(language.text("bridge_role"));
+                egui::ComboBox::from_id_salt("modem-role")
+                    .selected_text(language.text(if modem.role == ModemRole::Listen {
+                        "bridge_listen_role"
+                    } else {
+                        "bridge_connect_role"
+                    }))
+                    .show_ui(ui, |ui| {
+                        ui.selectable_value(
+                            &mut modem.role,
+                            ModemRole::Listen,
+                            language.text("bridge_listen_role"),
+                        );
+                        ui.selectable_value(
+                            &mut modem.role,
+                            ModemRole::Connect,
+                            language.text("bridge_connect_role"),
+                        );
+                    })
+                    .response
+                    .labelled_by(role_label.id);
+                let label = ui.label(language.text("bridge_endpoint"));
+                ui.text_edit_singleline(&mut modem.endpoint)
                     .labelled_by(label.id);
-                }
-                if device.kind == DeviceKind::Switch
-                    && device
-                        .interfaces
-                        .iter()
-                        .any(|i| i.medium == Medium::Wireless)
+            }
+            if device.kind == DeviceKind::Switch {
+                let label = ui.label(language.text("sat_retention"));
+                ui.add(
+                    egui::DragValue::new(&mut config.sat_retention_us.0)
+                        .range(1..=86_400_000_000_u64),
+                )
+                .labelled_by(label.id);
+            }
+            if device.kind == DeviceKind::Switch
+                && device
+                    .interfaces
+                    .iter()
+                    .any(|i| i.medium == Medium::Wireless)
+            {
+                let mut ssid = device.network.ssid.clone().unwrap_or_default();
+                let label = ui.label(language.text("wireless_ssid"));
+                if ui
+                    .text_edit_singleline(&mut ssid)
+                    .labelled_by(label.id)
+                    .changed()
                 {
-                    let mut ssid = device.network.ssid.clone().unwrap_or_default();
+                    device.network.ssid = if ssid.is_empty() { None } else { Some(ssid) };
+                }
+            }
+            for nic in &mut device.interfaces {
+                ui.separator();
+                ui.label(
+                    language
+                        .format(
+                            "interface",
+                            &[(
+                                "id",
+                                &if let Some(g) = &device.network.gateway {
+                                    format!(
+                                        "{} · {}",
+                                        if nic.id == g.lan { "LAN" } else { "WAN" },
+                                        nic.id.as_str()
+                                    )
+                                } else {
+                                    nic.id.as_str().to_string()
+                                },
+                            )],
+                        )
+                        .unwrap(),
+                );
+                egui::ComboBox::new(
+                    ("interface-medium", &nic.id),
+                    language.text("connection_medium"),
+                )
+                .selected_text(language.text(if nic.medium == Medium::Ethernet {
+                    "ethernet_medium"
+                } else {
+                    "wireless_medium"
+                }))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(
+                        &mut nic.medium,
+                        Medium::Ethernet,
+                        language.text("ethernet_medium"),
+                    );
+                    ui.selectable_value(
+                        &mut nic.medium,
+                        Medium::Wireless,
+                        language.text("wireless_medium"),
+                    );
+                });
+                if nic.medium == Medium::Ethernet {
+                    device.network.wireless.remove(&nic.id);
+                } else if !matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem) {
+                    let mut ssid = device
+                        .network
+                        .wireless
+                        .get(&nic.id)
+                        .cloned()
+                        .unwrap_or_default();
                     let label = ui.label(language.text("wireless_ssid"));
                     if ui
                         .text_edit_singleline(&mut ssid)
                         .labelled_by(label.id)
                         .changed()
                     {
-                        device.network.ssid = if ssid.is_empty() { None } else { Some(ssid) };
+                        if ssid.is_empty() {
+                            device.network.wireless.remove(&nic.id);
+                        } else {
+                            device.network.wireless.insert(nic.id.clone(), ssid);
+                        }
                     }
                 }
-                for nic in &mut device.interfaces {
-                    ui.separator();
-                    ui.label(
-                        language
-                            .format(
-                                "interface",
-                                &[(
-                                    "id",
-                                    &if let Some(g) = &device.network.gateway {
-                                        format!(
-                                            "{} · {}",
-                                            if nic.id == g.lan { "LAN" } else { "WAN" },
-                                            nic.id.as_str()
-                                        )
-                                    } else {
-                                        nic.id.as_str().to_string()
-                                    },
-                                )],
-                            )
-                            .unwrap(),
-                    );
-                    egui::ComboBox::new(
-                        ("interface-medium", &nic.id),
-                        language.text("connection_medium"),
-                    )
-                    .selected_text(language.text(if nic.medium == Medium::Ethernet {
-                        "ethernet_medium"
-                    } else {
-                        "wireless_medium"
-                    }))
-                    .show_ui(ui, |ui| {
-                        ui.selectable_value(
-                            &mut nic.medium,
-                            Medium::Ethernet,
-                            language.text("ethernet_medium"),
-                        );
-                        ui.selectable_value(
-                            &mut nic.medium,
-                            Medium::Wireless,
-                            language.text("wireless_medium"),
-                        );
-                    });
-                    if nic.medium == Medium::Ethernet {
-                        device.network.wireless.remove(&nic.id);
-                    } else if !matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem) {
-                        let mut ssid = device
-                            .network
-                            .wireless
-                            .get(&nic.id)
-                            .cloned()
-                            .unwrap_or_default();
-                        let label = ui.label(language.text("wireless_ssid"));
-                        if ui
-                            .text_edit_singleline(&mut ssid)
-                            .labelled_by(label.id)
-                            .changed()
-                        {
-                            if ssid.is_empty() {
-                                device.network.wireless.remove(&nic.id);
-                            } else {
-                                device.network.wireless.insert(nic.id.clone(), ssid);
-                            }
-                        }
-                    }
-                    let label = ui.label(language.text("mac_address"));
-                    ui.text_edit_singleline(&mut nic.mac).labelled_by(label.id);
-                    if !matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem) {
-                        let mut automatic = matches!(nic.ipv4, Some(Ipv4Config::Dhcp));
-                        if ui
-                            .checkbox(&mut automatic, language.text("dhcp_client"))
-                            .changed()
-                        {
-                            nic.ipv4 = if automatic {
-                                Some(Ipv4Config::Dhcp)
-                            } else {
-                                None
-                            };
-                        }
-                        let (mut address, mut prefix) = match &nic.ipv4 {
-                            Some(Ipv4Config::Static {
-                                address,
-                                prefix_length,
-                            }) => (address.clone(), *prefix_length),
-                            _ => (String::new(), 24),
+                let label = ui.label(language.text("mac_address"));
+                ui.text_edit_singleline(&mut nic.mac).labelled_by(label.id);
+                if !matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem) {
+                    let mut automatic = matches!(nic.ipv4, Some(Ipv4Config::Dhcp));
+                    if ui
+                        .checkbox(&mut automatic, language.text("dhcp_client"))
+                        .changed()
+                    {
+                        nic.ipv4 = if automatic {
+                            Some(Ipv4Config::Dhcp)
+                        } else {
+                            None
                         };
-                        let label = ui.label(language.text("ipv4_address"));
-                        if self.field_help() {
-                            help(ui, language.text("help_ipv4"));
-                        }
-                        let changed = ui
-                            .add_enabled(!automatic, egui::TextEdit::singleline(&mut address))
-                            .labelled_by(label.id)
-                            .changed();
-                        let changed = ui
-                            .add_enabled(
-                                !automatic,
-                                egui::DragValue::new(&mut prefix).range(0..=32).prefix("/ "),
-                            )
-                            .changed()
-                            || changed;
-                        if changed && !automatic {
-                            nic.ipv4 = if address.is_empty() {
-                                None
-                            } else {
-                                Some(Ipv4Config::Static {
-                                    address: address.clone(),
-                                    prefix_length: prefix,
-                                })
-                            };
-                        }
-                        if let Ok(address) = address.parse()
-                            && let Ok((net, broadcast)) = sns_protocols::subnet(address, prefix)
-                        {
-                            ui.label(
-                                language
-                                    .format(
-                                        "subnet",
-                                        &[
-                                            ("network", &net.to_string()),
-                                            ("broadcast", &broadcast.to_string()),
-                                        ],
-                                    )
-                                    .unwrap(),
-                            );
-                        }
+                    }
+                    let (mut address, mut prefix) = match &nic.ipv4 {
+                        Some(Ipv4Config::Static {
+                            address,
+                            prefix_length,
+                        }) => (address.clone(), *prefix_length),
+                        _ => (String::new(), 24),
+                    };
+                    let label = ui.label(language.text("ipv4_address"));
+                    if self.field_help() {
+                        help(ui, language.text("help_ipv4"));
+                    }
+                    let changed = ui
+                        .add_enabled(!automatic, egui::TextEdit::singleline(&mut address))
+                        .labelled_by(label.id)
+                        .changed();
+                    let changed = ui
+                        .add_enabled(
+                            !automatic,
+                            egui::DragValue::new(&mut prefix).range(0..=32).prefix("/ "),
+                        )
+                        .changed()
+                        || changed;
+                    if changed && !automatic {
+                        nic.ipv4 = if address.is_empty() {
+                            None
+                        } else {
+                            Some(Ipv4Config::Static {
+                                address: address.clone(),
+                                prefix_length: prefix,
+                            })
+                        };
+                    }
+                    if let Ok(address) = address.parse()
+                        && let Ok((net, broadcast)) = sns_protocols::subnet(address, prefix)
+                    {
+                        ui.label(
+                            language
+                                .format(
+                                    "subnet",
+                                    &[
+                                        ("network", &net.to_string()),
+                                        ("broadcast", &broadcast.to_string()),
+                                    ],
+                                )
+                                .unwrap(),
+                        );
                     }
                 }
-                if !device
-                    .interfaces
-                    .iter()
-                    .any(|i| i.medium == Medium::Wireless)
-                {
-                    device.network.ssid = None;
+                if matches!(device.kind, DeviceKind::Workstation | DeviceKind::Notebook) {
+                    if self.mode == Mode::Design
+                        && (self.expert()
+                            || nic.ipv6.is_some()
+                            || self.ipv6_inputs.contains_key(&nic.id))
+                    {
+                        ipv6_valid &= super::ipv6_ui::edit_interface(
+                            ui,
+                            language,
+                            nic,
+                            &mut self.ipv6_inputs,
+                        );
+                    } else {
+                        super::ipv6_ui::show_interface(ui, language, nic);
+                    }
                 }
-                if device.kind != DeviceKind::Modem {
-                    let help_shown = self.field_help();
-                    address_field(
-                        ui,
-                        language.text("gateway"),
-                        help_shown.then(|| language.text("help_gateway")),
-                        &mut device.network.default_gateway,
-                    );
-                    show_gateway_advice(ui, language, &sns_topology::gateway_advice(&device));
-                    address_field(
-                        ui,
-                        language.text("dns_server"),
-                        help_shown.then(|| language.text("help_dns")),
-                        &mut device.network.dns_server,
-                    );
-                }
-                let dhcp_valid = ui
-                    .push_id(("dhcp", device.id.clone()), |ui| {
-                        desktop::dhcp_controls(ui, language, &mut device)
-                    })
-                    .inner;
-                if ui
-                    .add_enabled(dhcp_valid, egui::Button::new(language.text("apply")))
-                    .clicked()
-                {
-                    self.apply(Edit::Configure(Box::new(device.clone()), config.clone()));
-                }
-                if ui.button(language.text("disconnect")).clicked() {
-                    self.apply(Edit::Disconnect(device.id.clone()));
-                }
-            },
-        );
+            }
+            if !device
+                .interfaces
+                .iter()
+                .any(|i| i.medium == Medium::Wireless)
+            {
+                device.network.ssid = None;
+            }
+            if device.kind != DeviceKind::Modem {
+                let help_shown = self.field_help();
+                address_field(
+                    ui,
+                    language.text("gateway"),
+                    help_shown.then(|| language.text("help_gateway")),
+                    &mut device.network.default_gateway,
+                );
+                show_gateway_advice(ui, language, &sns_topology::gateway_advice(&device));
+                address_field(
+                    ui,
+                    language.text("dns_server"),
+                    help_shown.then(|| language.text("help_dns")),
+                    &mut device.network.dns_server,
+                );
+            }
+            let dhcp_valid = ui
+                .push_id(("dhcp", device.id.clone()), |ui| {
+                    desktop::dhcp_controls(ui, language, &mut device)
+                })
+                .inner;
+            if ui
+                .add_enabled(
+                    dhcp_valid && ipv6_valid,
+                    egui::Button::new(language.text("apply")),
+                )
+                .clicked()
+            {
+                self.apply(Edit::Configure(Box::new(device.clone()), config.clone()));
+            }
+            if ui.button(language.text("disconnect")).clicked() {
+                self.apply(Edit::Disconnect(device.id.clone()));
+            }
+        });
+        #[cfg(not(target_arch = "wasm32"))]
         if device.kind == DeviceKind::Modem {
             ui.separator();
             ui.label(language.text("bridge_external_hint"));
@@ -396,7 +437,10 @@ impl Workbench {
                     ui.label(language.text(code));
                 }
             }
-            ui.add_enabled_ui(self.mode == Mode::Simulation, |ui| {
+            let enabled = self.mode == Mode::Simulation;
+            #[cfg(not(target_arch = "wasm32"))]
+            let enabled = enabled && !self.collaboration.shared();
+            ui.add_enabled_ui(enabled, |ui| {
                 if ui.button(language.text("bridge_activate")).clicked() {
                     self.worker.submit(Job::BridgeStart {
                         device: device.id.clone(),
@@ -491,6 +535,12 @@ impl Workbench {
         }
         self.routing_inspector(ui, &device);
         self.security_inspector(ui, &device);
+        if !vlan_project {
+            self.switch_vlan_inspector(ui, &device);
+        }
+        if !stp_project {
+            self.switch_stp_inspector(ui, &device);
+        }
     }
 }
 

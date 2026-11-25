@@ -6,6 +6,7 @@ pub use mail::MailView;
 mod dns;
 mod web;
 pub use web::{BrowserView, ImageResource};
+mod extensions;
 mod terminal;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Serialize;
@@ -15,7 +16,7 @@ use sns_protocols::{Action, Fact, Network};
 use sns_vfs::{Entry, Vfs};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    net::Ipv4Addr,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr},
 };
 pub use terminal::{COMMAND_HELP, parse_words, usage};
 pub const MAX_LOG_LINES: usize = 1024;
@@ -57,6 +58,10 @@ pub struct AppView {
     pub browser: BrowserView,
     pub id: Id,
     pub software: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension: Option<Id>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub extension_active: bool,
     pub visible: bool,
     pub running: bool,
     pub busy: bool,
@@ -74,6 +79,8 @@ pub struct HostView {
 }
 #[derive(Clone, serde::Serialize)]
 struct AppState {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extension: Option<sns_extension_host::Program>,
     p2p: P2pView,
     mail: MailView,
     browser: BrowserView,
@@ -89,6 +96,7 @@ struct AppState {
 impl Default for AppState {
     fn default() -> Self {
         Self {
+            extension: None,
             p2p: P2pView::default(),
             mail: MailView::default(),
             browser: BrowserView::default(),
@@ -113,7 +121,9 @@ enum Job {
     },
     Ping {
         token: u64,
-        target: Ipv4Addr,
+        target: IpAddr,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        interface: Option<Id>,
         count: u16,
         sent: u16,
         received: u32,
@@ -206,7 +216,9 @@ fn diag(code: &str, target: impl Into<String>) -> Diagnostic {
 }
 fn fact(out: &mut Output, device: &Id, flow: &Id, kind: &'static str, value: Value) {
     out.facts.push(Fact {
-        event_schema_version: if kind.starts_with("p2p.")
+        event_schema_version: if kind.starts_with("extension.") {
+            11
+        } else if kind.starts_with("p2p.")
             || kind.starts_with("mail.")
             || kind.starts_with("smtp.")
             || kind.starts_with("pop3.")
@@ -284,6 +296,22 @@ pub fn resolve_name(project: &Project, device: &Id, target: &str) -> Result<Ipv4
         .ok_or_else(|| diag("routing.no_route", device.as_str()))
 }
 impl Runtime {
+    /// The modules of an active extension, for the historical checkpoint layout.
+    pub fn checkpoint_modules<'a>(
+        &'a self,
+        device: &Id,
+        application: &Id,
+    ) -> Option<impl serde::Serialize + use<'a>> {
+        let program = self
+            .hosts
+            .get(device)?
+            .apps
+            .get(application)?
+            .extension
+            .as_ref()?;
+        Some(program.checkpoint_modules())
+    }
+
     pub fn new(project: &Project) -> Result<Self, Diagnostic> {
         let mut hosts = BTreeMap::new();
         for d in &project.devices {
@@ -360,6 +388,11 @@ impl Runtime {
                                 browser: s.browser.clone(),
                                 id: a.id.clone(),
                                 software: a.kind.clone(),
+                                extension: a
+                                    .config
+                                    .get(EXTENSION_CONFIG_KEY)
+                                    .and_then(|id| Id::new(id.clone()).ok()),
+                                extension_active: s.extension.is_some(),
                                 visible: s.visible,
                                 running: if a.kind == "firewall" {
                                     d.network.firewall.as_ref().is_some_and(|f| f.enabled)
@@ -401,17 +434,34 @@ impl Runtime {
             return Err(diag("device.not_host", device.as_str()));
         }
         let mut out = Output::default();
-        if let AppCommand::Install {
-            application,
-            software,
-        } = command
-        {
+        let install = match command {
+            AppCommand::Install {
+                application,
+                software,
+            } => Some((application, *software, None)),
+            AppCommand::InstallExtension {
+                application,
+                extension,
+            } => {
+                let manifest = extensions::manifest(project, extension.as_str())?;
+                let program = manifest.compile()?;
+                Some((application, program.role().software(), Some(extension)))
+            }
+            _ => None,
+        };
+        if let Some((application, software, extension)) = install {
             if project
                 .device(device)
                 .unwrap()
                 .applications
                 .iter()
-                .any(|a| a.kind == software.id())
+                .any(|a| match extension {
+                    Some(id) => a
+                        .config
+                        .get(EXTENSION_CONFIG_KEY)
+                        .is_some_and(|v| v == id.as_str()),
+                    None => a.kind == software.id() && !a.config.contains_key(EXTENSION_CONFIG_KEY),
+                })
             {
                 return Err(diag("application.already_installed", software.id()));
             }
@@ -422,10 +472,14 @@ impl Runtime {
                 .unwrap();
             host.applications.push(Application {
                 data: None,
-                service: None,
+                service: (extension.is_some() && software == Software::WebServer)
+                    .then(|| ServiceConfig::Http(HttpConfig::default())),
                 id: application.clone(),
                 kind: software.id().into(),
-                config: BTreeMap::new(),
+                config: extension
+                    .into_iter()
+                    .map(|id| (EXTENSION_CONFIG_KEY.into(), id.as_str().into()))
+                    .collect(),
             });
             self.hosts
                 .get_mut(device)
@@ -439,7 +493,7 @@ impl Runtime {
             ) {
                 advanced_profile(project);
             }
-            if *software == Software::Firewall {
+            if software == Software::Firewall {
                 private_profile(project);
             }
             if matches!(
@@ -458,6 +512,17 @@ impl Runtime {
                 "application.installed",
                 json!({"application":application,"software":software}),
             );
+            if let Some(extension) = extension {
+                fact(
+                    &mut out,
+                    device,
+                    flow,
+                    "extension.installed",
+                    json!({
+                        "application": application, "extension": extension,
+                    }),
+                );
+            }
             return Ok(out);
         }
         let application = match command {
@@ -466,6 +531,7 @@ impl Runtime {
             | AppCommand::ConfigureService { application, .. }
             | AppCommand::Navigate { application, .. }
             | AppCommand::PurgeDns { application }
+            | AppCommand::SetExtensionActive { application, .. }
             | AppCommand::Uninstall { application }
             | AppCommand::OpenView { application }
             | AppCommand::CloseView { application }
@@ -477,7 +543,7 @@ impl Runtime {
             | AppCommand::File { application, .. }
             | AppCommand::Terminal { application, .. }
             | AppCommand::Interrupt { application } => application,
-            AppCommand::Install { .. } => unreachable!(),
+            AppCommand::Install { .. } | AppCommand::InstallExtension { .. } => unreachable!(),
         };
         let metadata = project
             .device(device)
@@ -488,7 +554,58 @@ impl Runtime {
             .cloned()
             .ok_or_else(|| diag("application.not_installed", application.as_str()))?;
         let software = Software::parse(&metadata.kind);
+        if metadata.config.contains_key(EXTENSION_CONFIG_KEY)
+            && matches!(
+                command,
+                AppCommand::StartServer { .. }
+                    | AppCommand::Connect { .. }
+                    | AppCommand::Send { .. }
+            )
+            && self.state(device, application)?.extension.is_none()
+        {
+            return Err(diag("extension.inactive", application.as_str()));
+        }
         match command {
+            AppCommand::SetExtensionActive { active: true, .. } => {
+                self.state(device, application)?.extension =
+                    Some(extensions::activate(&metadata, project)?);
+                fact(
+                    &mut out,
+                    device,
+                    flow,
+                    "extension.activation",
+                    json!({
+                        "application": application, "active": true,
+                    }),
+                );
+            }
+            AppCommand::SetExtensionActive { active: false, .. } => {
+                if !metadata.config.contains_key(EXTENSION_CONFIG_KEY) {
+                    return Err(diag("application.invalid_operation", application.as_str()));
+                }
+                self.cancel_service_queries(device, application);
+                self.cancel_web(device, application);
+                let state = self.state(device, application)?;
+                state.extension = None;
+                state.running = false;
+                socket(
+                    &mut out,
+                    device,
+                    flow,
+                    SocketCommand::CloseOwner {
+                        owner: application.clone(),
+                    },
+                );
+                fact(
+                    &mut out,
+                    device,
+                    flow,
+                    "extension.activation",
+                    json!({
+                        "application": application, "active": false,
+                    }),
+                );
+            }
             AppCommand::P2p { command, .. } => {
                 advanced_profile(project);
                 self.p2p_command(project, net, device, application, command, flow, &mut out)?;
@@ -506,6 +623,12 @@ impl Runtime {
             }
             AppCommand::ConfigureService { config, .. } => {
                 config.validate(&metadata.kind)?;
+                // An extension page never serves the administration interface.
+                if metadata.config.contains_key(EXTENSION_CONFIG_KEY)
+                    && matches!(config, ServiceConfig::Http(c) if c.administration)
+                {
+                    return Err(diag("application.invalid_operation", application.as_str()));
+                }
                 if matches!(config, ServiceConfig::P2p(_)) {
                     if self.state(device, application)?.running {
                         return Err(diag("application.already_running", application.as_str()));
@@ -750,15 +873,28 @@ impl Runtime {
                 if text.len() > MAX_RECEIVED_BYTES {
                     return Err(diag("resource.limit_exceeded", application.as_str()));
                 }
-                socket(
-                    &mut out,
-                    device,
-                    flow,
-                    SocketCommand::Send {
-                        socket: application.clone(),
-                        data_base64: STANDARD.encode(text.as_bytes()),
-                    },
-                );
+                // An extension that stops or answers nothing sends no segment, but the
+                // accepted command is still traced below like any other command.
+                let data = if metadata.config.contains_key(EXTENSION_CONFIG_KEY) {
+                    self.hosts
+                        .get_mut(device)
+                        .unwrap()
+                        .invoke(device, application, flow, text.as_bytes(), &mut out)
+                        .filter(|bytes| !bytes.is_empty())
+                } else {
+                    Some(text.as_bytes().to_vec())
+                };
+                if let Some(data) = data {
+                    socket(
+                        &mut out,
+                        device,
+                        flow,
+                        SocketCommand::Send {
+                            socket: application.clone(),
+                            data_base64: STANDARD.encode(data),
+                        },
+                    );
+                }
             }
             AppCommand::ClearReceived { .. } => {
                 let s = self.state(device, application)?;
@@ -833,7 +969,7 @@ impl Runtime {
                     },
                 );
             }
-            AppCommand::Install { .. } => unreachable!(),
+            AppCommand::Install { .. } | AppCommand::InstallExtension { .. } => unreachable!(),
         }
         fact(
             &mut out,
@@ -912,19 +1048,31 @@ impl Runtime {
             let Some(state) = host.apps.get_mut(&notice.owner) else {
                 continue;
             };
-            let software = project
+            let metadata = project
                 .device(&notice.device)
-                .and_then(|d| d.applications.iter().find(|a| a.id == notice.owner))
-                .and_then(|a| Software::parse(&a.kind));
+                .and_then(|d| d.applications.iter().find(|a| a.id == notice.owner));
+            let software = metadata.and_then(|a| Software::parse(&a.kind));
+            let custom = metadata.is_some_and(|a| a.config.contains_key(EXTENSION_CONFIG_KEY));
             match notice.kind {
+                SocketNoticeKind::Data { .. } if custom && state.extension.is_none() => {}
                 SocketNoticeKind::Data { data_base64 } => {
                     let bytes = STANDARD
                         .decode(&data_base64)
                         .map_err(|_| diag("validation.invalid_base64", "socket_notice"))?;
-                    if state.received.len() + bytes.len() > MAX_RECEIVED_BYTES {
-                        return Err(diag("resource.limit_exceeded", notice.owner.as_str()));
+                    let captured = if custom {
+                        &bytes[bytes.len().saturating_sub(MAX_RECEIVED_BYTES)..]
+                    } else {
+                        &bytes
+                    };
+                    let overflow =
+                        (state.received.len() + captured.len()).saturating_sub(MAX_RECEIVED_BYTES);
+                    if overflow > 0 {
+                        if !custom {
+                            return Err(diag("resource.limit_exceeded", notice.owner.as_str()));
+                        }
+                        state.received.drain(..overflow);
                     }
-                    state.received.extend_from_slice(&bytes);
+                    state.received.extend_from_slice(captured);
                     push(
                         state,
                         message("app_bytes_received", &[("bytes", bytes.len().to_string())]),
@@ -937,6 +1085,36 @@ impl Runtime {
                         json!({"application":notice.owner,"socket":notice.socket,"data_base64":data_base64}),
                     );
                     if software == Some(Software::TcpServer) && state.running {
+                        let data_base64 = if custom {
+                            let Some(bytes) = host.invoke(
+                                &notice.device,
+                                &notice.owner,
+                                &notice.correlation,
+                                &bytes,
+                                &mut out,
+                            ) else {
+                                continue;
+                            };
+                            if bytes.is_empty() {
+                                continue;
+                            }
+                            // The transport refuses a reply beyond the session's send buffer;
+                            // that refusal would stall virtual time, so the extension stops here.
+                            if bytes.len() > net.transport.send_room(&notice.device, &notice.socket)
+                            {
+                                host.stop(
+                                    &notice.device,
+                                    &notice.owner,
+                                    &notice.correlation,
+                                    "extension.quota",
+                                    &mut out,
+                                );
+                                continue;
+                            }
+                            STANDARD.encode(bytes)
+                        } else {
+                            data_base64
+                        };
                         socket(
                             &mut out,
                             &notice.device,
@@ -1076,26 +1254,35 @@ impl Runtime {
                             .as_str()
                             .strip_prefix(&prefix)
                             .and_then(|s| s.parse::<u16>().ok())
-                            && fact.kind == "icmp.echo.reply"
                         {
-                            replied.insert(index);
-                            *received += 1;
-                            let source = fact
-                                .payload
-                                .get("source")
-                                .and_then(Value::as_str)
-                                .unwrap_or("?")
-                                .to_owned();
-                            let rtt = fact
-                                .payload
-                                .get("rtt_us")
-                                .and_then(Value::as_str)
-                                .unwrap_or("0")
-                                .to_owned();
-                            push(
-                                state,
-                                message("ping_reply", &[("source", source), ("rtt", rtt)]),
-                            );
+                            match fact.kind {
+                                "icmp.echo.reply" | "icmpv6.echo.reply" => {
+                                    replied.insert(index);
+                                    *received += 1;
+                                    let source =
+                                        fact.payload["source"].as_str().unwrap_or("?").to_owned();
+                                    let rtt =
+                                        fact.payload["rtt_us"].as_str().unwrap_or("0").to_owned();
+                                    push(
+                                        state,
+                                        message("ping_reply", &[("source", source), ("rtt", rtt)]),
+                                    );
+                                }
+                                "icmpv6.error" | "icmpv6.echo.timeout" => {
+                                    let reason =
+                                        fact.payload["reason"].as_str().unwrap_or(fact.kind);
+                                    let destination = fact.payload["destination"]
+                                        .as_str()
+                                        .unwrap_or(device.as_str());
+                                    push(
+                                        state,
+                                        Line::Error {
+                                            diagnostic: diag(reason, destination),
+                                        },
+                                    );
+                                }
+                                _ => {}
+                            }
                         }
                     }
                 }
@@ -1197,6 +1384,7 @@ impl Runtime {
         let Some(Job::Ping {
             token,
             target,
+            interface,
             count,
             sent,
             broadcast,
@@ -1218,18 +1406,23 @@ impl Runtime {
                 network(
                     &mut out,
                     &flow,
-                    if *broadcast {
-                        Action::PingBroadcast {
+                    match *target {
+                        IpAddr::V4(destination) if *broadcast => Action::PingBroadcast {
                             source: timer.device.clone(),
-                            destination: *target,
+                            destination,
                             ttl: 64,
-                        }
-                    } else {
-                        Action::Ping {
+                        },
+                        IpAddr::V4(destination) => Action::Ping {
                             source: timer.device.clone(),
-                            destination: *target,
+                            destination,
                             ttl: 64,
-                        }
+                        },
+                        IpAddr::V6(destination) => Action::Ipv6Ping {
+                            source: timer.device.clone(),
+                            destination,
+                            interface: interface.clone(),
+                            hop_limit: 64,
+                        },
                     },
                 );
                 let (kind, delay) = if index + 1 < *count {

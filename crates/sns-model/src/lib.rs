@@ -21,6 +21,10 @@ mod services;
 pub use services::*;
 mod routing;
 pub use routing::*;
+mod ipv6;
+pub use ipv6::*;
+mod switching;
+pub use switching::*;
 pub mod apps;
 pub use apps::*;
 pub mod transport;
@@ -35,6 +39,10 @@ pub const MAX_PROJECT_DOCUMENT_BYTES: usize = 8 * 1_024 * 1_024;
 pub const MAX_LINKS: usize = 4_096;
 pub const MAX_ACTIONS: usize = 32_768;
 pub const MAX_BODY_BYTES: usize = 1_048_576;
+pub const EXTENSION_MEDIA_TYPE: &str = "application/vnd.sinesi.extension+json";
+pub const EXTENSION_CONFIG_KEY: &str = "sinesi_extension";
+pub const MAX_EXTENSION_RESOURCE_BASE64: usize = 300_000;
+const MAX_EXTENSION_RESOURCES: usize = 32;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, thiserror::Error)]
 #[error("{code}: {message_key}")]
@@ -128,6 +136,8 @@ pub struct Project {
     pub extensions: Vec<Extension>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub lan: BTreeMap<Id, LanConfig>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub switching: Option<SwitchingConfig>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -158,6 +168,8 @@ pub struct Interface {
     pub mac: String,
     pub medium: Medium,
     pub ipv4: Option<Ipv4Config>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipv6: Option<Ipv6Config>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -368,7 +380,9 @@ impl Project {
                 && self.semantic_profile == "sns-educational-applications-v1")
             || (self.schema_version == 8 && self.semantic_profile == PRESENTATION_PROFILE)
             || (self.schema_version == DOCUMENTATION_SCHEMA_VERSION
-                && self.semantic_profile == DOCUMENTATION_PROFILE))
+                && self.semantic_profile == DOCUMENTATION_PROFILE)
+            || (self.schema_version == J9_PROJECT_VERSION
+                && self.semantic_profile == J9_PROJECT_PROFILE))
         {
             return Err(Diagnostic::new(
                 "project.unsupported_version",
@@ -438,6 +452,7 @@ impl Project {
         insert(&self.project_id)?;
         let mut interfaces = BTreeMap::new();
         let mut macs = BTreeSet::new();
+        let mut ipv6_addresses = BTreeSet::new();
         let mut ssids = BTreeSet::new();
         for device in &self.devices {
             insert(&device.id)?;
@@ -565,6 +580,21 @@ impl Project {
                         interface.id.as_str(),
                     ));
                 }
+                if let Some(ipv6) = &interface.ipv6 {
+                    let target = interface.id.as_str();
+                    if self.schema_version < J9_PROJECT_VERSION {
+                        return Err(Diagnostic::new("project.unsupported_version", "ipv6"));
+                    }
+                    if !matches!(device.kind, DeviceKind::Workstation | DeviceKind::Notebook)
+                        || interface.ipv4.is_none()
+                    {
+                        return Err(Diagnostic::new(
+                            "validation.ipv6_requires_dual_stack",
+                            target,
+                        ));
+                    }
+                    ipv6.validate(interface, &mut ipv6_addresses)?;
+                }
                 interfaces.insert(interface.id.clone(), device.id.clone());
             }
             for address in [&device.network.default_gateway, &device.network.dns_server]
@@ -589,6 +619,12 @@ impl Project {
                     if device.kind == DeviceKind::Switch {
                         return Err(Diagnostic::new("device.not_host", device.id.as_str()));
                     }
+                    if c.stateful && self.schema_version < J9_PROJECT_VERSION {
+                        return Err(Diagnostic::new(
+                            "project.unsupported_version",
+                            "firewall.stateful",
+                        ));
+                    }
                     c.validate()?;
                 }
             }
@@ -599,6 +635,31 @@ impl Project {
                 config.validate(device)?;
             }
             for app in &device.applications {
+                if let Some(extension) = app.config.get(EXTENSION_CONFIG_KEY)
+                    && (!matches!(
+                        app.kind.as_str(),
+                        "tcp_client" | "tcp_server" | "web_server"
+                    ) || matches!(&app.service, Some(ServiceConfig::Http(c)) if c.administration)
+                        || !self.extensions.iter().any(|e| {
+                            e.id.as_str() == extension
+                                && self.resources.iter().any(|r| {
+                                    r.id == e.resource_id && r.media_type == EXTENSION_MEDIA_TYPE
+                                })
+                        }))
+                {
+                    return Err(Diagnostic::new("project.invalid_reference", extension));
+                }
+                // One installation per extension and host, as the install command enforces.
+                if let Some(extension) = app.config.get(EXTENSION_CONFIG_KEY)
+                    && device
+                        .applications
+                        .iter()
+                        .filter(|other| other.config.get(EXTENSION_CONFIG_KEY) == Some(extension))
+                        .count()
+                        > 1
+                {
+                    return Err(Diagnostic::new("application.already_installed", extension));
+                }
                 if let Some(data) = &app.data {
                     if self.schema_version < 7 {
                         return Err(Diagnostic::new("project.unsupported_version", "mail_data"));
@@ -717,7 +778,24 @@ impl Project {
                 ));
             }
         }
+        if self
+            .resources
+            .iter()
+            .filter(|r| r.media_type == EXTENSION_MEDIA_TYPE)
+            .count()
+            > MAX_EXTENSION_RESOURCES
+        {
+            return Err(Diagnostic::new("resource.limit_exceeded", "extensions"));
+        }
         for resource in &self.resources {
+            if resource.media_type == EXTENSION_MEDIA_TYPE
+                && resource.data_base64.len() > MAX_EXTENSION_RESOURCE_BASE64
+            {
+                return Err(Diagnostic::new(
+                    "resource.limit_exceeded",
+                    resource.id.as_str(),
+                ));
+            }
             insert(&resource.id)?;
             validate_base64(&resource.data_base64)?;
             if resource.data_base64.len() > MAX_BODY_BYTES * 2 {
@@ -741,6 +819,12 @@ impl Project {
                     extension.resource_id.as_str(),
                 ));
             }
+        }
+        if let Some(switching) = &self.switching {
+            if self.schema_version < J9_PROJECT_VERSION {
+                return Err(Diagnostic::new("project.unsupported_version", "switching"));
+            }
+            switching.validate(self)?;
         }
         Ok(())
     }
@@ -971,6 +1055,16 @@ pub enum Command {
         destination: String,
         ttl: u8,
     },
+    #[serde(rename = "icmpv6.ping")]
+    PingV6 {
+        source: Id,
+        destination: std::net::Ipv6Addr,
+        hop_limit: u8,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interface: Option<Id>,
+    },
+    #[serde(rename = "ndp.clear")]
+    PurgeNeighbors { device: Id },
     #[serde(rename = "simulation.manual_loss")]
     ManualLoss { enabled: bool },
     #[serde(rename = "arp.clear")]

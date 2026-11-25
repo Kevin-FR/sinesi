@@ -1,0 +1,203 @@
++ export DEBIAN_FRONTEND=noninteractive
++ apt-get update -qq
++ apt-get install -y -qq --no-install-recommends /out/packages/sinesi_0.1.0_arm64.deb xvfb xauth openbox xdotool mesa-vulkan-drivers dbus-x11 at-spi2-core python3-pyatspi imagemagick x11-utils libglib2.0-bin python3
++ dpkg-query -W sinesi
+sinesi	0.1.0
++ mkdir -p /run/native /tmp/runtime
++ chmod 700 /tmp/runtime
++ . /native-env.sh
++ export DISPLAY=:99
++ export XDG_RUNTIME_DIR=/tmp/runtime
++ export WGPU_BACKEND=vulkan
++ export SINESI_SETTINGS_PATH=/native/profil/settings.json
++ export SINESI_SESSION_DIR=/native/profil/sessions
++ [ -f /run/native/dbus ]
++ sleep 2
++ Xvfb :99 -screen 0 1440x960x24
++ dbus-daemon --session --fork --print-address
++ echo DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-ghXSTrmIZA,guid=e5a5c220fbc75530a8fb89bd6afca657
++ . /run/native/dbus
++ DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-ghXSTrmIZA,guid=e5a5c220fbc75530a8fb89bd6afca657
++ export DBUS_SESSION_BUS_ADDRESS
++ sleep 1
++ openbox
++ gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status ScreenReaderEnabled <true>
++ mkdir -p /native/profil
+()
+7089507766107b64c541e1d6ceb6c2dc45d9740a1e6699d49112cf89501c33a2  /out/packages/sinesi_0.1.0_arm64.deb
+Debian GNU/Linux 12 (bookworm) 12.15 aarch64
+Version: 22.3.6-1+deb12u2
++ set -eu
++ . /native-env.sh
++ export DISPLAY=:99
++ export XDG_RUNTIME_DIR=/tmp/runtime
++ export WGPU_BACKEND=vulkan
++ export SINESI_SETTINGS_PATH=/native/profil/settings.json
++ export SINESI_SESSION_DIR=/native/profil/sessions
++ [ -f /run/native/dbus ]
++ . /run/native/dbus
++ DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/dbus-ghXSTrmIZA,guid=e5a5c220fbc75530a8fb89bd6afca657
++ export DBUS_SESSION_BUS_ADDRESS
++ P=/native/reseau-classe.sinesi
++ cp /native/reseau-classe.initial.json /native/reseau-classe.sinesi
++ rm -rf /native/profil
++ mkdir -p /native/profil
++ launch 1
++ echo lancement 1 : PID 3103
++ xdotool search --sync --onlyvisible --name Sinesi
+lancement 1 : PID 3103
++ /usr/bin/sns-desktop -- /native/reseau-classe.sinesi
++ wait_label Construire · F2
++ i=0
++ python3 /at.py has Construire · F2
++ i=1
++ [ 1 -lt 60 ]
++ sleep 0.5
++ python3 /at.py has Construire · F2
++ echo vu : Construire · F2
++ xdotool search --name Sinesi getwindowgeometry
+vu : Construire · F2
+Window 6291458
+  Position: 61,67 (screen: 0)
+  Geometry: 1320x880
++ python3 /at.py click Ajouter un ordinateur
+clic 'Ajouter un ordinateur' @ 112,277
++ sleep 1
++ python3 /at.py click Ajouter un ordinateur
+clic 'Ajouter un ordinateur' @ 112,277
++ sleep 1
++ wait_label Équipement Ordinateur 1
++ i=0
++ python3 /at.py has Équipement Ordinateur 1
+vu : Équipement Ordinateur 1
++ echo vu : Équipement Ordinateur 1
++ wait_label Équipement Ordinateur 2
++ i=0
++ python3 /at.py has Équipement Ordinateur 2
++ echo vu : Équipement Ordinateur 2
+vu : Équipement Ordinateur 2
++ sh /native/set-ip.sh Équipement Ordinateur 1 192.168.1.2
+clic 'Équipement Ordinateur 1' @ 674,575
+clic 'Adresse IPv4 statique' @ 1236,528
+clic 'Appliquer les paramètres' @ 1176,796
++ sh /native/set-ip.sh Équipement Ordinateur 2 192.168.1.3
+clic 'Équipement Ordinateur 2' @ 994,575
+clic 'Adresse IPv4 statique' @ 1236,528
+clic 'Appliquer les paramètres' @ 1176,796
++ python3 /at.py click Outil câble · C
+clic 'Outil câble · C' @ 160,499
++ sleep 0.6
++ python3 /at.py click Équipement Ordinateur 1
+clic 'Équipement Ordinateur 1' @ 674,575
++ sleep 0.6
++ python3 /at.py click Équipement Ordinateur 2
+clic 'Équipement Ordinateur 2' @ 994,575
++ sleep 1
++ wait_label Câble posé entre Ordinateur 1 et Ordinateur 2 !
++ i=0
++ python3 /at.py has Câble posé entre Ordinateur 1 et Ordinateur 2 !
++ echo vu : Câble posé entre Ordinateur 1 et Ordinateur 2 !
++ xdotool key Escape
+vu : Câble posé entre Ordinateur 1 et Ordinateur 2 !
++ python3 /at.py click Enregistrer
+clic 'Enregistrer' @ 395,108
++ sleep 1.5
++ python3 - /native/reseau-classe.sinesi
+projet enregistré : {'Ordinateur 1': '192.168.1.2', 'Ordinateur 2': '192.168.1.3'} [{'id': 'link-5', 'endpoints': ['port-2', 'port-4'], 'latency_us': '1000', 'jitter_us': '0'}]
++ sha256sum /native/reseau-classe.sinesi
++ tee /native/saved.sha256
+475edeee3e22cfce3ea2f5c0411741b0a4f8fb1d66712d71920183c2894cb8cc  /native/reseau-classe.sinesi
++ import -window root /native/etape-construction.png
++ ping_a
++ python3 /at.py click Tester · F3
+clic 'Tester · F3' @ 309,75
++ sleep 1
++ python3 /at.py click Équipement Ordinateur 1
+clic 'Équipement Ordinateur 1' @ 514,499
++ sleep 1
++ python3 /at.py click Destination du ping 1
+clic 'Destination du ping' @ 1236,849
++ sleep 0.3
++ xdotool key ctrl+a
++ xdotool type --delay 40 192.168.1.3
++ python3 /at.py click Envoyer un ping
+clic 'Envoyer un ping' @ 1150,895
++ sleep 0.5
++ python3 /at.py click Reprendre
+clic 'Reprendre' @ 106,169
++ wait_label Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ i=0
++ python3 /at.py has Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ echo vu : Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
+vu : Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ import -window root /native/etape-ping.png
++ sha256sum -c /native/saved.sha256
+/native/reseau-classe.sinesi: OK
++ close
++ xdotool key alt+F4
++ i=0
++ pgrep -x sns-desktop
++ i=1
++ [ 1 -lt 40 ]
++ sleep 0.25
++ pgrep -x sns-desktop
++ echo processus terminé
++ launch 2
++ echo lancement 2 : PID 3248
++ xdotool search --sync --onlyvisible --name Sinesi
+processus terminé
+lancement 2 : PID 3248
++ /usr/bin/sns-desktop -- /native/reseau-classe.sinesi
++ wait_label Construire · F2
++ i=0
++ python3 /at.py has Construire · F2
+vu : Construire · F2
++ echo vu : Construire · F2
++ wait_label Équipement Ordinateur 1
++ i=0
++ python3 /at.py has Équipement Ordinateur 1
+vu : Équipement Ordinateur 1
++ echo vu : Équipement Ordinateur 1
++ wait_label Équipement Ordinateur 2
++ i=0
++ python3 /at.py has Équipement Ordinateur 2
++ echo vu : Équipement Ordinateur 2
++ import -window root /native/etape-reouverture.png
+vu : Équipement Ordinateur 2
++ ping_a
++ python3 /at.py click Tester · F3
+clic 'Tester · F3' @ 309,75
++ sleep 1
++ python3 /at.py click Équipement Ordinateur 1
+clic 'Équipement Ordinateur 1' @ 514,499
++ sleep 1
++ python3 /at.py click Destination du ping 1
+clic 'Destination du ping' @ 1236,849
++ sleep 0.3
++ xdotool key ctrl+a
++ xdotool type --delay 40 192.168.1.3
++ python3 /at.py click Envoyer un ping
+clic 'Envoyer un ping' @ 1150,895
++ sleep 0.5
++ python3 /at.py click Reprendre
+clic 'Reprendre' @ 106,169
++ wait_label Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ i=0
++ python3 /at.py has Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ echo vu : Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
+vu : Ordinateur 1 reçoit la réponse de 192.168.1.3 en 4 ms : la connexion fonctionne !
++ sha256sum -c /native/saved.sha256
+/native/reseau-classe.sinesi: OK
++ close
++ xdotool key alt+F4
++ i=0
++ pgrep -x sns-desktop
++ i=1
++ [ 1 -lt 40 ]
++ sleep 0.25
++ pgrep -x sns-desktop
++ echo processus terminé
++ echo PARCOURS OK
+processus terminé
+PARCOURS OK
+exit=0

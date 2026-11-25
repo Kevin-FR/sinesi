@@ -44,3 +44,10 @@ pub enum BridgeCommand {
     Input { session: Id, packet: BridgePacket },
 }
 pub const BRIDGE_MAX_PACKET: usize = 131_072;
+
+#[derive(Clone, Debug, Serialize)]
+pub struct BridgeView {
+    pub state: String,
+    pub endpoint: String,
+    pub detail: Option<String>,
+}

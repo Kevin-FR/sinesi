@@ -183,7 +183,7 @@ impl Workbench {
                 SecurityCommand::ConfigureGateway { config } => {
                     host.network.gateway = Some(Box::new(config))
                 }
-                SecurityCommand::PurgeNat => return,
+                SecurityCommand::PurgeNat | SecurityCommand::PurgeConntrack => return,
             }
             let config = self.project().lan.get(device).cloned().unwrap_or_default();
             self.apply(Edit::Configure(Box::new(host.clone()), config.clone()));
@@ -254,8 +254,17 @@ impl Workbench {
                     );
                     ui.selectable_value(&mut draft.config.default_policy, Verdict::Drop, "DROP");
                 });
-            ui.checkbox(&mut draft.config.syn_only, l.text("firewall_syn_only"));
-            ui.checkbox(&mut draft.config.filter_udp, l.text("firewall_udp_enable"));
+            if self.expert() || draft.config.stateful {
+                ui.checkbox(&mut draft.config.stateful, l.text("conntrack.enable"));
+            }
+            ui.add_enabled(
+                !draft.config.stateful,
+                egui::Checkbox::new(&mut draft.config.syn_only, l.text("firewall_syn_only")),
+            );
+            ui.add_enabled(
+                !draft.config.stateful,
+                egui::Checkbox::new(&mut draft.config.filter_udp, l.text("firewall_udp_enable")),
+            );
             ui.checkbox(&mut draft.config.drop_icmp, l.text("firewall_icmp_drop"));
             let mut remove = None;
             let mut movement = None;

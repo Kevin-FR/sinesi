@@ -64,6 +64,7 @@ fn combined_queries_export_exact_stable_ids_without_mutating_http_engine() {
         protocol: "TCP".into(),
         address: "192.168.1.3".into(),
         correlation: anchor.correlation_id.as_str().into(),
+        vlan: None,
     };
     query.validate().unwrap();
     let selection: Vec<_> = e.trace().iter().filter(|e| query.matches(e)).collect();
@@ -216,4 +217,36 @@ fn structured_exports_quote_unicode_and_reject_oversized_results() {
             "resource.limit_exceeded"
         );
     }
+}
+
+#[test]
+fn ipv6_protocol_and_equivalent_address_filters_keep_the_real_network_layer() {
+    let scenario: Scenario =
+        serde_json::from_str(include_str!("../../../fixtures/valid/ipv6-scenario.json")).unwrap();
+    let mut engine = Engine::new(scenario, None, Limits::default()).unwrap();
+    engine.run(5000, None).unwrap();
+    let fact = engine
+        .trace()
+        .iter()
+        .find(|event| event.kind == "ndp.solicitation.sent")
+        .unwrap();
+    for address in ["2001:db8:1::3", "2001:0DB8:0001:0:0:0:0:3"] {
+        let query = Query {
+            address: address.into(),
+            protocol: "IPv6".into(),
+            ..Query::default()
+        };
+        assert!(query.matches(fact));
+    }
+    assert_eq!(layer(fact), 1);
+    let frame = engine
+        .trace()
+        .iter()
+        .find(|event| event.kind == "ethernet.sent" && has_protocol(event, "icmpv6"))
+        .unwrap();
+    assert!(!has_protocol(frame, "icmp"));
+    let parts = layer_parts(frame);
+    assert_eq!(parts[0].as_ref().unwrap()["ether_type"], 0x86dd);
+    assert_eq!(parts[1].as_ref().unwrap()["protocol"], "ipv6");
+    assert!(parts[2].is_none() && parts[3].is_none());
 }

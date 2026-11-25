@@ -141,6 +141,7 @@ fn run_prepared(
     };
     journal.record(Event::ProjectReady);
     if let Application::Workbench(app) = &mut app {
+        app.enable_local_collaboration();
         print_additional_diagnostics(app, &initial_diagnostics, &journal);
         app.attach_diagnostics(journal.clone(), log_path);
     }

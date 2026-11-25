@@ -1,0 +1,145 @@
+{
+  "format_version": 1,
+  "source_name": "lan.fls",
+  "source_sha256": "67cf581175dc25dbc7480e8e56b4943bfe64e390806d9f3b91d70195544fab84",
+  "counts": {
+    "devices": 3,
+    "interfaces": 4,
+    "links": 2,
+    "applications": 2,
+    "files": 0,
+    "annotations": 0,
+    "resources": 2
+  },
+  "converted": [
+    {
+      "source": "xml@271:knoten",
+      "target": "devices.knoten",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@347:name",
+      "target": "legacy-device-0.name",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@407:netzwerkInterfaces",
+      "target": "legacy-device-0.netzwerkInterfaces",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@465:ip",
+      "target": "legacy-interface-1.ip",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@526:mac",
+      "target": "legacy-interface-1.mac",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@594:port",
+      "target": "legacy-interface-1.port",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@652:systemSoftware",
+      "target": "legacy-device-0.systemSoftware",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@684:installierteAnwendungen",
+      "target": "legacy-device-0.installierteAnwendungen",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1093:knoten",
+      "target": "devices.knoten",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1169:name",
+      "target": "legacy-device-1.name",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1236:netzwerkInterfaces",
+      "target": "legacy-device-1.netzwerkInterfaces",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1294:ip",
+      "target": "legacy-interface-2.ip",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1355:mac",
+      "target": "legacy-interface-2.mac",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1423:port",
+      "target": "legacy-interface-2.port",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1481:systemSoftware",
+      "target": "legacy-device-1.systemSoftware",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1513:installierteAnwendungen",
+      "target": "legacy-device-1.installierteAnwendungen",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1807:knoten",
+      "target": "devices.knoten",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1882:name",
+      "target": "legacy-device-2.name",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@1953:anschluesse",
+      "target": "legacy-device-2.anschluesse",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@2156:anschluesse",
+      "target": "links.anschluesse",
+      "rule": "known_property"
+    },
+    {
+      "source": "xml@2421:anschluesse",
+      "target": "links.anschluesse",
+      "rule": "known_property"
+    }
+  ],
+  "unconverted_fields": [
+    "xml@865:unmappedTeachingNote"
+  ],
+  "issues": [
+    {
+      "code": "import.unconverted_fields",
+      "source": "konfiguration.xml",
+      "detail": "1"
+    }
+  ],
+  "unknown_classes": [],
+  "preserved": [
+    {
+      "name": "projekt/konfiguration.xml",
+      "bytes": "2646",
+      "sha256": "22dcb9cb1a80065e811f8f0ab35f12ab7cc40704e9e769da03bbeed3ff653c8f",
+      "resources": [
+        "legacy-resource-0-0"
+      ],
+      "executable": false
+    }
+  ],
+  "execution_performed": false,
+  "functional_equivalence_verified": false
+}

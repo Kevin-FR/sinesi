@@ -3,10 +3,14 @@ use super::*;
 use sns_project::session::{
     self, Recovery, SessionLease, SessionRecord, SessionSummary, SessionView,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use std::time::Instant;
 use std::{
     sync::{Arc, mpsc},
-    time::{Duration, Instant},
+    time::Duration,
 };
+#[cfg(target_arch = "wasm32")]
+use web_time::Instant;
 const INTERVAL: Duration = Duration::from_secs(2);
 use sns_project::destination::{resolve_destination, same_destination};
 
@@ -314,7 +318,11 @@ impl Workbench {
         }
         Ok(())
     }
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn preferences_output_allowed(&self, path: &std::path::Path) -> Result<(), String> {
+        if self.project_save_destination_matches(path) || self.export_destination_matches(path) {
+            return Err("render.path_in_use".into());
+        }
         let target = resolve_destination(path)?;
         self.configuration_output_allowed(path)?;
         if self
@@ -328,7 +336,7 @@ impl Workbench {
     }
     pub(super) fn document_output_allowed(&self, path: &std::path::Path) -> Result<(), String> {
         self.configuration_output_allowed(path)?;
-        if self.export_destination_matches(path) {
+        if self.export_destination_matches(path) || self.project_save_destination_matches(path) {
             return Err("render.path_in_use".into());
         }
         self.session_output_allowed(path)?;
@@ -569,6 +577,7 @@ impl Workbench {
         self.set_mode(Mode::Design);
         self.editor = editor;
         self.desktop = desktop;
+        self.extensions = Default::default();
         self.worker
             .restart(self.project().clone(), self.launch_wait_factor);
         self.synced_revision = 0;
@@ -772,7 +781,7 @@ impl Workbench {
         ctx.request_repaint_after(INTERVAL);
     }
     pub(super) fn session_close_ready(&mut self, ctx: &egui::Context) -> bool {
-        if self.document_export_busy() || self.preferences_busy() {
+        if self.document_export_busy() || self.preferences_busy() || self.project_save_busy() {
             ctx.request_repaint_after(Duration::from_millis(30));
             return false;
         }

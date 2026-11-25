@@ -1,0 +1,24 @@
+   Compiling sns-collab v0.1.0 (/Users/kevin/Web/SNS/crates/sns-collab)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.83s
+     Running unittests src/lib.rs (target/debug/deps/sns_collab-5ac6f41e60c0a9ba)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/session.rs (target/debug/deps/session-2a8a68278d0892c5)
+
+running 4 tests
+test a_divergent_receipt_preserves_the_last_good_copy_and_requests_a_snapshot ... ok
+test lease_expiration_runtime_return_history_and_late_join_restore_authoritative_state ... ok
+test fixture_cases_conform_to_the_wire_and_do_not_change_revision_on_rejection ... ok
+test three_replicas_match_after_seeded_intentions_and_duplicate_delivery ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+   Doc-tests sns_collab
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

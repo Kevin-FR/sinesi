@@ -138,6 +138,29 @@
               {
                 "type": "object",
                 "additionalProperties": false,
+                "required": ["kind", "device", "interface", "address", "prefix_length"],
+                "properties": {
+                  "kind": { "const": "ipv6_address" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "interface": { "type": "string", "minLength": 1 },
+                  "address": { "type": "string", "format": "ipv6" },
+                  "prefix_length": { "type": "integer", "minimum": 1, "maximum": 128 }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "device", "interface", "role"],
+                "properties": {
+                  "kind": { "const": "stp_port_role" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "interface": { "type": "string", "minLength": 1 },
+                  "role": { "enum": ["root", "blocked", "designated", "disabled"] }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
                 "required": [
                   "kind",
                   "device",

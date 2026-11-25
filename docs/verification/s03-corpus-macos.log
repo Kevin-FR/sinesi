@@ -1,0 +1,17 @@
+   Compiling sns-i18n v0.1.0 (/Users/kevin/Web/SNS/crates/sns-i18n)
+   Compiling sns-filius-import v0.1.0 (/Users/kevin/Web/SNS/crates/sns-filius-import)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.31s
+     Running tests/import.rs (target/debug/deps/import-1cc9e99ff48cb501)
+
+running 6 tests
+test imported_historical_dhcp_and_manual_routes_drive_the_engine ... ok
+test imported_historical_lan_uses_production_arp_and_icmp ... ok
+test historical_mailbox_is_retrieved_over_simulated_pop3_and_replays ... ok
+test corpus_imports_as_data_preserving_every_byte_and_reports_all_losses ... ok
+test imported_historical_rip_converges_forwards_and_replays ... ok
+test imported_historical_nat_and_firewall_handle_real_packets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 2.79s
+

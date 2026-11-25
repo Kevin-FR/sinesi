@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "sprint_plan": "docs/rust/SPRINTS.md",
   "tasks": [
     {
       "id": "RS-ENGINE-J0",
@@ -82,7 +83,7 @@
       "id": "RS-QUALITY-J0",
       "title": "Contrats, qualité et outillage — J0",
       "milestone": "J0",
-      "status": "in_progress",
+      "status": "verified",
       "size": "M",
       "features": [
         "F-NFR-001",
@@ -200,6 +201,78 @@
             "docs/verification/j7-qualification-docs.log",
             "docs/verification/j7-qualification-source-patch.json"
           ]
+        },
+        {
+          "recipe": "R-LAN et R-WEB sous interdiction des sockets hôte (23 tests)",
+          "command": "sandbox-exec -p '(version 1) (allow default) (deny network*)' cargo test -p sns-engine --test lan --test services --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0, réseau hôte interdit par Seatbelt",
+          "revision": "1255a1a",
+          "artifacts": [
+            "docs/verification/J0-ISOLATION-MACOS.md",
+            "crates/sns-engine/tests/lan.rs",
+            "crates/sns-engine/tests/services.rs"
+          ]
+        },
+        {
+          "recipe": "Import et HTML hostiles (14 tests, 6 ignorés)",
+          "command": "sandbox-exec -p '(version 1) (allow default) (deny network*)' cargo test -p sns-filius-import -p sns-html --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0, réseau hôte interdit par Seatbelt",
+          "revision": "1255a1a",
+          "artifacts": [
+            "docs/verification/J0-ISOLATION-MACOS.md",
+            "crates/sns-filius-import/tests/import.rs",
+            "crates/sns-html/src/lib.rs"
+          ]
+        },
+        {
+          "recipe": "T01 — frontières du chemin d’import",
+          "command": "cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S01-S02-IMPORT-HOTE.md",
+            "docs/verification/t01-couches-macos.log",
+            "docs/verification/s01-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S12 — régression réseau historique et entrée de pont",
+          "command": "cargo test -p sns-engine -p sns-bridge --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:b9339d4324b4e2506cb19ef474cd5d9a60343b36a915979f9f509d1e10508dc4",
+          "artifacts": [
+            "docs/verification/S12-RECETTES-RESEAU-MACOS.md",
+            "docs/verification/s12-reseau-macos.log",
+            "docs/verification/sprints-macos-actuel-source.json"
+          ]
+        },
+        {
+          "recipe": "S01 à S07 et S38 — CI locale du socle avant le moteur IPv6",
+          "command": "cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:e6434bcaf9b6878fd17f721b8917c7040ab74125fd4336f828972a2045766e13",
+          "artifacts": [
+            "docs/verification/sprints-ci-macos.log",
+            "docs/verification/sprints-macos-source.json"
+          ]
+        },
+        {
+          "recipe": "T08 — R-ISOLATION-SEC avec interdiction des sockets et contrôle des couches",
+          "command": "sandbox-exec -p '(version 1) (allow default) (deny network*)' cargo test -p sns-engine --test private --locked --offline && cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, réseau hôte interdit par Seatbelt pendant les tests du moteur",
+          "revision": "sha256:5ed9d98ff5e2824ba10385c40cda183628c219051711265013c538309554bfd0",
+          "artifacts": [
+            "docs/verification/S29-S31-PARE-FEU.md",
+            "docs/verification/t08-isolation-macos.log",
+            "docs/verification/t08-couches-macos.log",
+            "docs/verification/s29-s31-source-macos.json"
+          ]
         }
       ],
       "actual_paths": [
@@ -283,7 +356,18 @@
         "docs/verification/j7-qualification-ci.log",
         "docs/verification/j7-qualification-code-manifest.json",
         "docs/verification/j7-qualification-docs.log",
-        "docs/verification/j7-qualification-source-patch.json"
+        "docs/verification/j7-qualification-source-patch.json",
+        "docs/verification/J0-ISOLATION-MACOS.md",
+        "docs/rust/SPRINTS.md",
+        "docs/verification/t01-couches-macos.log",
+        "docs/verification/S12-RECETTES-RESEAU-MACOS.md",
+        "docs/verification/s12-reseau-macos.log",
+        "docs/verification/sprints-macos-actuel-source.json",
+        "docs/verification/sprints-ci-macos.log",
+        "docs/verification/sprints-macos-source.json",
+        "docs/verification/S29-S31-PARE-FEU.md",
+        "docs/verification/t08-isolation-macos.log",
+        "docs/verification/T04-S14-PARITE-J8.md"
       ]
     },
     {
@@ -527,6 +611,33 @@
             "docs/verification/structure-document-open-source-patch.json",
             "docs/verification/structure-document-open-docs.log"
           ]
+        },
+        {
+          "recipe": "Refactor enregistrement — sélection et écriture hors frame, reçu périmé et confirmation avant remplacement",
+          "command": "cargo check -p sns-ui-egui --locked --offline; cargo test -p sns-ui-egui --lib document_save --locked --offline; cargo test -p sns-ui-egui --test lan enlarged_keyboard_only --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; target/debug/sinesi validate docs/verification/structure-document-save-native.sinesi; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-document-save-code-manifest.json",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Sept tests de traitement, matrice de harnais FR EN ES IT PT DE × Icônes/Schéma à 150 %. Dialogue natif et Nouveau après enregistrement manipulés sur un bundle de développement isolé. Fermeture native non requalifiée; aucun test Windows/Linux. CI : 337 tests passés, 9 ignorés (enfants compris); suite UI complète : 106 passés, 2 ignorés. Seule la référence du diagnostic d’extensions est actualisée après CI; inventaire avant cette actualisation conservé.",
+          "revision": "sha256:f1f183b9cb9a6083adad62b4a065e7e55ca3b1879b1d244e7f99dd68b9a647d6",
+          "artifacts": [
+            "docs/verification/STRUCTURE-ENREGISTREMENT.md",
+            "docs/verification/structure-document-save-code-manifest.json",
+            "docs/verification/structure-document-save-tests.log",
+            "docs/verification/structure-document-save-keyboard.log",
+            "docs/verification/structure-document-save-build.log",
+            "docs/verification/structure-document-save-native.json",
+            "docs/verification/structure-document-save-native.sinesi",
+            "crates/sns-ui-egui/src/workbench/document_save.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-project-save-pending.png",
+            "docs/verification/structure-document-save-ci.log",
+            "docs/verification/structure-document-save-ui.log",
+            "docs/verification/structure-document-save-ui-initial.log",
+            "docs/verification/structure-document-save-docs.log",
+            "docs/verification/structure-document-save-before-reference-manifest.json",
+            "docs/verification/structure-document-save-native-validation.log",
+            "docs/verification/structure-document-save-reference-update.log",
+            "docs/verification/j8-extensions-diagnostic-before-labels.png",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
         }
       ],
       "actual_paths": [
@@ -537,16 +648,41 @@
         "crates/sns-ui-egui/src/workbench",
         "crates/sns-ui-egui/src/workbench/chrome.rs",
         "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-ui-egui/src/workbench/document_save.rs",
         "crates/sns-ui-egui/src/workbench/import_ui.rs",
         "crates/sns-ui-egui/src/workbench/mod.rs",
         "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-project-save-pending.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEVELOPPEMENT.md",
+        "docs/rust/taches.json",
+        "docs/suivi/ETAT.md",
+        "docs/suivi/features.json",
+        "docs/verification/STRUCTURE-ENREGISTREMENT.md",
         "docs/verification/STRUCTURE-OUVERTURE.md",
         "docs/verification/j1-filius-inventory.json",
+        "docs/verification/j8-extensions-diagnostic-before-labels.png",
         "docs/verification/structure-document-open-ci.log",
         "docs/verification/structure-document-open-code-manifest.json",
         "docs/verification/structure-document-open-docs.log",
         "docs/verification/structure-document-open-source-patch.json",
         "docs/verification/structure-document-open-ui.log",
+        "docs/verification/structure-document-save-before-reference-manifest.json",
+        "docs/verification/structure-document-save-build.log",
+        "docs/verification/structure-document-save-ci.log",
+        "docs/verification/structure-document-save-code-manifest.json",
+        "docs/verification/structure-document-save-docs.log",
+        "docs/verification/structure-document-save-keyboard.log",
+        "docs/verification/structure-document-save-native-validation.log",
+        "docs/verification/structure-document-save-native.json",
+        "docs/verification/structure-document-save-native.sinesi",
+        "docs/verification/structure-document-save-reference-update.log",
+        "docs/verification/structure-document-save-tests.log",
+        "docs/verification/structure-document-save-ui-initial.log",
+        "docs/verification/structure-document-save-ui.log",
         "scripts/inspect_filius.py",
         "scripts/test_filius_inspection.py"
       ]
@@ -589,6 +725,35 @@
             "crates/sns-topology/tests/editor.rs",
             "crates/sns-ui-egui/tests/lan.rs"
           ]
+        },
+        {
+          "recipe": "T07 — charge et déterminisme de la commutation",
+          "command": "cargo test --release -p sns-ui-egui --lib reference_load_100_nodes_150_links_10000_events --no-run --locked --offline ; /usr/bin/time -l sur le test et le triangle (rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5e356c4a8326f361945bb09772a802e9dbc98a9214fc011daf28fb5c327cbb15",
+          "artifacts": [
+            "docs/verification/T07-CHARGE-COMMUTATION.md",
+            "docs/verification/t07-charge-historique-macos.log",
+            "docs/verification/t07-charge-vlan-macos.log",
+            "docs/verification/t07-triangle-stp-macos.log",
+            "docs/verification/s25-s29-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T03 — clavier à 150 %, sélection d’un échange et focus après PDF",
+          "command": "cargo test -p sns-ui-egui --lib --features ui-snapshots keyboard_classroom_mission_trace_and_export_restore_focus_at_150_percent --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/T03-CLAVIER-CLASSE.md",
+            "docs/verification/t03-clavier-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+            "docs/verification/t03-rapport-page-6.png",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
         }
       ],
       "actual_paths": [
@@ -601,7 +766,21 @@
         "crates/sns-ui-egui/tests/lan.rs",
         "fixtures/lan_load.rs",
         "scripts/check_layers.py",
-        "scripts/check_manifest.py"
+        "scripts/check_manifest.py",
+        "docs/verification/T07-CHARGE-COMMUTATION.md",
+        "docs/verification/t07-charge-historique-macos.log",
+        "docs/verification/t07-charge-vlan-macos.log",
+        "docs/verification/t07-triangle-stp-macos.log",
+        "docs/verification/s25-s29-source-macos.json",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/toolbar.rs",
+        "docs/verification/T03-CLAVIER-CLASSE.md",
+        "docs/verification/t03-clavier-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+        "docs/verification/t03-rapport-page-6.png",
+        "docs/verification/s32-s40-source-macos.json"
       ]
     },
     {
@@ -762,6 +941,45 @@
             "crates/sns-project/tests/contracts.rs",
             "crates/sns-vfs/tests/files.rs"
           ]
+        },
+        {
+          "recipe": "S01/S02 import réel borné et image rouverte sur Poste A",
+          "command": "cargo test -p sns-ui-egui --lib host_file_import --locked --offline; cargo build -p sns-desktop --locked --offline; recette native de S01-S02-IMPORT-HOTE.md",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S01-S02-IMPORT-HOTE.md",
+            "docs/verification/s02-macos-resultat.json",
+            "docs/verification/s02-image-poste-a-macos.png",
+            "docs/verification/s01-source-macos.json",
+            "crates/sns-ui-egui/src/workbench/desktop/file_import.rs"
+          ]
+        },
+        {
+          "recipe": "S01 — suite graphique sur macOS",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S01-S02-IMPORT-HOTE.md",
+            "docs/verification/s01-ui-macos.log",
+            "docs/verification/s01-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T02 — visibilité du chemin, erreur localisée et focus à 150 %",
+          "command": "cargo test -p sns-ui-egui --lib host_file_import_wait_and_failure --locked --offline; génération ciblée et inspection des deux nouvelles images",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:e6434bcaf9b6878fd17f721b8917c7040ab74125fd4336f828972a2045766e13",
+          "artifacts": [
+            "docs/verification/T02-UX-IMPORT.md",
+            "docs/verification/t02-reference-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/host-file-import-pending.png",
+            "crates/sns-ui-egui/tests/snapshots/host-file-import-failed.png"
+          ]
         }
       ],
       "actual_paths": [
@@ -773,7 +991,20 @@
         "crates/sns-vfs/src/lib.rs",
         "crates/sns-vfs/tests/files.rs",
         "docs/verification/j2-native-project.json",
-        "docs/verification/j2-native-smoke.json"
+        "docs/verification/j2-native-smoke.json",
+        "docs/verification/S01-S02-IMPORT-HOTE.md",
+        "docs/verification/s02-macos-resultat.json",
+        "docs/verification/s02-image-poste-a-macos.png",
+        "docs/verification/s01-source-macos.json",
+        "crates/sns-ui-egui/src/workbench/desktop/file_import.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "docs/rust/DEVELOPPEMENT.md",
+        "docs/verification/s01-ui-macos.log",
+        "docs/verification/T02-UX-IMPORT.md",
+        "docs/verification/t02-reference-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/host-file-import-pending.png",
+        "crates/sns-ui-egui/tests/snapshots/host-file-import-failed.png"
       ]
     },
     {
@@ -897,6 +1128,36 @@
             "crates/sns-project/tests/contracts.rs",
             "crates/sns-vfs/tests/files.rs"
           ]
+        },
+        {
+          "recipe": "Sélecteurs d’export — texte, JSONL/CSV, rapport d’import et captures moteur hors frame",
+          "command": "cargo test -p sns-ui-egui --lib file_export --locked --offline; cargo test -p sns-ui-egui --test lan j7_ --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-export-selectors-code-manifest.json; target/debug/sinesi resume docs/verification/structure-export-selectors-native-checkpoint.json --until-us 3000000 --trace /tmp/export-reprise.jsonl; target/debug/sinesi replay docs/verification/structure-export-selectors-native-recording.json --trace /tmp/export-rejeu.jsonl",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Six tests de traitement (six formats × FR EN ES IT PT DE × Icônes/Schéma), six tests d’intégration J7 et suite graphique complète 112 passés/2 ignorés. Les six sélecteurs sont manipulés dans un bundle natif de développement isolé : annulation, noms Unicode, 37 événements concordants et reprise/rejeu canoniques identiques. Aucun test Windows/Linux; lanceur du ZIP non requalifié. CI locale : 343 tests passés, 9 ignorés (processus enfants compris), contrôles statiques, Clippy et quatre preuves PNG réussis.",
+          "revision": "sha256:d47dab3860198db807f7f89812175b38df1dcc49a5565f0e17a5ab8bd124f42c",
+          "artifacts": [
+            "docs/verification/STRUCTURE-EXPORTS.md",
+            "docs/verification/structure-export-selectors-build.log",
+            "docs/verification/structure-export-selectors-code-manifest.json",
+            "docs/verification/structure-export-selectors-lan.log",
+            "docs/verification/structure-export-selectors-native-checkpoint.json",
+            "docs/verification/structure-export-selectors-native-import-report.json",
+            "docs/verification/structure-export-selectors-native-recording.json",
+            "docs/verification/structure-export-selectors-native-replay.log",
+            "docs/verification/structure-export-selectors-native-resume.log",
+            "docs/verification/structure-export-selectors-native-trace.csv",
+            "docs/verification/structure-export-selectors-native-trace.jsonl",
+            "docs/verification/structure-export-selectors-native-traffic.txt",
+            "docs/verification/structure-export-selectors-native.json",
+            "docs/verification/structure-export-selectors-snapshot.log",
+            "docs/verification/structure-export-selectors-tests.log",
+            "docs/verification/structure-export-selectors-ui.log",
+            "crates/sns-ui-egui/src/workbench/file_export.rs",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+            "docs/verification/structure-export-selectors-ci.log",
+            "docs/verification/structure-export-selectors-docs.log"
+          ]
         }
       ],
       "actual_paths": [
@@ -905,8 +1166,43 @@
         "crates/sns-protocols/src/transport.rs",
         "crates/sns-ui-egui/src/traffic.rs",
         "crates/sns-ui-egui/src/workbench",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
+        "crates/sns-ui-egui/src/workbench/import_ui.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_table.rs",
+        "crates/sns-ui-egui/src/workbench/trace_ui.rs",
         "crates/sns-ui-egui/src/workbench/worker.rs",
-        "crates/sns-ui-egui/tests/lan.rs"
+        "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEVELOPPEMENT.md",
+        "docs/rust/PLAN.md",
+        "docs/rust/taches.json",
+        "docs/suivi/ETAT.md",
+        "docs/suivi/MATRICE.md",
+        "docs/suivi/features.json",
+        "docs/verification/STRUCTURE-EXPORTS.md",
+        "docs/verification/structure-export-selectors-build.log",
+        "docs/verification/structure-export-selectors-ci.log",
+        "docs/verification/structure-export-selectors-code-manifest.json",
+        "docs/verification/structure-export-selectors-docs.log",
+        "docs/verification/structure-export-selectors-lan.log",
+        "docs/verification/structure-export-selectors-native-checkpoint.json",
+        "docs/verification/structure-export-selectors-native-import-report.json",
+        "docs/verification/structure-export-selectors-native-recording.json",
+        "docs/verification/structure-export-selectors-native-replay.log",
+        "docs/verification/structure-export-selectors-native-resume.log",
+        "docs/verification/structure-export-selectors-native-trace.csv",
+        "docs/verification/structure-export-selectors-native-trace.jsonl",
+        "docs/verification/structure-export-selectors-native-traffic.txt",
+        "docs/verification/structure-export-selectors-native.json",
+        "docs/verification/structure-export-selectors-snapshot.log",
+        "docs/verification/structure-export-selectors-tests.log",
+        "docs/verification/structure-export-selectors-ui.log"
       ]
     },
     {
@@ -2534,6 +2830,66 @@
             "crates/sns-ui-egui/tests/configuration.rs",
             "apps/sns-desktop/tests/startup.rs"
           ]
+        },
+        {
+          "recipe": "Sélecteurs d’export — texte, JSONL/CSV, rapport d’import et captures moteur hors frame",
+          "command": "cargo test -p sns-ui-egui --lib file_export --locked --offline; cargo test -p sns-ui-egui --test lan j7_ --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-export-selectors-code-manifest.json; target/debug/sinesi resume docs/verification/structure-export-selectors-native-checkpoint.json --until-us 3000000 --trace /tmp/export-reprise.jsonl; target/debug/sinesi replay docs/verification/structure-export-selectors-native-recording.json --trace /tmp/export-rejeu.jsonl",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Six tests de traitement (six formats × FR EN ES IT PT DE × Icônes/Schéma), six tests d’intégration J7 et suite graphique complète 112 passés/2 ignorés. Les six sélecteurs sont manipulés dans un bundle natif de développement isolé : annulation, noms Unicode, 37 événements concordants et reprise/rejeu canoniques identiques. Aucun test Windows/Linux; lanceur du ZIP non requalifié. CI locale : 343 tests passés, 9 ignorés (processus enfants compris), contrôles statiques, Clippy et quatre preuves PNG réussis.",
+          "revision": "sha256:d47dab3860198db807f7f89812175b38df1dcc49a5565f0e17a5ab8bd124f42c",
+          "artifacts": [
+            "docs/verification/STRUCTURE-EXPORTS.md",
+            "docs/verification/structure-export-selectors-build.log",
+            "docs/verification/structure-export-selectors-code-manifest.json",
+            "docs/verification/structure-export-selectors-lan.log",
+            "docs/verification/structure-export-selectors-native-checkpoint.json",
+            "docs/verification/structure-export-selectors-native-import-report.json",
+            "docs/verification/structure-export-selectors-native-recording.json",
+            "docs/verification/structure-export-selectors-native-replay.log",
+            "docs/verification/structure-export-selectors-native-resume.log",
+            "docs/verification/structure-export-selectors-native-trace.csv",
+            "docs/verification/structure-export-selectors-native-trace.jsonl",
+            "docs/verification/structure-export-selectors-native-traffic.txt",
+            "docs/verification/structure-export-selectors-native.json",
+            "docs/verification/structure-export-selectors-snapshot.log",
+            "docs/verification/structure-export-selectors-tests.log",
+            "docs/verification/structure-export-selectors-ui.log",
+            "crates/sns-ui-egui/src/workbench/file_export.rs",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+            "docs/verification/structure-export-selectors-ci.log",
+            "docs/verification/structure-export-selectors-docs.log"
+          ]
+        },
+        {
+          "recipe": "R-REPRISE / S07 — remplacement, récupération et suffixe de trace",
+          "command": "cargo test -p sns-ui-egui --lib replacing_the_document_discards --locked --offline; cargo xtask ui; cargo test -p sns-engine --test checkpoint checkpoint_replays_new_inputs_and_merged_event_tail --locked --offline; sinesi resume et replay (voir rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:b0f4e10f494b73ea3790dacce748e4939f3e36768e3dfc3775a146a13b4ad490",
+          "artifacts": [
+            "docs/verification/S07-REPRISE-DOCUMENT-EXECUTION.md",
+            "docs/verification/s07-reprise-macos.log",
+            "docs/verification/s07-remplacement-macos.log",
+            "docs/verification/s07-checkpoint-macos.log",
+            "crates/sns-ui-egui/tests/session.rs"
+          ]
+        },
+        {
+          "recipe": "S28 / R-COMPAT-01 — corpus historique et reprise des checkpoints écho/HTTP",
+          "command": "python3 scripts/verify_legacy_switching.py \"$reference/Sinesi.app/Contents/MacOS/sinesi\" \"$candidate/Sinesi.app/Contents/MacOS/sinesi\" && cargo test -p sns-extension-host --test limits -p sns-engine --test checkpoint -p sns-project --test contracts -p sns-cli --test extensions --locked --offline && cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, référence CLI du paquet J8 signé",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S25-S28-COMMUTATION.md",
+            "docs/verification/s28-r-compat-01-macos.json",
+            "docs/verification/s28-r-compat-01-reprises-macos.log",
+            "docs/verification/s28-r-compat-01-source.json",
+            "scripts/verify_legacy_switching.py",
+            "crates/sns-engine/tests/checkpoint.rs",
+            "docs/verification/sprints-ci-r-compat-macos.log"
+          ]
         }
       ],
       "actual_paths": [
@@ -2584,12 +2940,20 @@
         "crates/sns-protocols/src/routing.rs",
         "crates/sns-protocols/src/transport.rs",
         "crates/sns-ui-egui/src/workbench",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
         "crates/sns-ui-egui/src/workbench/import_ui.rs",
         "crates/sns-ui-egui/src/workbench/link_conditions_ui.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
         "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_table.rs",
+        "crates/sns-ui-egui/src/workbench/trace_ui.rs",
         "crates/sns-ui-egui/src/workbench/worker.rs",
         "crates/sns-ui-egui/tests/configuration.rs",
         "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
         "crates/sns-ui-egui/tests/snapshots/j7-links-blocked-de.png",
         "crates/sns-ui-egui/tests/snapshots/j7-links-blocked-en.png",
         "crates/sns-ui-egui/tests/snapshots/j7-links-blocked-es.png",
@@ -2619,11 +2983,19 @@
         "docs/agnostique/PANNES_J7.md",
         "docs/agnostique/PROJETS_J7.md",
         "docs/agnostique/REPRISE_J7.md",
+        "docs/rust/ARCHITECTURE.md",
         "docs/rust/ATTENTES_J7.md",
+        "docs/rust/DEVELOPPEMENT.md",
         "docs/rust/J7-EN-COURS.md",
+        "docs/rust/PLAN.md",
+        "docs/rust/taches.json",
+        "docs/suivi/ETAT.md",
+        "docs/suivi/MATRICE.md",
+        "docs/suivi/features.json",
         "docs/verification/J7-ATTENTES.md",
         "docs/verification/J7-PANNES.md",
         "docs/verification/J7-REPRISE-EN-COURS.md",
+        "docs/verification/STRUCTURE-EXPORTS.md",
         "docs/verification/j7-timing-checkpoint.json",
         "docs/verification/j7-timing-ci.log",
         "docs/verification/j7-timing-cli-checkpoint.json",
@@ -2642,10 +3014,39 @@
         "docs/verification/j7-timing-startup-de-icons.json",
         "docs/verification/j7-timing-startup-fr-diagram.json",
         "docs/verification/j7-timing-targeted.log",
+        "docs/verification/structure-export-selectors-build.log",
+        "docs/verification/structure-export-selectors-ci.log",
+        "docs/verification/structure-export-selectors-code-manifest.json",
+        "docs/verification/structure-export-selectors-docs.log",
+        "docs/verification/structure-export-selectors-lan.log",
+        "docs/verification/structure-export-selectors-native-checkpoint.json",
+        "docs/verification/structure-export-selectors-native-import-report.json",
+        "docs/verification/structure-export-selectors-native-recording.json",
+        "docs/verification/structure-export-selectors-native-replay.log",
+        "docs/verification/structure-export-selectors-native-resume.log",
+        "docs/verification/structure-export-selectors-native-trace.csv",
+        "docs/verification/structure-export-selectors-native-trace.jsonl",
+        "docs/verification/structure-export-selectors-native-traffic.txt",
+        "docs/verification/structure-export-selectors-native.json",
+        "docs/verification/structure-export-selectors-snapshot.log",
+        "docs/verification/structure-export-selectors-tests.log",
+        "docs/verification/structure-export-selectors-ui.log",
         "fixtures/valid/checkpoint-v1-unconfigured.json",
         "fixtures/valid/link-conditions-scenario.json",
         "fixtures/valid/network-scenario.json",
-        "fixtures/valid/response-wait-scenario.json"
+        "fixtures/valid/response-wait-scenario.json",
+        "docs/verification/S07-REPRISE-DOCUMENT-EXECUTION.md",
+        "docs/verification/s07-reprise-macos.log",
+        "docs/verification/s07-remplacement-macos.log",
+        "docs/verification/s07-checkpoint-macos.log",
+        "crates/sns-ui-egui/tests/session.rs",
+        "crates/sns-extension-host/src/lib.rs",
+        "docs/verification/S25-S28-COMMUTATION.md",
+        "docs/verification/s28-r-compat-01-macos.json",
+        "docs/verification/s28-r-compat-01-reprises-macos.log",
+        "docs/verification/s28-r-compat-01-source.json",
+        "scripts/verify_legacy_switching.py",
+        "docs/verification/sprints-ci-r-compat-macos.log"
       ]
     },
     {
@@ -2687,6 +3088,53 @@
             "docs/verification/j7-observation-selected.csv",
             "docs/verification/j7-observation-path.json"
           ]
+        },
+        {
+          "recipe": "Sélecteurs d’export — texte, JSONL/CSV, rapport d’import et captures moteur hors frame",
+          "command": "cargo test -p sns-ui-egui --lib file_export --locked --offline; cargo test -p sns-ui-egui --test lan j7_ --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-export-selectors-code-manifest.json; target/debug/sinesi resume docs/verification/structure-export-selectors-native-checkpoint.json --until-us 3000000 --trace /tmp/export-reprise.jsonl; target/debug/sinesi replay docs/verification/structure-export-selectors-native-recording.json --trace /tmp/export-rejeu.jsonl",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Six tests de traitement (six formats × FR EN ES IT PT DE × Icônes/Schéma), six tests d’intégration J7 et suite graphique complète 112 passés/2 ignorés. Les six sélecteurs sont manipulés dans un bundle natif de développement isolé : annulation, noms Unicode, 37 événements concordants et reprise/rejeu canoniques identiques. Aucun test Windows/Linux; lanceur du ZIP non requalifié. CI locale : 343 tests passés, 9 ignorés (processus enfants compris), contrôles statiques, Clippy et quatre preuves PNG réussis.",
+          "revision": "sha256:d47dab3860198db807f7f89812175b38df1dcc49a5565f0e17a5ab8bd124f42c",
+          "artifacts": [
+            "docs/verification/STRUCTURE-EXPORTS.md",
+            "docs/verification/structure-export-selectors-build.log",
+            "docs/verification/structure-export-selectors-code-manifest.json",
+            "docs/verification/structure-export-selectors-lan.log",
+            "docs/verification/structure-export-selectors-native-checkpoint.json",
+            "docs/verification/structure-export-selectors-native-import-report.json",
+            "docs/verification/structure-export-selectors-native-recording.json",
+            "docs/verification/structure-export-selectors-native-replay.log",
+            "docs/verification/structure-export-selectors-native-resume.log",
+            "docs/verification/structure-export-selectors-native-trace.csv",
+            "docs/verification/structure-export-selectors-native-trace.jsonl",
+            "docs/verification/structure-export-selectors-native-traffic.txt",
+            "docs/verification/structure-export-selectors-native.json",
+            "docs/verification/structure-export-selectors-snapshot.log",
+            "docs/verification/structure-export-selectors-tests.log",
+            "docs/verification/structure-export-selectors-ui.log",
+            "crates/sns-ui-egui/src/workbench/file_export.rs",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+            "docs/verification/structure-export-selectors-ci.log",
+            "docs/verification/structure-export-selectors-docs.log"
+          ]
+        },
+        {
+          "recipe": "R-RAPPORT / S06 — image HTTP, trace et rapport",
+          "command": "SNS_RECORD_S06=/tmp/sinesi-s06-classe cargo test -p sns-ui-egui --lib imported_classroom_image --locked --offline; pdftoppm -scale-to 1050 -png; pdftotext -layout; comparaison JSONL/CSV et inspection du PDF",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:e6434bcaf9b6878fd17f721b8917c7040ab74125fd4336f828972a2045766e13",
+          "artifacts": [
+            "docs/verification/S06-RAPPORT-EXERCICE-WEB.md",
+            "docs/verification/s06-classe-macos.log",
+            "docs/verification/s06-controle-rapports.json",
+            "docs/verification/s06-schema-classe.png",
+            "docs/verification/s06-rapport-classe.pdf",
+            "docs/verification/s06-rapport-page-echanges.png",
+            "docs/verification/s06-exports-trace.zip",
+            "docs/verification/sprints-macos-source.json"
+          ]
         }
       ],
       "actual_paths": [
@@ -2700,8 +3148,17 @@
         "crates/sns-ui-egui/Cargo.toml",
         "crates/sns-ui-egui/src/traffic.rs",
         "crates/sns-ui-egui/src/workbench",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
+        "crates/sns-ui-egui/src/workbench/import_ui.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_table.rs",
         "crates/sns-ui-egui/src/workbench/trace_ui.rs",
         "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
         "crates/sns-ui-egui/tests/snapshots/j7-observation-global-de.png",
         "crates/sns-ui-egui/tests/snapshots/j7-observation-global-en.png",
         "crates/sns-ui-egui/tests/snapshots/j7-observation-global-es.png",
@@ -2715,11 +3172,44 @@
         "crates/sns-ui-egui/tests/snapshots/j7-observation-local-it.png",
         "crates/sns-ui-egui/tests/snapshots/j7-observation-local-pt.png",
         "docs/agnostique/OBSERVATION_J7.md",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEVELOPPEMENT.md",
         "docs/rust/J7-EN-COURS.md",
+        "docs/rust/PLAN.md",
+        "docs/rust/taches.json",
+        "docs/suivi/ETAT.md",
+        "docs/suivi/MATRICE.md",
+        "docs/suivi/features.json",
         "docs/verification/J7-OBSERVATION.md",
+        "docs/verification/STRUCTURE-EXPORTS.md",
+        "docs/verification/structure-export-selectors-build.log",
+        "docs/verification/structure-export-selectors-ci.log",
+        "docs/verification/structure-export-selectors-code-manifest.json",
+        "docs/verification/structure-export-selectors-docs.log",
+        "docs/verification/structure-export-selectors-lan.log",
+        "docs/verification/structure-export-selectors-native-checkpoint.json",
+        "docs/verification/structure-export-selectors-native-import-report.json",
+        "docs/verification/structure-export-selectors-native-recording.json",
+        "docs/verification/structure-export-selectors-native-replay.log",
+        "docs/verification/structure-export-selectors-native-resume.log",
+        "docs/verification/structure-export-selectors-native-trace.csv",
+        "docs/verification/structure-export-selectors-native-trace.jsonl",
+        "docs/verification/structure-export-selectors-native-traffic.txt",
+        "docs/verification/structure-export-selectors-native.json",
+        "docs/verification/structure-export-selectors-snapshot.log",
+        "docs/verification/structure-export-selectors-tests.log",
+        "docs/verification/structure-export-selectors-ui.log",
         "scripts/check_i18n.py",
         "scripts/check_layers.py",
-        "scripts/check_trace_exports.py"
+        "scripts/check_trace_exports.py",
+        "docs/verification/S06-RAPPORT-EXERCICE-WEB.md",
+        "docs/verification/s06-classe-macos.log",
+        "docs/verification/s06-controle-rapports.json",
+        "docs/verification/s06-schema-classe.png",
+        "docs/verification/s06-rapport-classe.pdf",
+        "docs/verification/s06-rapport-page-echanges.png",
+        "docs/verification/s06-exports-trace.zip",
+        "docs/verification/sprints-macos-source.json"
       ]
     },
     {
@@ -3047,6 +3537,93 @@
             "docs/verification/j7-macos-keyboard-code-manifest.json",
             "docs/verification/j7-macos-keyboard-source-patch.json",
             "docs/verification/j7-macos-keyboard-docs.log"
+          ]
+        },
+        {
+          "recipe": "Livraison macOS partielle — ouverture LaunchServices, retrait, trois parcours clavier natifs à 150 %",
+          "command": "sh packaging/smoke-macos.sh artifacts/packages/1255a1a/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --association; sh packaging/smoke-macos.sh artifacts/packages/1255a1a/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --keyboard (partiel)",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "paquet 1255a1a, pilote de la tranche courante",
+          "artifacts": [
+            "docs/verification/J7-MACOS-REPRISE.md",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "J7 macOS — association LaunchServices et retrait du ZIP final, détection du verrouillage avant la matrice",
+          "command": "sh packaging/smoke-macos.sh artifacts/packages/j8-macos-final/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --association",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Swift cible macOS 13, session verrouillée",
+          "revision": "SHA-256 du colis : aa0f7aad7fd5ecff9bbab32990ecb116118f0f588269064fcc8c5855b573f796",
+          "artifacts": [
+            "docs/verification/J7-MACOS-REPRISE.md",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "J7 macOS — ouverture depuis le Finder du ZIP final et matrice clavier native FR EN ES IT PT DE × Icônes/Schéma",
+          "command": "Finder : Ouvrir avec → Autres… sur Réseau Finder.sinesi ; sh packaging/smoke-macos.sh <ZIP macOS final> <répertoire neuf> --keyboard [langue/vue ...] ; pilote smoke-association <bundle> <document> <exercice> --keyboard <langue/vue> pour les cas repris",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, session graphique déverrouillée, zoom 150 %, pilote Swift cible macOS 13",
+          "revision": "SHA-256 du colis : aa0f7aad7fd5ecff9bbab32990ecb116118f0f588269064fcc8c5855b573f796",
+          "artifacts": [
+            "docs/verification/J7-MACOS-NATIF-2026-11-17.md",
+            "packaging/smoke-macos.sh",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "S11 — collecte des preuves et contrôle des empreintes des paquets",
+          "command": "shasum -a 256 artifacts/packages/j8-macos-final/Sinesi-0.1.0-macos-arm64.zip; shasum -a 256 -c docs/verification/j7-native-input-packages.sha256.txt",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S11-MATRICE-LIVRAISON.md",
+            "docs/verification/j7-native-input-packages.sha256.txt",
+            "docs/verification/J7-MACOS-NATIF-2026-11-17.md"
+          ]
+        },
+        {
+          "recipe": "S13 — contrôle sans fenêtre du paquet arm64 courant et retrait",
+          "command": "python3 packaging/build.py --bin-dir target/debug --output (voir S13) && sh packaging/smoke-macos.sh (mode sans fenêtre)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, paquet de contrôle signé localement",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-paquet-courant-macos.log",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S13 — paquet de contrôle macOS après correction des checkpoints, démarrage sans fenêtre et retrait",
+          "command": "cargo build -p sns-desktop -p sns-cli --locked --offline && python3 packaging/build.py --bin-dir target/debug --output \"$stage/packages\" && sh packaging/smoke-macos.sh \"$stage\"/packages/Sinesi-*-macos-*.zip \"$stage/headless\"",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, ZIP arm64 de contrôle signé pour essai",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-paquet-compat-macos.log",
+            "docs/verification/s28-r-compat-01-source.json"
+          ]
+        },
+        {
+          "recipe": "S13 — clavier natif macOS à 150 %, six langues et deux vues sur le ZIP arm64 courant",
+          "command": "/usr/bin/caffeinate -di sh packaging/smoke-macos.sh \"$zip\" \"$stage/keyboard\" --keyboard",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), session graphique déverrouillée, AX/CGEvent et LaunchServices, ZIP signé pour essai SHA-256 0e42b0db0f7b2e3bbaa39ae0f522eb520b0685560a0701e0533adcfbd1297799",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-clavier-natif-macos.log",
+            "docs/verification/s28-r-compat-01-source.json",
+            "packaging/smoke-macos.sh",
+            "packaging/macos/SmokeKeyboard.swift"
           ]
         }
       ],
@@ -3417,7 +3994,16 @@
         "docs/verification/j7-macos-keyboard-local.log",
         "docs/verification/j7-macos-keyboard-code-manifest.json",
         "docs/verification/j7-macos-keyboard-source-patch.json",
-        "docs/verification/j7-macos-keyboard-docs.log"
+        "docs/verification/j7-macos-keyboard-docs.log",
+        "docs/verification/J7-MACOS-REPRISE.md",
+        "docs/verification/J7-MACOS-NATIF-2026-11-17.md",
+        "docs/verification/S11-MATRICE-LIVRAISON.md",
+        "docs/verification/S13-LIVRAISON-J7.md",
+        "docs/verification/s13-paquet-courant-macos.log",
+        "docs/verification/s32-s40-source-macos.json",
+        "docs/verification/s13-paquet-compat-macos.log",
+        "docs/verification/s28-r-compat-01-source.json",
+        "docs/verification/s13-clavier-natif-macos.log"
       ]
     },
     {
@@ -3594,6 +4180,91 @@
             "docs/verification/j7-import-mail-macos-package.log",
             "docs/verification/j7-import-mail-packages.sha256.txt"
           ]
+        },
+        {
+          "recipe": "Refactor enregistrement — sélection et écriture hors frame, reçu périmé et confirmation avant remplacement",
+          "command": "cargo check -p sns-ui-egui --locked --offline; cargo test -p sns-ui-egui --lib document_save --locked --offline; cargo test -p sns-ui-egui --test lan enlarged_keyboard_only --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; target/debug/sinesi validate docs/verification/structure-document-save-native.sinesi; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-document-save-code-manifest.json",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Sept tests de traitement, matrice de harnais FR EN ES IT PT DE × Icônes/Schéma à 150 %. Dialogue natif et Nouveau après enregistrement manipulés sur un bundle de développement isolé. Fermeture native non requalifiée; aucun test Windows/Linux. CI : 337 tests passés, 9 ignorés (enfants compris); suite UI complète : 106 passés, 2 ignorés. Seule la référence du diagnostic d’extensions est actualisée après CI; inventaire avant cette actualisation conservé.",
+          "revision": "sha256:f1f183b9cb9a6083adad62b4a065e7e55ca3b1879b1d244e7f99dd68b9a647d6",
+          "artifacts": [
+            "docs/verification/STRUCTURE-ENREGISTREMENT.md",
+            "docs/verification/structure-document-save-code-manifest.json",
+            "docs/verification/structure-document-save-tests.log",
+            "docs/verification/structure-document-save-keyboard.log",
+            "docs/verification/structure-document-save-build.log",
+            "docs/verification/structure-document-save-native.json",
+            "docs/verification/structure-document-save-native.sinesi",
+            "crates/sns-ui-egui/src/workbench/document_save.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-project-save-pending.png",
+            "docs/verification/structure-document-save-ci.log",
+            "docs/verification/structure-document-save-ui.log",
+            "docs/verification/structure-document-save-ui-initial.log",
+            "docs/verification/structure-document-save-docs.log",
+            "docs/verification/structure-document-save-before-reference-manifest.json",
+            "docs/verification/structure-document-save-native-validation.log",
+            "docs/verification/structure-document-save-reference-update.log",
+            "docs/verification/j8-extensions-diagnostic-before-labels.png",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
+        },
+        {
+          "recipe": "Sélecteurs d’export — texte, JSONL/CSV, rapport d’import et captures moteur hors frame",
+          "command": "cargo test -p sns-ui-egui --lib file_export --locked --offline; cargo test -p sns-ui-egui --test lan j7_ --locked --offline; cargo build -p sns-desktop --locked --offline; cargo xtask ci; cargo xtask ui; python3 scripts/docs.py render; python3 scripts/docs.py check; python3 scripts/check_manifest.py check docs/verification/structure-export-selectors-code-manifest.json; target/debug/sinesi resume docs/verification/structure-export-selectors-native-checkpoint.json --until-us 3000000 --trace /tmp/export-reprise.jsonl; target/debug/sinesi replay docs/verification/structure-export-selectors-native-recording.json --trace /tmp/export-rejeu.jsonl",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Six tests de traitement (six formats × FR EN ES IT PT DE × Icônes/Schéma), six tests d’intégration J7 et suite graphique complète 112 passés/2 ignorés. Les six sélecteurs sont manipulés dans un bundle natif de développement isolé : annulation, noms Unicode, 37 événements concordants et reprise/rejeu canoniques identiques. Aucun test Windows/Linux; lanceur du ZIP non requalifié. CI locale : 343 tests passés, 9 ignorés (processus enfants compris), contrôles statiques, Clippy et quatre preuves PNG réussis.",
+          "revision": "sha256:d47dab3860198db807f7f89812175b38df1dcc49a5565f0e17a5ab8bd124f42c",
+          "artifacts": [
+            "docs/verification/STRUCTURE-EXPORTS.md",
+            "docs/verification/structure-export-selectors-build.log",
+            "docs/verification/structure-export-selectors-code-manifest.json",
+            "docs/verification/structure-export-selectors-lan.log",
+            "docs/verification/structure-export-selectors-native-checkpoint.json",
+            "docs/verification/structure-export-selectors-native-import-report.json",
+            "docs/verification/structure-export-selectors-native-recording.json",
+            "docs/verification/structure-export-selectors-native-replay.log",
+            "docs/verification/structure-export-selectors-native-resume.log",
+            "docs/verification/structure-export-selectors-native-trace.csv",
+            "docs/verification/structure-export-selectors-native-trace.jsonl",
+            "docs/verification/structure-export-selectors-native-traffic.txt",
+            "docs/verification/structure-export-selectors-native.json",
+            "docs/verification/structure-export-selectors-snapshot.log",
+            "docs/verification/structure-export-selectors-tests.log",
+            "docs/verification/structure-export-selectors-ui.log",
+            "crates/sns-ui-egui/src/workbench/file_export.rs",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+            "docs/verification/structure-export-selectors-ci.log",
+            "docs/verification/structure-export-selectors-docs.log"
+          ]
+        },
+        {
+          "recipe": "R-IMPORT / S03 — corpus et diagnostics",
+          "command": "SNS_RECORD_J7_IMPORT=/tmp/sinesi-s03-corpus.json cargo test -p sns-filius-import --test import --locked --offline -- --ignored",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S03-CORPUS-FILIUS.md",
+            "docs/verification/s03-corpus-macos.log",
+            "docs/verification/s03-points-non-convertis.json",
+            "docs/verification/s01-source-macos.json",
+            "crates/sns-filius-import/tests/import.rs"
+          ]
+        },
+        {
+          "recipe": "R-REPRISE / S07 — remplacement, récupération et suffixe de trace",
+          "command": "cargo test -p sns-ui-egui --lib replacing_the_document_discards --locked --offline; cargo xtask ui; cargo test -p sns-engine --test checkpoint checkpoint_replays_new_inputs_and_merged_event_tail --locked --offline; sinesi resume et replay (voir rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:b0f4e10f494b73ea3790dacce748e4939f3e36768e3dfc3775a146a13b4ad490",
+          "artifacts": [
+            "docs/verification/S07-REPRISE-DOCUMENT-EXECUTION.md",
+            "docs/verification/s07-reprise-macos.log",
+            "docs/verification/s07-remplacement-macos.log",
+            "docs/verification/s07-checkpoint-macos.log",
+            "crates/sns-ui-egui/tests/session.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -3632,6 +4303,9 @@
         "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
         "crates/sns-ui-egui/src/workbench/desktop/p2p_ui.rs",
         "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-ui-egui/src/workbench/document_save.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
         "crates/sns-ui-egui/src/workbench/import_ui.rs",
         "crates/sns-ui-egui/src/workbench/link_conditions_ui.rs",
         "crates/sns-ui-egui/src/workbench/mod.rs",
@@ -3639,10 +4313,13 @@
         "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
         "crates/sns-ui-egui/src/workbench/security_ui.rs",
         "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_table.rs",
         "crates/sns-ui-egui/src/workbench/trace_ui.rs",
         "crates/sns-ui-egui/tests/annotations.rs",
         "crates/sns-ui-egui/tests/lan.rs",
         "crates/sns-ui-egui/tests/session.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-export-destination-pending.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-project-save-pending.png",
         "crates/sns-ui-egui/tests/snapshots/j7-session-offer-de.png",
         "crates/sns-ui-egui/tests/snapshots/j7-session-offer-en.png",
         "crates/sns-ui-egui/tests/snapshots/j7-session-offer-es.png",
@@ -3655,11 +4332,18 @@
         "crates/sns-ui-egui/tests/snapshots/j7-session-restored-fr.png",
         "crates/sns-ui-egui/tests/snapshots/j7-session-restored-it.png",
         "crates/sns-ui-egui/tests/snapshots/j7-session-restored-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png",
         "docs/agnostique/PROJETS_J7.md",
         "docs/agnostique/SESSION_J7.md",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEVELOPPEMENT.md",
         "docs/rust/J7-EN-COURS.md",
+        "docs/rust/PLAN.md",
         "docs/rust/decisions/D-009-session-j7.md",
+        "docs/rust/taches.json",
         "docs/suivi/ETAT.md",
+        "docs/suivi/MATRICE.md",
+        "docs/suivi/features.json",
         "docs/verification/J7-ANNOTATIONS.md",
         "docs/verification/J7-IMPORT-COURRIER.md",
         "docs/verification/J7-IMPORT-DHCP-ROUTES.md",
@@ -3668,6 +4352,8 @@
         "docs/verification/J7-IMPORT-RIP-DOCUMENTATION.md",
         "docs/verification/J7-SESSION-EN-COURS.md",
         "docs/verification/J7-SESSION.md",
+        "docs/verification/STRUCTURE-ENREGISTREMENT.md",
+        "docs/verification/STRUCTURE-EXPORTS.md",
         "docs/verification/STRUCTURE-OUVERTURE.md",
         "docs/verification/j7-import-mail-code-manifest.json",
         "docs/verification/j7-import-mail-corpus.json.gz",
@@ -3706,17 +4392,57 @@
         "docs/verification/j7-import-security-source-patch.json",
         "docs/verification/j7-import-security-summary.json",
         "docs/verification/j7-import-security-tests.log",
+        "docs/verification/j8-extensions-diagnostic-before-labels.png",
         "docs/verification/structure-document-open-ci.log",
         "docs/verification/structure-document-open-code-manifest.json",
         "docs/verification/structure-document-open-docs.log",
         "docs/verification/structure-document-open-source-patch.json",
         "docs/verification/structure-document-open-ui.log",
+        "docs/verification/structure-document-save-before-reference-manifest.json",
+        "docs/verification/structure-document-save-build.log",
+        "docs/verification/structure-document-save-ci.log",
+        "docs/verification/structure-document-save-code-manifest.json",
+        "docs/verification/structure-document-save-docs.log",
+        "docs/verification/structure-document-save-keyboard.log",
+        "docs/verification/structure-document-save-native-validation.log",
+        "docs/verification/structure-document-save-native.json",
+        "docs/verification/structure-document-save-native.sinesi",
+        "docs/verification/structure-document-save-reference-update.log",
+        "docs/verification/structure-document-save-tests.log",
+        "docs/verification/structure-document-save-ui-initial.log",
+        "docs/verification/structure-document-save-ui.log",
+        "docs/verification/structure-export-selectors-build.log",
+        "docs/verification/structure-export-selectors-ci.log",
+        "docs/verification/structure-export-selectors-code-manifest.json",
+        "docs/verification/structure-export-selectors-docs.log",
+        "docs/verification/structure-export-selectors-lan.log",
+        "docs/verification/structure-export-selectors-native-checkpoint.json",
+        "docs/verification/structure-export-selectors-native-import-report.json",
+        "docs/verification/structure-export-selectors-native-recording.json",
+        "docs/verification/structure-export-selectors-native-replay.log",
+        "docs/verification/structure-export-selectors-native-resume.log",
+        "docs/verification/structure-export-selectors-native-trace.csv",
+        "docs/verification/structure-export-selectors-native-trace.jsonl",
+        "docs/verification/structure-export-selectors-native-traffic.txt",
+        "docs/verification/structure-export-selectors-native.json",
+        "docs/verification/structure-export-selectors-snapshot.log",
+        "docs/verification/structure-export-selectors-tests.log",
+        "docs/verification/structure-export-selectors-ui.log",
         "fixtures/legacy/lan.fls",
         "fixtures/legacy/lan.xml",
         "fixtures/valid/session.json",
         "scripts/check_i18n.py",
         "scripts/check_layers.py",
-        "scripts/check_manifest.py"
+        "scripts/check_manifest.py",
+        "docs/verification/S03-CORPUS-FILIUS.md",
+        "docs/verification/s03-corpus-macos.log",
+        "docs/verification/s03-points-non-convertis.json",
+        "docs/verification/s01-source-macos.json",
+        "docs/verification/S04-EXTENSIONS-HISTORIQUES.md",
+        "docs/verification/S07-REPRISE-DOCUMENT-EXECUTION.md",
+        "docs/verification/s07-reprise-macos.log",
+        "docs/verification/s07-remplacement-macos.log",
+        "docs/verification/s07-checkpoint-macos.log"
       ]
     },
     {
@@ -3862,6 +4588,108 @@
             "docs/verification/j7-macos-keyboard-source-patch.json",
             "docs/verification/j7-macos-keyboard-docs.log"
           ]
+        },
+        {
+          "recipe": "Livraison macOS partielle — ouverture LaunchServices, retrait, trois parcours clavier natifs à 150 %",
+          "command": "sh packaging/smoke-macos.sh artifacts/packages/1255a1a/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --association; sh packaging/smoke-macos.sh artifacts/packages/1255a1a/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --keyboard (partiel)",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "paquet 1255a1a, pilote de la tranche courante",
+          "artifacts": [
+            "docs/verification/J7-MACOS-REPRISE.md",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "J7 macOS — association LaunchServices et retrait du ZIP final, détection du verrouillage avant la matrice",
+          "command": "sh packaging/smoke-macos.sh artifacts/packages/j8-macos-final/Sinesi-0.1.0-macos-arm64.zip <répertoire neuf> --association",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Swift cible macOS 13, session verrouillée",
+          "revision": "SHA-256 du colis : aa0f7aad7fd5ecff9bbab32990ecb116118f0f588269064fcc8c5855b573f796",
+          "artifacts": [
+            "docs/verification/J7-MACOS-REPRISE.md",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "J7 macOS — ouverture depuis le Finder du ZIP final et matrice clavier native FR EN ES IT PT DE × Icônes/Schéma",
+          "command": "Finder : Ouvrir avec → Autres… sur Réseau Finder.sinesi ; sh packaging/smoke-macos.sh <ZIP macOS final> <répertoire neuf> --keyboard [langue/vue ...] ; pilote smoke-association <bundle> <document> <exercice> --keyboard <langue/vue> pour les cas repris",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, session graphique déverrouillée, zoom 150 %, pilote Swift cible macOS 13",
+          "revision": "SHA-256 du colis : aa0f7aad7fd5ecff9bbab32990ecb116118f0f588269064fcc8c5855b573f796",
+          "artifacts": [
+            "docs/verification/J7-MACOS-NATIF-2026-11-17.md",
+            "packaging/smoke-macos.sh",
+            "packaging/macos/SmokeAssociation.swift",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "S11 — collecte des preuves et contrôle des empreintes des paquets",
+          "command": "shasum -a 256 artifacts/packages/j8-macos-final/Sinesi-0.1.0-macos-arm64.zip; shasum -a 256 -c docs/verification/j7-native-input-packages.sha256.txt",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S11-MATRICE-LIVRAISON.md",
+            "docs/verification/j7-native-input-packages.sha256.txt",
+            "docs/verification/J7-MACOS-NATIF-2026-11-17.md"
+          ]
+        },
+        {
+          "recipe": "T03 — clavier à 150 %, sélection d’un échange et focus après PDF",
+          "command": "cargo test -p sns-ui-egui --lib --features ui-snapshots keyboard_classroom_mission_trace_and_export_restore_focus_at_150_percent --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/T03-CLAVIER-CLASSE.md",
+            "docs/verification/t03-clavier-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+            "docs/verification/t03-rapport-page-6.png",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S13 — contrôle sans fenêtre du paquet arm64 courant et retrait",
+          "command": "python3 packaging/build.py --bin-dir target/debug --output (voir S13) && sh packaging/smoke-macos.sh (mode sans fenêtre)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, paquet de contrôle signé localement",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-paquet-courant-macos.log",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S13 — paquet de contrôle macOS après correction des checkpoints, démarrage sans fenêtre et retrait",
+          "command": "cargo build -p sns-desktop -p sns-cli --locked --offline && python3 packaging/build.py --bin-dir target/debug --output \"$stage/packages\" && sh packaging/smoke-macos.sh \"$stage\"/packages/Sinesi-*-macos-*.zip \"$stage/headless\"",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, ZIP arm64 de contrôle signé pour essai",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-paquet-compat-macos.log",
+            "docs/verification/s28-r-compat-01-source.json"
+          ]
+        },
+        {
+          "recipe": "S13 — clavier natif macOS à 150 %, six langues et deux vues sur le ZIP arm64 courant",
+          "command": "/usr/bin/caffeinate -di sh packaging/smoke-macos.sh \"$zip\" \"$stage/keyboard\" --keyboard",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), session graphique déverrouillée, AX/CGEvent et LaunchServices, ZIP signé pour essai SHA-256 0e42b0db0f7b2e3bbaa39ae0f522eb520b0685560a0701e0533adcfbd1297799",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "docs/verification/s13-clavier-natif-macos.log",
+            "docs/verification/s28-r-compat-01-source.json",
+            "packaging/smoke-macos.sh",
+            "packaging/macos/SmokeKeyboard.swift"
+          ]
         }
       ],
       "actual_paths": [
@@ -3949,7 +4777,23 @@
         "docs/verification/j7-macos-keyboard-local.log",
         "docs/verification/j7-macos-keyboard-code-manifest.json",
         "docs/verification/j7-macos-keyboard-source-patch.json",
-        "docs/verification/j7-macos-keyboard-docs.log"
+        "docs/verification/j7-macos-keyboard-docs.log",
+        "docs/verification/J7-MACOS-REPRISE.md",
+        "docs/verification/J7-MACOS-NATIF-2026-11-17.md",
+        "docs/verification/S11-MATRICE-LIVRAISON.md",
+        "docs/verification/S13-LIVRAISON-J7.md",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/toolbar.rs",
+        "docs/verification/T03-CLAVIER-CLASSE.md",
+        "docs/verification/t03-clavier-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+        "docs/verification/t03-rapport-page-6.png",
+        "docs/verification/s32-s40-source-macos.json",
+        "docs/verification/s13-paquet-courant-macos.log",
+        "docs/verification/s13-paquet-compat-macos.log",
+        "docs/verification/s28-r-compat-01-source.json",
+        "docs/verification/s13-clavier-natif-macos.log"
       ]
     },
     {
@@ -4045,6 +4889,23 @@
             "crates/sns-cli/tests/report.rs",
             "crates/sns-ui-egui/tests/report.rs",
             "scripts/check_pdf_report.py"
+          ]
+        },
+        {
+          "recipe": "R-RAPPORT / S06 — image HTTP, trace et rapport",
+          "command": "SNS_RECORD_S06=/tmp/sinesi-s06-classe cargo test -p sns-ui-egui --lib imported_classroom_image --locked --offline; pdftoppm -scale-to 1050 -png; pdftotext -layout; comparaison JSONL/CSV et inspection du PDF",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:e6434bcaf9b6878fd17f721b8917c7040ab74125fd4336f828972a2045766e13",
+          "artifacts": [
+            "docs/verification/S06-RAPPORT-EXERCICE-WEB.md",
+            "docs/verification/s06-classe-macos.log",
+            "docs/verification/s06-controle-rapports.json",
+            "docs/verification/s06-schema-classe.png",
+            "docs/verification/s06-rapport-classe.pdf",
+            "docs/verification/s06-rapport-page-echanges.png",
+            "docs/verification/s06-exports-trace.zip",
+            "docs/verification/sprints-macos-source.json"
           ]
         }
       ],
@@ -4205,7 +5066,15 @@
         "scripts/check_pdf_report.py",
         "scripts/check_png_exports.py",
         "scripts/requirements-pdf-verification.txt",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "docs/verification/S06-RAPPORT-EXERCICE-WEB.md",
+        "docs/verification/s06-classe-macos.log",
+        "docs/verification/s06-controle-rapports.json",
+        "docs/verification/s06-schema-classe.png",
+        "docs/verification/s06-rapport-classe.pdf",
+        "docs/verification/s06-rapport-page-echanges.png",
+        "docs/verification/s06-exports-trace.zip",
+        "docs/verification/sprints-macos-source.json"
       ]
     },
     {
@@ -4326,9 +5195,9 @@
     },
     {
       "id": "RS-EXTENSIONS-J8",
-      "title": "Extensions et modem — J8",
+      "title": "Extensions pédagogiques — J8",
       "milestone": "J8",
-      "status": "not_started",
+      "status": "in_progress",
       "size": "XL",
       "features": [
         "F-EXT-001",
@@ -4345,9 +5214,216 @@
         "crates/sns-extension-host",
         "crates/sns-ui-egui/src/extensions"
       ],
-      "approach": "J6: pont réel Tokio séparé et entrées enregistrées; J8: contrat versionné, adaptateur Wasmtime à prototyper, quotas et capacités minimales.",
-      "verification": [],
-      "actual_paths": []
+      "approach": "Hôte pédagogique borné et contrat versionné (D-017). Atelier Expert et catalogue réutilisent les transactions d’édition, d’installation et d’activation du moteur. Les modèles TCP et HTTP utilisent VFS et trace par capacités déclarées.",
+      "verification": [
+        {
+          "recipe": "R-EXT locale — modèles, intégration et catalogue",
+          "command": "cargo xtask ci; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-ui-egui/tests/extensions.rs"
+          ]
+        },
+        {
+          "recipe": "R-EXT locale — diagnostic du fichier et de la ligne, correction et installation",
+          "command": "cargo xtask ci; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
+        },
+        {
+          "recipe": "R-EXT locale — sauvegarde, relecture inactive, activation et retrait",
+          "command": "cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-topology/tests/extensions.rs"
+          ]
+        },
+        {
+          "recipe": "R-EXT locale — TCP, VFS, HTTP, faits et rejeu en processus sans interface",
+          "command": "cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-cli/tests/extensions.rs",
+            "fixtures/valid/extension-scenario.json"
+          ]
+        },
+        {
+          "recipe": "R-EXT locale — quotas d’instructions et de mémoire, refus de capacités et services voisins",
+          "command": "cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-topology/tests/extensions.rs"
+          ]
+        },
+        {
+          "recipe": "R-EXT locale — export du projet à transférer et validation avec le ZIP final",
+          "command": "SNS_RECORD_J8_EXTENSION_PROJECT=<projet.sinesi> cargo test -p sns-topology --test extensions --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0",
+          "revision": "1255a1a + tranche courante",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "crates/sns-topology/tests/extensions.rs"
+          ]
+        },
+        {
+          "recipe": "R-EXT — contrôle local du dossier de transfert macOS avant réception sur une seconde machine",
+          "command": "ditto -x -k <archive de transfert> <dossier temporaire> ; shasum -a 256 -c SHA256SUMS ; codesign --verify --deep --strict Sinesi.app ; CLI livré validate et run des scénarios inactive, active et reopened avec le réseau hôte interdit",
+          "result": "pass",
+          "environment": "Mac de développement, macOS 27.2 (26B123) arm64",
+          "revision": "SHA-256 du colis de transfert : be721a28902791949b9bd45dc139c8e6161e2c692fee8e0e036066e0be5efed5",
+          "artifacts": [
+            "docs/verification/J8-EXTENSIONS.md",
+            "docs/verification/R-EXT-TRANSFERT-MACOS.md"
+          ]
+        },
+        {
+          "recipe": "Atelier d’extensions — référence courante des libellés du catalogue, historique préservé",
+          "command": "UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions author_reads_a_localized_source_error_then_installs_and_activates_the_repair --locked --offline; cargo xtask ui; python3 scripts/docs.py render; python3 scripts/docs.py check",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu Metal. Différence relue : nom du modèle serveur, bouton de compilation et taille du texte d’aide. Ancienne image préservée à empreinte identique. 106 tests UI passent, 2 ignorés. Aucun test Windows/Linux ni parcours R-EXT sur un deuxième Mac dans cette tranche.",
+          "revision": "sha256:f1f183b9cb9a6083adad62b4a065e7e55ca3b1879b1d244e7f99dd68b9a647d6",
+          "artifacts": [
+            "docs/verification/STRUCTURE-ENREGISTREMENT.md",
+            "docs/verification/structure-document-save-code-manifest.json",
+            "docs/verification/structure-document-save-before-reference-manifest.json",
+            "docs/verification/structure-document-save-reference-update.log",
+            "docs/verification/structure-document-save-ui-initial.log",
+            "docs/verification/structure-document-save-ui.log",
+            "docs/verification/j8-extensions-diagnostic-before-labels.png",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "contracts/README.md",
+        "contracts/checkpoint.schema.json",
+        "contracts/extension-command.schema.json",
+        "contracts/extension-event.schema.json",
+        "contracts/extension.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/recording.schema.json",
+        "crates/sns-apps/Cargo.toml",
+        "crates/sns-apps/src/extensions.rs",
+        "crates/sns-apps/src/lib.rs",
+        "crates/sns-apps/src/web.rs",
+        "crates/sns-cli/Cargo.toml",
+        "crates/sns-cli/tests/extensions.rs",
+        "crates/sns-extension-host/Cargo.toml",
+        "crates/sns-extension-host/src/lib.rs",
+        "crates/sns-extension-host/tests/limits.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/apps.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-protocols/src/transport.rs",
+        "crates/sns-topology/Cargo.toml",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/tests/extensions.rs",
+        "crates/sns-ui-egui/Cargo.toml",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/extensions.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/services_ui.rs",
+        "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-ui-egui/src/workbench/extensions.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/toolbar.rs",
+        "crates/sns-ui-egui/tests/extensions.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-diagnostic-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-pdf-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-display-report-png-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png",
+        "docs/agnostique/CATALOGUE.md",
+        "docs/agnostique/CONTRATS.md",
+        "docs/agnostique/EXTENSIONS_J8.md",
+        "docs/agnostique/FIDELITE.md",
+        "docs/agnostique/ROADMAP.md",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEPENDANCES.md",
+        "docs/rust/DEVELOPPEMENT.md",
+        "docs/rust/PLAN.md",
+        "docs/rust/decisions/D-017-extensions-j8.md",
+        "docs/rust/layers.json",
+        "docs/rust/taches.json",
+        "docs/suivi/ETAT.md",
+        "docs/suivi/MATRICE.md",
+        "docs/suivi/features.json",
+        "docs/verification/J8-EXTENSIONS.md",
+        "docs/verification/R-EXT-TRANSFERT-MACOS.md",
+        "docs/verification/STRUCTURE-ENREGISTREMENT.md",
+        "docs/verification/j8-extensions-diagnostic-before-labels.png",
+        "docs/verification/j8-extensions-reception.log",
+        "docs/verification/j8-extensions-tests.log",
+        "docs/verification/j8-extensions-transfer-validation.log",
+        "docs/verification/j8-extensions-xtask-check.log",
+        "docs/verification/structure-document-save-before-reference-manifest.json",
+        "docs/verification/structure-document-save-code-manifest.json",
+        "docs/verification/structure-document-save-reference-update.log",
+        "docs/verification/structure-document-save-ui-initial.log",
+        "docs/verification/structure-document-save-ui.log",
+        "fixtures/valid/extension-scenario.json",
+        "fixtures/valid/extension.json",
+        "xtask/src/main.rs",
+        "docs/verification/S04-EXTENSIONS-HISTORIQUES.md",
+        "docs/verification/T04-S14-PARITE-J8.md"
+      ]
     },
     {
       "id": "RS-FUTURE-J9",
@@ -4368,14 +5444,33 @@
         "docs/decisions"
       ],
       "approach": "Maintenir ces lots différés; écrire une décision et des contrats avant d’ajouter dépendances ou implémentation.",
-      "verification": [],
-      "actual_paths": []
+      "verification": [
+        {
+          "recipe": "T05 — cinq fiches de passation pour les propositions D-018 à D-022",
+          "command": "shasum -a 256 docs/rust/decisions/D-023-execution-sprints-j9.md && python3 scripts/docs.py check",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Python 3.14.4, revue documentaire et contrôle de présence des cinq références",
+          "revision": "sha256:07ce389a4503f595c10c4561db62bd46b0e50ffc7f816c5aa39dac4897f7ea4a",
+          "artifacts": [
+            "docs/rust/decisions/D-023-execution-sprints-j9.md",
+            "docs/rust/SPRINTS.md"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/rust/decisions/D-018-ipv6-ndp-j9.md",
+        "docs/rust/decisions/D-019-vlan-stp-j9.md",
+        "docs/rust/decisions/D-020-protocoles-avances-j9.md",
+        "docs/rust/decisions/D-021-collaboration-j9.md",
+        "docs/rust/decisions/D-022-navigateur-j9.md",
+        "docs/rust/decisions/D-023-execution-sprints-j9.md"
+      ]
     },
     {
       "id": "RS-REPORTING-J9",
       "title": "Documentation et exports — J9",
       "milestone": "J9",
-      "status": "deferred",
+      "status": "verified",
       "size": "M",
       "features": [
         "F-DOC-005"
@@ -4391,8 +5486,28 @@
         "crates/sns-fonts"
       ],
       "approach": "Scène d’export indépendante des widgets; tiny-skia 0.12 pour PNG, évaluation craft-pdf/Krilla pour PDF; pagination SNS et chaîne de glyphes explicite si nécessaire; validation visuelle et quotas.",
-      "verification": [],
-      "actual_paths": []
+      "verification": [
+        {
+          "recipe": "F-DOC-005 — matrice de fidélité et sélecteurs d'export sans SVG",
+          "command": "cargo test -p sns-ui-egui --lib --locked --offline; cargo clippy -p sns-ui-egui --all-targets --locked --offline -- -D warnings; cargo check -p sns-ui-egui --target wasm32-unknown-unknown --locked --offline; cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, harnais local",
+          "revision": "sha256:c724dae76bed4e9a4a8787d23ed3cdc40859854fa52a5fc5039e73b2de2df88e",
+          "artifacts": [
+            "docs/verification/F-DOC-005-EXPORT-SVG.md",
+            "docs/verification/f-doc-005-macos.log",
+            "docs/verification/f-doc-005-source-macos.json",
+            "docs/agnostique/FIDELITE.md",
+            "crates/sns-ui-egui/src/workbench/file_export.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/agnostique/FIDELITE.md",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
+        "docs/verification/F-DOC-005-EXPORT-SVG.md"
+      ]
     },
     {
       "id": "RS-UX-J8",
@@ -4522,6 +5637,49 @@
             "docs/verification/j8-native-linux-mission.png",
             "docs/verification/j8-native-linux-expert.png"
           ]
+        },
+        {
+          "recipe": "R-MIS-002 / S05 — corrections DNS du workbench et du CLI",
+          "command": "SNS_RECORD_S05=/tmp/sinesi-s05-mission cargo test -p sns-ui-egui --test student dns_mission_from_the_map --locked --offline; sinesi mission-check avec les trois couples projet et trace du harnais",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:967b31620139c7f1b18fc29caed04e9ccedcbf3bded0bdc591dd1338cec3c338",
+          "artifacts": [
+            "docs/verification/S05-MISSION-DNS.md",
+            "docs/verification/s05-mission-macos.log",
+            "docs/verification/s05-corrections-comparees.json",
+            "crates/sns-ui-egui/tests/student.rs"
+          ]
+        },
+        {
+          "recipe": "R-IP6-006 / S20 et T06 — observation du double pile en douze combinaisons",
+          "command": "cargo test -p sns-engine --test ipv6 --locked --offline ; cargo xtask ui ; python3 scripts/check_i18n.py",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:3cbc270cd8cfe0754e1b35fca9d4b3712fe4968241105042f0d0f1c3fe521701",
+          "artifacts": [
+            "docs/verification/S20-OBSERVATION-IPV6.md",
+            "docs/verification/s20-s21-ui-macos.log",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-de.png",
+            "docs/verification/s20-s24-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T03 — clavier à 150 %, sélection d’un échange et focus après PDF",
+          "command": "cargo test -p sns-ui-egui --lib --features ui-snapshots keyboard_classroom_mission_trace_and_export_restore_focus_at_150_percent --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/T03-CLAVIER-CLASSE.md",
+            "docs/verification/t03-clavier-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+            "docs/verification/t03-rapport-page-6.png",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
         }
       ],
       "actual_paths": [
@@ -4583,8 +5741,889 @@
         "Cargo.toml",
         "docs/verification/J8-NATIF-MACOS.md",
         "docs/verification/J8-MISSIONS.md",
-        "docs/verification/J8-TROIS-OS.md"
+        "docs/verification/J8-TROIS-OS.md",
+        "docs/verification/S05-MISSION-DNS.md",
+        "docs/verification/s05-mission-macos.log",
+        "docs/verification/s05-corrections-comparees.json",
+        "docs/verification/S20-OBSERVATION-IPV6.md",
+        "docs/verification/s20-s21-ui-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-de.png",
+        "docs/verification/s20-s24-source-macos.json",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "docs/verification/T03-CLAVIER-CLASSE.md",
+        "docs/verification/t03-clavier-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
+        "docs/verification/t03-rapport-page-6.png",
+        "docs/verification/s32-s40-source-macos.json"
+      ]
+    },
+    {
+      "id": "RS-IPV6-J9",
+      "title": "LAN double pile et découverte de voisins",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-001"
+      ],
+      "depends_on": [
+        "RS-LINK-J1",
+        "RS-IPV4-J1"
+      ],
+      "planned_paths": [
+        "docs/agnostique/IPV6_J9.md",
+        "contracts",
+        "fixtures",
+        "crates/sns-model",
+        "crates/sns-topology",
+        "crates/sns-protocols",
+        "crates/sns-engine",
+        "crates/sns-apps",
+        "crates/sns-cli",
+        "crates/sns-ui-egui",
+        "crates/sns-missions",
+        "crates/sns-report"
+      ],
+      "approach": "Profil 10 double pile (D-023). Adressage et édition, puis NDP et ICMPv6 dans le moteur existant, contrat de trace, reprise et parcours pédagogique.",
+      "verification": [
+        {
+          "recipe": "R-IP6-001 / S15 et S16 — contrat et adressage",
+          "command": "cargo test -p sns-topology --test editor ipv6_configuration --locked --offline; cargo test -p sns-project --test contracts --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:967b31620139c7f1b18fc29caed04e9ccedcbf3bded0bdc591dd1338cec3c338",
+          "artifacts": [
+            "docs/verification/S15-S16-ADRESSAGE-IPV6.md",
+            "docs/verification/s16-adressage-macos.log",
+            "docs/verification/s16-contrats-macos.log",
+            "docs/verification/s16-source-macos.json",
+            "docs/agnostique/IPV6_J9.md",
+            "docs/rust/decisions/D-023-execution-sprints-j9.md",
+            "contracts/README.md",
+            "contracts/project-j9.schema.json",
+            "contracts/checkpoint.schema.json",
+            "contracts/network-scenario.schema.json",
+            "contracts/recording.schema.json",
+            "contracts/session.schema.json",
+            "fixtures/valid/ipv6-lan.json",
+            "fixtures/invalid/ipv6-prefix.json"
+          ]
+        },
+        {
+          "recipe": "R-IP6-002 à 005 / NDP, ping ICMPv6, reprise et compatibilité",
+          "command": "cargo test -p sns-engine --test ipv6 --locked --offline; cargo test -p sns-project --test contracts ipv6_actions_facts --locked --offline; cargo build -p sns-cli --locked --offline; sinesi run/replay/ping et cmp (voir rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7e59e6dfabe6ca3247f0f525e44343ed61c89c95a679734560ca11a5ba850ff9",
+          "artifacts": [
+            "docs/verification/S17-S19-IPV6-ET-REPRISE.md",
+            "docs/verification/s17-voisinage-macos.log",
+            "docs/verification/s18-ping-macos.log",
+            "docs/verification/s18-lan-double-pile.jsonl",
+            "docs/verification/s19-contrats-macos.log",
+            "docs/verification/s19-compatibilite-macos.log",
+            "docs/verification/ipv6-runtime-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S20 — observation et récit IPv6",
+          "command": "cargo test -p sns-trace --test observation --locked --offline; cargo test -p sns-ui-egui --lib ipv6_journey_retells --locked --offline; python3 scripts/check_i18n.py",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:b9339d4324b4e2506cb19ef474cd5d9a60343b36a915979f9f509d1e10508dc4",
+          "artifacts": [
+            "docs/verification/S20-OBSERVATION-IPV6.md",
+            "docs/verification/s20-observation-macos.log",
+            "docs/verification/s20-recit-macos.log"
+          ]
+        },
+        {
+          "recipe": "R-IP6-006 / S20 et T06 — observation du double pile en douze combinaisons",
+          "command": "cargo test -p sns-engine --test ipv6 --locked --offline ; cargo xtask ui ; python3 scripts/check_i18n.py",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:3cbc270cd8cfe0754e1b35fca9d4b3712fe4968241105042f0d0f1c3fe521701",
+          "artifacts": [
+            "docs/verification/S20-OBSERVATION-IPV6.md",
+            "docs/verification/s20-s21-ui-macos.log",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-de.png",
+            "docs/verification/s20-s24-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "R-IP6-007 / S21 — échec, réparation et correction identique dans le CLI",
+          "command": "SNS_RECORD_S21=/tmp/sinesi-s21 cargo test -p sns-ui-egui --test student ipv6_mission_reports --locked --offline ; cargo test -p sns-missions -p sns-cli --test missions --locked --offline ; cargo test -p sns-missions --test contracts --locked --offline ; sinesi mission-check et comparaison des octets (rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:3cbc270cd8cfe0754e1b35fca9d4b3712fe4968241105042f0d0f1c3fe521701",
+          "artifacts": [
+            "docs/verification/S21-MISSION-IPV6.md",
+            "docs/verification/s21-corrections-comparees.json",
+            "docs/verification/s21-missions-macos.log",
+            "crates/sns-missions/missions/absent-ipv6-neighbor.json",
+            "contracts/mission.schema.json",
+            "docs/verification/s20-s24-source-macos.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/agnostique/IPV6_J9.md",
+        "docs/rust/decisions/D-023-execution-sprints-j9.md",
+        "contracts/README.md",
+        "contracts/project-j9.schema.json",
+        "contracts/checkpoint.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "fixtures/valid/ipv6-lan.json",
+        "fixtures/invalid/ipv6-prefix.json",
+        "crates/sns-model/src/ipv6.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/src/duplication.rs",
+        "crates/sns-topology/tests/editor.rs",
+        "crates/sns-filius-import/src/convert.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "fixtures/lan_load.rs",
+        "docs/verification/S15-S16-ADRESSAGE-IPV6.md",
+        "docs/verification/s16-adressage-macos.log",
+        "docs/verification/s16-contrats-macos.log",
+        "docs/verification/s16-source-macos.json",
+        "docs/verification/S17-S19-IPV6-ET-REPRISE.md",
+        "docs/verification/s17-voisinage-macos.log",
+        "docs/verification/s18-ping-macos.log",
+        "docs/verification/s18-lan-double-pile.jsonl",
+        "docs/verification/s19-contrats-macos.log",
+        "docs/verification/s19-compatibilite-macos.log",
+        "docs/verification/ipv6-runtime-source-macos.json",
+        "crates/sns-engine/src/lib.rs",
+        "crates/sns-engine/tests/ipv6.rs",
+        "crates/sns-protocols/src/ipv6.rs",
+        "crates/sns-protocols/src/lib.rs",
+        "crates/sns-protocols/src/bridge.rs",
+        "crates/sns-protocols/src/firewall.rs",
+        "crates/sns-protocols/src/forwarding.rs",
+        "crates/sns-protocols/src/nat.rs",
+        "crates/sns-cli/src/main.rs",
+        "crates/sns-project/tests/contracts.rs",
+        "fixtures/valid/ipv6-scenario.json",
+        "contracts/ipv6-command.schema.json",
+        "contracts/ipv6-event.schema.json",
+        "docs/verification/S20-OBSERVATION-IPV6.md",
+        "docs/verification/s20-observation-macos.log",
+        "docs/verification/s20-recit-macos.log",
+        "crates/sns-trace/src/lib.rs",
+        "crates/sns-trace/src/journey.rs",
+        "crates/sns-trace/tests/observation.rs",
+        "crates/sns-ui-egui/src/story.rs",
+        "crates/sns-apps/src/terminal.rs",
+        "crates/sns-apps/src/lib.rs",
+        "crates/sns-missions/src/lib.rs",
+        "crates/sns-missions/tests/contracts.rs",
+        "crates/sns-missions/tests/missions.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/src/workbench/ipv6_ui.rs",
+        "crates/sns-ui-egui/src/workbench/commands.rs",
+        "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/worker.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/terminal_text.rs",
+        "crates/sns-ui-egui/src/workbench/story_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_ui.rs",
+        "docs/verification/s20-s21-ui-macos.log",
+        "crates/sns-ui-egui/tests/student.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-de.png",
+        "docs/verification/s20-s24-source-macos.json",
+        "docs/verification/S21-MISSION-IPV6.md",
+        "docs/verification/s21-corrections-comparees.json",
+        "docs/verification/s21-missions-macos.log",
+        "crates/sns-missions/missions/absent-ipv6-neighbor.json",
+        "contracts/mission.schema.json",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-pt.png"
+      ]
+    },
+    {
+      "id": "RS-SWITCHING-J9",
+      "title": "Commutation par VLAN et prévention des boucles",
+      "milestone": "J9",
+      "status": "in_progress",
+      "size": "XL",
+      "features": [
+        "F-ADV-002"
+      ],
+      "depends_on": [
+        "RS-LINK-J1",
+        "RS-TOPOLOGY-J1"
+      ],
+      "planned_paths": [
+        "docs/agnostique/COMMUTATION_J9.md",
+        "contracts",
+        "fixtures",
+        "crates/sns-model",
+        "crates/sns-topology",
+        "crates/sns-protocols",
+        "crates/sns-engine",
+        "crates/sns-trace",
+        "crates/sns-ui-egui",
+        "crates/sns-report",
+        "crates/sns-missions"
+      ],
+      "approach": "Profil 10 et faits 12. Intégrer les ports d’accès et trunks, puis l’arbre couvrant virtuel à instance unique. Fermer après les preuves VLAN, STP et atelier.",
+      "verification": [
+        {
+          "recipe": "S22 à S24 / R-VLAN-01 à 04 — commutation et compatibilité IPv4",
+          "command": "cargo test -p sns-topology --test editor switching_configuration --locked --offline ; cargo test -p sns-project --test contracts --locked --offline ; SNS_RECORD_S24=/tmp/sinesi-s24 cargo test -p sns-engine --test switching --test ipv6 --test lan --locked --offline ; cargo test -p sns-protocols --lib switching::tests --locked --offline ; sinesi run et cmp",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:3cbc270cd8cfe0754e1b35fca9d4b3712fe4968241105042f0d0f1c3fe521701",
+          "artifacts": [
+            "docs/verification/S22-S24-VLAN.md",
+            "docs/verification/s22-contrats-macos.log",
+            "docs/verification/s23-s24-reseau-macos.log",
+            "docs/verification/s24-trunk.jsonl",
+            "docs/verification/s24-routage-inter-vlan.jsonl",
+            "docs/verification/s24-natif-discordant.jsonl",
+            "docs/verification/s24-compatibilite-macos.log",
+            "docs/verification/s20-s24-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S26 et S27 / R-STP-01 à 04 — élection, échéances et déterminisme",
+          "command": "SNS_RECORD_S24=/tmp/sinesi-s27-final cargo test -p sns-engine --test switching --test lan --test ipv6 --locked --offline ; cargo test -p sns-project --test contracts stp_llc_frames --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5e356c4a8326f361945bb09772a802e9dbc98a9214fc011daf28fb5c327cbb15",
+          "artifacts": [
+            "docs/verification/S25-S28-COMMUTATION.md",
+            "docs/verification/s25-s28-moteur-macos.log",
+            "docs/verification/s27-stp-triangle.jsonl",
+            "docs/verification/s27-stp-reconvergence.jsonl",
+            "docs/verification/s28-contrat-stp-macos.log",
+            "docs/verification/s25-s29-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S25 et S28 / R-UI-VLAN — ports, table, trace, rapport et mission",
+          "command": "cargo xtask ui ; cargo test -p sns-missions --test missions --test contracts --locked --offline ; sinesi report-pdf et inspection Poppler",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5e356c4a8326f361945bb09772a802e9dbc98a9214fc011daf28fb5c327cbb15",
+          "artifacts": [
+            "docs/verification/S25-S28-COMMUTATION.md",
+            "docs/verification/s25-s28-ui-macos.log",
+            "docs/verification/s28-rapport-stp-page-7.png",
+            "docs/verification/s28-rapport-stp-trace.jsonl",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-missions/missions/standby-stp-port.json",
+            "docs/verification/s25-s29-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T07 — charge et déterminisme de la commutation",
+          "command": "cargo test --release -p sns-ui-egui --lib reference_load_100_nodes_150_links_10000_events --no-run --locked --offline ; /usr/bin/time -l sur le test et le triangle (rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5e356c4a8326f361945bb09772a802e9dbc98a9214fc011daf28fb5c327cbb15",
+          "artifacts": [
+            "docs/verification/T07-CHARGE-COMMUTATION.md",
+            "docs/verification/t07-charge-historique-macos.log",
+            "docs/verification/t07-charge-vlan-macos.log",
+            "docs/verification/t07-triangle-stp-macos.log",
+            "docs/verification/s25-s29-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S28 / R-COMPAT-01 — corpus historique et reprise des checkpoints écho/HTTP",
+          "command": "python3 scripts/verify_legacy_switching.py \"$reference/Sinesi.app/Contents/MacOS/sinesi\" \"$candidate/Sinesi.app/Contents/MacOS/sinesi\" && cargo test -p sns-extension-host --test limits -p sns-engine --test checkpoint -p sns-project --test contracts -p sns-cli --test extensions --locked --offline && cargo xtask ci",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, référence CLI du paquet J8 signé",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S25-S28-COMMUTATION.md",
+            "docs/verification/s28-r-compat-01-macos.json",
+            "docs/verification/s28-r-compat-01-reprises-macos.log",
+            "docs/verification/s28-r-compat-01-source.json",
+            "scripts/verify_legacy_switching.py",
+            "crates/sns-engine/tests/checkpoint.rs",
+            "docs/verification/sprints-ci-r-compat-macos.log"
+          ]
+        },
+        {
+          "recipe": "S22/S28 / R-COMPAT-02 — promotion au premier VLAN, refus par le lecteur J8 et annulation à l’octet",
+          "command": "SNS_RECORD_R_COMPAT_02=\"$stage\" cargo test -p sns-topology --test editor --locked --offline && cmp \"$stage/avant.sinesi\" \"$stage/annule.sinesi\"",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, CLI des paquets J8 de référence et S13 de contrôle",
+          "revision": "sha256:e5a61191540d6badf9be9b2ae98899a91254e13dc120ad4c638f1023dd438349",
+          "artifacts": [
+            "docs/verification/S22-S24-VLAN.md",
+            "docs/verification/s28-r-compat-02-macos.log",
+            "crates/sns-topology/tests/editor.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/agnostique/COMMUTATION_J9.md",
+        "crates/sns-model/src/switching.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/src/duplication.rs",
+        "crates/sns-topology/tests/editor.rs",
+        "crates/sns-filius-import/src/convert.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-engine/tests/switching.rs",
+        "crates/sns-project/tests/contracts.rs",
+        "crates/sns-protocols/src/lib.rs",
+        "crates/sns-protocols/src/switching.rs",
+        "crates/sns-protocols/src/bridge.rs",
+        "crates/sns-protocols/src/rip_tests.rs",
+        "contracts/project-j9.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/checkpoint.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "contracts/ipv6-event.schema.json",
+        "contracts/switching-event.schema.json",
+        "fixtures/valid/vlan-access.json",
+        "fixtures/valid/vlan-trunk.json",
+        "fixtures/valid/stp-triangle.json",
+        "crates/sns-ui-egui/src/workbench/worker.rs",
+        "docs/verification/S22-S24-VLAN.md",
+        "docs/verification/s22-contrats-macos.log",
+        "docs/verification/s23-s24-reseau-macos.log",
+        "docs/verification/s24-trunk.jsonl",
+        "docs/verification/s24-routage-inter-vlan.jsonl",
+        "docs/verification/s24-natif-discordant.jsonl",
+        "docs/verification/s24-compatibilite-macos.log",
+        "docs/verification/s20-s24-source-macos.json",
+        "crates/sns-protocols/src/stp.rs",
+        "crates/sns-engine/src/lib.rs",
+        "crates/sns-trace/src/lib.rs",
+        "crates/sns-trace/tests/observation.rs",
+        "crates/sns-report/src/content.rs",
+        "crates/sns-ui-egui/src/traffic.rs",
+        "crates/sns-ui-egui/src/story.rs",
+        "crates/sns-ui-egui/src/workbench/switching_ui.rs",
+        "crates/sns-ui-egui/src/workbench/stp_ui.rs",
+        "crates/sns-ui-egui/src/workbench/canvas.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/trace_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_table.rs",
+        "crates/sns-ui-egui/src/workbench/preferences_ui.rs",
+        "crates/sns-ui-egui/src/workbench/packets.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/commands.rs",
+        "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-missions/src/lib.rs",
+        "crates/sns-missions/tests/contracts.rs",
+        "crates/sns-missions/tests/missions.rs",
+        "contracts/mission.schema.json",
+        "contracts/README.md",
+        "docs/verification/S25-S28-COMMUTATION.md",
+        "docs/verification/s25-s28-moteur-macos.log",
+        "docs/verification/s27-stp-triangle.jsonl",
+        "docs/verification/s27-stp-reconvergence.jsonl",
+        "docs/verification/s28-contrat-stp-macos.log",
+        "docs/verification/s25-s29-source-macos.json",
+        "docs/verification/s25-s28-ui-macos.log",
+        "docs/verification/s28-rapport-stp-page-7.png",
+        "docs/verification/s28-rapport-stp-trace.jsonl",
+        "crates/sns-ui-egui/tests/student.rs",
+        "crates/sns-missions/missions/standby-stp-port.json",
+        "docs/verification/T07-CHARGE-COMMUTATION.md",
+        "docs/verification/t07-charge-historique-macos.log",
+        "docs/verification/t07-charge-vlan-macos.log",
+        "docs/verification/t07-triangle-stp-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-vlan-port-icons-pt.png",
+        "crates/sns-extension-host/src/lib.rs",
+        "crates/sns-engine/src/checkpoint.rs",
+        "crates/sns-engine/src/state.rs",
+        "docs/agnostique/REPRISE_J7.md",
+        "docs/verification/s28-r-compat-01-macos.json",
+        "docs/verification/s28-r-compat-01-reprises-macos.log",
+        "docs/verification/s28-r-compat-01-source.json",
+        "scripts/verify_legacy_switching.py",
+        "crates/sns-engine/tests/checkpoint.rs",
+        "crates/sns-apps/src/lib.rs",
+        "docs/verification/sprints-ci-r-compat-macos.log",
+        "docs/verification/s28-r-compat-02-macos.log"
+      ]
+    },
+    {
+      "id": "RS-CONNTRACK-J9",
+      "title": "Pare-feu à états et suivi de connexion",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-003"
+      ],
+      "depends_on": [
+        "RS-LINK-J1",
+        "RS-TOPOLOGY-J1"
+      ],
+      "planned_paths": [
+        "docs/agnostique/PARE_FEU_ETATS_J9.md",
+        "contracts",
+        "fixtures",
+        "crates/sns-model",
+        "crates/sns-protocols",
+        "crates/sns-engine",
+        "crates/sns-apps",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "Lot A de D-020 et D-023. Suivi IPv4 avec clés programmatiques, échéances virtuelles et état transactionnel. Qualifier chaque verdict et l’ordre avec le NAT.",
+      "verification": [
+        {
+          "recipe": "S29 — spécification du lot A",
+          "command": "python3 (lecture JSON, 12 identifiants et classes distinctes, présence des fixtures héritées et délais positifs)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5e356c4a8326f361945bb09772a802e9dbc98a9214fc011daf28fb5c327cbb15",
+          "artifacts": [
+            "docs/agnostique/PARE_FEU_ETATS_J9.md",
+            "docs/agnostique/FIDELITE.md",
+            "fixtures/valid/conntrack-transitions.json",
+            "docs/verification/s25-s29-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S30 — R-ETATS, R-NAT, R-FILTRE, saturation et contrats",
+          "command": "cargo test -p sns-engine --test private --locked --offline && cargo test -p sns-protocols the_stateful_policy_holds_the_per_device_limit_and_purges --locked --offline && cargo test -p sns-project --test contracts --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5ed9d98ff5e2824ba10385c40cda183628c219051711265013c538309554bfd0",
+          "artifacts": [
+            "docs/verification/S29-S31-PARE-FEU.md",
+            "docs/verification/s30-pare-feu-macos.log",
+            "docs/verification/s30-capacite-macos.log",
+            "docs/verification/s30-contrats-macos.log",
+            "docs/verification/s29-s31-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S31 — trace du cours, rejeu et table dans six langues et deux vues",
+          "command": "sinesi run fixtures/valid/stateful-firewall-scenario.json --until-us 70000000 --trace /tmp/sinesi-s31-trace.jsonl --recording /tmp/sinesi-s31-recording.json && sinesi replay /tmp/sinesi-s31-recording.json --trace /tmp/sinesi-s31-replayed.jsonl && cmp /tmp/sinesi-s31-trace.jsonl /tmp/sinesi-s31-replayed.jsonl && cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:5ed9d98ff5e2824ba10385c40cda183628c219051711265013c538309554bfd0",
+          "artifacts": [
+            "docs/verification/S29-S31-PARE-FEU.md",
+            "docs/verification/s31-pare-feu-trace.jsonl",
+            "docs/verification/s31-ui-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/j9-conntrack-diagram-fr.png",
+            "docs/verification/s29-s31-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T08 — R-ISOLATION-SEC avec interdiction des sockets et contrôle des couches",
+          "command": "sandbox-exec -p '(version 1) (allow default) (deny network*)' cargo test -p sns-engine --test private --locked --offline && cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, réseau hôte interdit par Seatbelt pendant les tests du moteur",
+          "revision": "sha256:5ed9d98ff5e2824ba10385c40cda183628c219051711265013c538309554bfd0",
+          "artifacts": [
+            "docs/verification/S29-S31-PARE-FEU.md",
+            "docs/verification/t08-isolation-macos.log",
+            "docs/verification/t08-couches-macos.log",
+            "docs/verification/s29-s31-source-macos.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/agnostique/PARE_FEU_ETATS_J9.md",
+        "docs/agnostique/FIDELITE.md",
+        "fixtures/valid/conntrack-transitions.json",
+        "docs/verification/s25-s29-source-macos.json",
+        "crates/sns-model/src/security.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-filius-import/src/security.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-engine/src/applications.rs",
+        "crates/sns-engine/tests/private.rs",
+        "crates/sns-protocols/src/conntrack.rs",
+        "crates/sns-protocols/src/lib.rs",
+        "crates/sns-protocols/src/firewall.rs",
+        "crates/sns-protocols/src/forwarding.rs",
+        "crates/sns-ui-egui/src/workbench/security_ui.rs",
+        "docs/verification/S29-S31-PARE-FEU.md",
+        "docs/verification/s29-s31-source-macos.json",
+        "docs/verification/s31-pare-feu-trace.jsonl",
+        "docs/verification/s31-ui-macos.log",
+        "fixtures/valid/stateful-firewall-scenario.json",
+        "crates/sns-apps/src/admin.rs",
+        "crates/sns-engine/src/lib.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-ui-egui/src/workbench/conntrack_ui.rs",
+        "crates/sns-ui-egui/src/workbench/packets.rs",
+        "crates/sns-ui-egui/src/story.rs",
+        "crates/sns-ui-egui/tests/student.rs",
+        "crates/sns-project/tests/contracts.rs",
+        "contracts/conntrack-command.schema.json",
+        "contracts/conntrack-event.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/checkpoint.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "contracts/network-scenario.schema.json",
+        "docs/verification/s30-pare-feu-macos.log",
+        "docs/verification/s30-capacite-macos.log",
+        "docs/verification/s30-contrats-macos.log",
+        "docs/verification/t08-isolation-macos.log",
+        "docs/verification/t08-couches-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/j9-conntrack-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-conntrack-icons-de.png"
+      ]
+    },
+    {
+      "id": "RS-WEB-J9",
+      "title": "Adaptateur navigateur et identité des traces",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "XL",
+      "features": [
+        "F-ADV-006"
+      ],
+      "depends_on": [
+        "RS-ENGINE-J0",
+        "RS-QUALITY-J0"
+      ],
+      "planned_paths": [
+        "apps/sns-web",
+        "crates/sns-ui-egui",
+        "crates/sns-project",
+        "crates/sns-settings",
+        "docs/rust/layers.json",
+        "xtask",
+        "docs/verification"
+      ],
+      "approach": "W0 à W4 (D-022/D-023). Moteur unique portable, comparaison native et wasm, stockage local et recettes bureau/navigateur.",
+      "verification": [
+        {
+          "recipe": "S37 — W0 compilation wasm32 et inventaire des limites",
+          "command": "rustup target add wasm32-unknown-unknown; cargo check --target wasm32-unknown-unknown --locked --offline (voir commandes dans le rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:7855b6a5a6a58e9b984835d4855964444a33bdc50eea7586c91eaca9fbd003c1",
+          "artifacts": [
+            "docs/verification/S37-PORTABILITE-WASM.md",
+            "docs/verification/s37-wasm-coeur.log",
+            "docs/verification/s37-wasm-interface.log"
+          ]
+        },
+        {
+          "recipe": "R-WEB-TRACE / S38 — identité CLI, Node et Chromium",
+          "command": "cargo build -p sns-web --target wasm32-unknown-unknown --locked --offline; wasm-bindgen --target web; python3 apps/sns-web/verify_trace.py (voir rapport); cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:b0f4e10f494b73ea3790dacce748e4939f3e36768e3dfc3775a146a13b4ad490",
+          "artifacts": [
+            "docs/verification/S38-TRACE-WASM.md",
+            "docs/verification/s38-comparaison-macos.log",
+            "docs/verification/s38-couches-macos.log",
+            "docs/verification/s38-traces-macos.zip",
+            "docs/verification/s38-source-macos.json",
+            "apps/sns-web/verify_trace.py"
+          ]
+        },
+        {
+          "recipe": "S40 — deux traces canoniques exactes avec la construction statique",
+          "command": "python3 apps/sns-web/verify_trace.py --web /tmp/sinesi-release-web/pkg --native target/debug/sinesi --chrome (voir rapport) --output /tmp/sinesi-s40-trace-recheck",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, Google Chrome 157.0.8103.79, Firefox 160.0.1, Node 26.7.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/S39-S40-NAVIGATEUR.md",
+            "docs/verification/s40-identite-traces.log",
+            "apps/sns-web/verify_trace.py",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S39, T10 et S40 — atelier, session locale, mission hors ligne et exports",
+          "command": "python3 apps/sns-web/build.py --output /tmp/sinesi-release-web && node apps/sns-web/verify_workbench_chromium.mjs && node apps/sns-web/verify_workbench_firefox.mjs (voir variables et passages dans le rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, Google Chrome 157.0.8103.79, Firefox 160.0.1, Node 26.7.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/S39-S40-NAVIGATEUR.md",
+            "docs/verification/s39-reprise-navigateur.log",
+            "docs/verification/s39-brouillon-navigateur.png",
+            "docs/verification/s40-mission-exports-macos.log",
+            "docs/verification/s39-import-filius-navigateur.json",
+            "docs/verification/s40-quotas-navigateur.png",
+            "docs/verification/s40-mission-hors-ligne.png",
+            "docs/verification/t10-matrice-navigateurs.json",
+            "docs/verification/t10-chromium-macos.log",
+            "docs/verification/t10-firefox-macos.log",
+            "docs/verification/t10-chromium-schema-fr.png",
+            "docs/verification/t10-firefox-schema-de.png",
+            "docs/verification/t10-firefox-clavier.png",
+            "docs/verification/s40-rapport-navigateur-page-6.png",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "T10 — graphe wasm isolé et Clippy de la cible navigateur",
+          "command": "cargo xtask layers && cargo clippy -p sns-web --target wasm32-unknown-unknown --locked --offline -- -D warnings",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, wasm32-unknown-unknown",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/s40-clippy-wasm.log",
+            "docs/verification/S39-S40-NAVIGATEUR.md",
+            "scripts/check_layers.py",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S39 — validation bureau de l’adaptation des services hôte",
+          "command": "cargo xtask ci && cargo xtask ui && cargo check --workspace --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/sprints-ci-finale-macos.log",
+            "docs/verification/sprints-ui-finale-macos.log",
+            "docs/verification/sprints-compilation-finale-macos.log",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S28 / S38 — contrôle des deux traces sur la construction web après correction du checkpoint",
+          "command": "python3 apps/sns-web/build.py --output \"$stage/web\" --wasm-bindgen /tmp/sinesi-s38-tools/bin/wasm-bindgen && python3 apps/sns-web/verify_trace.py --web \"$stage/web/pkg\" --native \"$native_stage/validated-bundle/Sinesi.app/Contents/MacOS/sinesi\" --chrome \"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --output \"$stage/comparaison\"",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, Node 26.7.0, Chromium 157.0.8103.79, wasm-bindgen 0.2.130",
+          "revision": "sha256:05a3df17e9ba3545cbe2ece204aa9dbd36c0d18d374674d2daff7be6da2631c2",
+          "artifacts": [
+            "docs/verification/S25-S28-COMMUTATION.md",
+            "docs/verification/S38-TRACE-WASM.md",
+            "docs/verification/s28-r-compat-01-wasm-macos.log",
+            "docs/verification/s28-r-compat-01-source.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/verification/S37-PORTABILITE-WASM.md",
+        "docs/verification/s37-wasm-coeur.log",
+        "docs/verification/s37-wasm-interface.log",
+        "docs/rust/decisions/D-023-execution-sprints-j9.md",
+        "docs/verification/S38-TRACE-WASM.md",
+        "docs/verification/s38-comparaison-macos.log",
+        "docs/verification/s38-couches-macos.log",
+        "docs/verification/s38-traces-macos.zip",
+        "docs/verification/s38-source-macos.json",
+        "apps/sns-web/verify_trace.py",
+        "apps/sns-web/Cargo.toml",
+        "apps/sns-web/src/lib.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "docs/rust/layers.json",
+        "scripts/check_layers.py",
+        "scripts/test_layers.py",
+        "docs/verification/S39-S40-NAVIGATEUR.md",
+        "docs/verification/s40-identite-traces.log",
+        "docs/verification/s32-s40-source-macos.json",
+        "docs/verification/s39-reprise-navigateur.log",
+        "docs/verification/s39-brouillon-navigateur.png",
+        "docs/verification/s40-mission-exports-macos.log",
+        "docs/verification/s39-import-filius-navigateur.json",
+        "docs/verification/s40-quotas-navigateur.png",
+        "docs/verification/s40-mission-hors-ligne.png",
+        "docs/verification/t10-matrice-navigateurs.json",
+        "docs/verification/t10-chromium-macos.log",
+        "docs/verification/t10-firefox-macos.log",
+        "docs/verification/t10-chromium-schema-fr.png",
+        "docs/verification/t10-firefox-schema-de.png",
+        "docs/verification/t10-firefox-clavier.png",
+        "docs/verification/s40-rapport-navigateur-page-6.png",
+        "apps/sns-web/src/workbench.rs",
+        "apps/sns-web/build.py",
+        "apps/sns-web/README.md",
+        "apps/sns-web/static/index.html",
+        "apps/sns-web/static/startup.js",
+        "apps/sns-web/verify_workbench_chromium.mjs",
+        "apps/sns-web/verify_workbench_firefox.mjs",
+        "crates/sns-project/Cargo.toml",
+        "crates/sns-project/src/lib.rs",
+        "crates/sns-project/src/session.rs",
+        "crates/sns-settings/src/lib.rs",
+        "crates/sns-ui-egui/js/document-store.js",
+        "crates/sns-ui-egui/src/workbench/host_browser.rs",
+        "crates/sns-ui-egui/src/workbench/worker.rs",
+        "crates/sns-ui-egui/src/workbench/document.rs",
+        "crates/sns-ui-egui/src/workbench/document_save.rs",
+        "crates/sns-ui-egui/src/workbench/import_ui.rs",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/preferences_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/file_import.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "docs/rust/ARCHITECTURE.md",
+        "docs/rust/DEPENDANCES.md",
+        "crates/sns-ui-egui/Cargo.toml",
+        "scripts/check_manifest.py",
+        "docs/verification/s40-clippy-wasm.log",
+        "docs/verification/sprints-ci-finale-macos.log",
+        "docs/verification/sprints-ui-finale-macos.log",
+        "docs/verification/sprints-compilation-finale-macos.log",
+        "docs/verification/s28-r-compat-01-wasm-macos.log",
+        "docs/verification/s28-r-compat-01-source.json"
+      ]
+    },
+    {
+      "id": "RS-COLLAB-J9",
+      "title": "Édition partagée locale",
+      "milestone": "J9",
+      "status": "in_progress",
+      "size": "XL",
+      "features": [
+        "F-ADV-005"
+      ],
+      "depends_on": [
+        "RS-TOPOLOGY-J1",
+        "RS-EXTENSIONS-J6",
+        "RS-PROJECTS-J7"
+      ],
+      "planned_paths": [
+        "docs/agnostique/COLLABORATION_J9.md",
+        "contracts",
+        "fixtures",
+        "crates/sns-collab",
+        "crates/sns-topology",
+        "crates/sns-bridge",
+        "crates/sns-ui-egui",
+        "docs/verification"
+      ],
+      "approach": "Contrat, séquenceur sans E/S, transport local et atelier de D-021/D-023. S32 à S36 et T09. Le pont détient les sockets et l’éditeur garde les transactions.",
+      "verification": [
+        {
+          "recipe": "S32 à S34 — R-COLLAB 1 à 4, contrat, convergence et jonction en boucle locale",
+          "command": "cargo test -p sns-collab --locked --offline && cargo test -p sns-bridge --test collaboration --locked --offline && cargo xtask layers",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, boucle locale",
+          "artifacts": [
+            "docs/verification/S32-S34-COLLABORATION.md",
+            "docs/verification/s33-collaboration-macos.log",
+            "docs/verification/s34-transport-macos.log",
+            "contracts/collab-message.schema.json",
+            "crates/sns-bridge/tests/collaboration.rs",
+            "crates/sns-collab/tests/session.rs",
+            "docs/verification/s32-s40-source-macos.json"
+          ],
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816"
+        },
+        {
+          "recipe": "S35 et T09 — conflit graphique, reprise de session et concurrence",
+          "command": "cargo test -p sns-collab -p sns-bridge -p sns-topology --locked --offline && cargo test -p sns-ui-egui --lib --features ui-snapshots two_workbenches_explain_a_conflict_and_complete_the_edit_in_six_languages_and_views --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0",
+          "revision": "sha256:06ec8e3801f0ffcadacbfbe845d04c06761d53a4211265c3a275bdbd591d5816",
+          "artifacts": [
+            "docs/verification/S35-T09-ATELIER-COLLABORATIF.md",
+            "docs/verification/s35-atelier-collaboration-macos.log",
+            "docs/verification/t09-concurrence-macos.log",
+            "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-diagram-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-icons-de.png",
+            "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "S36 — écriture durable en simulation, conflit, reprise et copies relues en boucle locale",
+          "command": "cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64 (26B123), Rust 1.95.0, harnais egui et deux instances en boucle locale",
+          "revision": "sha256:50453059d1e366da72f1444aa69c8218e96b69535acd26a16901e2d84948661c",
+          "artifacts": [
+            "docs/verification/S36-RECETTE-DEUX-MACS.md",
+            "docs/verification/s36-simulation-collaborative-macos.log",
+            "docs/verification/s36-source-macos.json",
+            "crates/sns-ui-egui/src/workbench/collaboration.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "docs/agnostique/COLLABORATION_J9.md",
+        "contracts/collab-message.schema.json",
+        "fixtures/valid/collaboration-intentions.json",
+        "crates/sns-collab/Cargo.toml",
+        "crates/sns-collab/src/lib.rs",
+        "crates/sns-collab/src/wire.rs",
+        "crates/sns-collab/src/session.rs",
+        "crates/sns-collab/tests/session.rs",
+        "crates/sns-topology/src/collaboration.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/src/duplication.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "docs/rust/layers.json",
+        "docs/verification/S32-S34-COLLABORATION.md",
+        "docs/verification/s33-collaboration-macos.log",
+        "docs/verification/s34-transport-macos.log",
+        "docs/verification/S36-RECETTE-DEUX-MACS.md",
+        "docs/verification/s36-simulation-collaborative-macos.log",
+        "docs/verification/s36-source-macos.json",
+        "crates/sns-bridge/Cargo.toml",
+        "crates/sns-bridge/src/lib.rs",
+        "crates/sns-bridge/src/driver.rs",
+        "crates/sns-bridge/src/collaboration/mod.rs",
+        "crates/sns-bridge/src/collaboration/host.rs",
+        "crates/sns-bridge/src/collaboration/connection.rs",
+        "crates/sns-bridge/tests/collaboration.rs",
+        "crates/sns-model/src/modem.rs",
+        "apps/sns-desktop/src/main.rs",
+        "crates/sns-ui-egui/src/workbench/collaboration.rs",
+        "crates/sns-ui-egui/src/workbench/toolbar.rs",
+        "crates/sns-ui-egui/src/workbench/canvas.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "docs/verification/S35-T09-ATELIER-COLLABORATIF.md",
+        "docs/verification/s35-atelier-collaboration-macos.log",
+        "docs/verification/t09-concurrence-macos.log",
+        "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-icons-de.png",
+        "docs/verification/s32-s40-source-macos.json"
       ]
     }
-  ]
+  ],
+  "date": "2026-11-21"
 }

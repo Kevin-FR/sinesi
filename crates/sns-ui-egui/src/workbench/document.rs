@@ -2,13 +2,19 @@
 use super::*;
 use std::{sync::mpsc, time::Duration};
 
-const PROJECT_EXTENSIONS: &[&str] = &["sinesi", "json"];
+pub(super) const PROJECT_EXTENSIONS: &[&str] = &["sinesi", "json"];
 
 enum DocumentInput {
+    #[cfg(not(target_arch = "wasm32"))]
     Project(Box<Editor>, PathBuf),
     /// A teacher's mission, read and validated off the frame.
     Mission(Box<Editor>, Box<sns_missions::Mission>),
+    #[cfg(not(target_arch = "wasm32"))]
     File(PathBuf, Replacement),
+    #[cfg(target_arch = "wasm32")]
+    BrowserProject(Box<Editor>),
+    #[cfg(target_arch = "wasm32")]
+    BrowserFile(String, Vec<u8>, Replacement),
 }
 
 pub(super) struct DocumentLoad {
@@ -19,6 +25,115 @@ pub(super) struct DocumentLoad {
 }
 
 impl Workbench {
+    #[cfg(target_arch = "wasm32")]
+    pub async fn browser() -> Result<Self, String> {
+        let mut workbench = Self::new()?;
+        match host_browser::load_preferences() {
+            Ok(settings) => workbench.load_preferences(settings),
+            Err(error) => workbench.settings_error = Some(error),
+        }
+        for recovered in [true, false] {
+            let bytes = match host_browser::restore(recovered).await {
+                Ok(Some(bytes)) => bytes,
+                Ok(None) => continue,
+                Err(error) => {
+                    workbench.error = Some(error);
+                    continue;
+                }
+            };
+            match sns_project::parse_project(&bytes)
+                .and_then(|project| Editor::new(project).map_err(Into::into))
+            {
+                Ok(mut editor) => {
+                    match host_browser::claim(editor.project().project_id.as_str()).await {
+                        Ok(()) => {
+                            if recovered {
+                                editor.mark_unsaved();
+                            }
+                            let error = workbench.error.take();
+                            workbench.install_document(editor, None);
+                            workbench.error = error;
+                            workbench.browser_recovery.recovered = recovered;
+                        }
+                        Err(error) => workbench.error = Some(error),
+                    }
+                    break;
+                }
+                Err(error) => workbench.error = Some(error.to_string()),
+            }
+        }
+        workbench.browser_recovery.active = true;
+        Ok(workbench)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn choose_document(&mut self, action: Replacement) {
+        if self.document_load.is_some()
+            || self.project_save_busy()
+            || self.document_export_busy()
+            || self.runtime_busy()
+            || self.import_ui.receiver.is_some()
+            || self.worker.pending_commands()
+        {
+            self.error = Some("state.pending_commands".into());
+            return;
+        }
+        let (filter, extensions, limit): (_, &[&str], _) = match action {
+            Replacement::Open => (
+                self.language.text("project_file"),
+                PROJECT_EXTENSIONS,
+                MAX_PROJECT_DOCUMENT_BYTES,
+            ),
+            Replacement::ImportFilius => ("Filius", &["fls"], 32 * 1024 * 1024),
+            Replacement::OpenMission => (
+                self.language.text("mission_file"),
+                &["json"],
+                4 * 1024 * 1024,
+            ),
+            _ => (
+                "JSON",
+                &["json"],
+                sns_project::MAX_RUNTIME_DOCUMENT_BYTES as usize,
+            ),
+        };
+        let (send, outcome) = mpsc::sync_channel(1);
+        wasm_bindgen_futures::spawn_local(async move {
+            let result = async {
+                let Some((name, bytes)) = host_browser::select(filter, extensions, limit).await?
+                else {
+                    return Ok(None);
+                };
+                let input = match action {
+                    Replacement::Open => {
+                        let project = sns_project::parse_project(&bytes)
+                            .map_err(|error| error.to_string())?;
+                        let mut editor = Editor::new(project).map_err(|error| error.to_string())?;
+                        host_browser::claim(editor.project().project_id.as_str()).await?;
+                        editor.mark_unsaved();
+                        DocumentInput::BrowserProject(Box::new(editor))
+                    }
+                    Replacement::OpenMission => {
+                        let mission = sns_missions::parse(&bytes)?;
+                        let editor = Editor::new(mission.project.clone())
+                            .map_err(|error| error.to_string())?;
+                        DocumentInput::Mission(Box::new(editor), Box::new(mission))
+                    }
+                    _ => DocumentInput::BrowserFile(name, bytes, action),
+                };
+                Ok(Some(input))
+            }
+            .await;
+            let _ = send.send(result);
+        });
+        self.document_load = Some(DocumentLoad {
+            outcome,
+            epoch: self.worker.epoch,
+            revision: self.editor.revision(),
+            mode: self.mode,
+        });
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn choose_document(&mut self, action: Replacement) {
         let (filter, extensions): (&str, &[&str]) = match action {
             Replacement::Open => (self.language.text("project_file"), PROJECT_EXTENSIONS),
@@ -38,12 +153,14 @@ impl Workbench {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn begin_document_load(
         &mut self,
         action: Replacement,
         pick: impl FnOnce() -> Option<PathBuf> + Send + 'static,
     ) -> Result<(), String> {
         if self.document_load.is_some()
+            || self.project_save_busy()
             || self.document_export_busy()
             || self.runtime_busy()
             || self.import_ui.receiver.is_some()
@@ -120,6 +237,7 @@ impl Workbench {
             return;
         }
         let result = match result {
+            #[cfg(not(target_arch = "wasm32"))]
             Ok(Some(DocumentInput::Project(editor, path))) => {
                 self.install_document(*editor, Some(path));
                 return;
@@ -130,10 +248,25 @@ impl Workbench {
                 self.begin_mission(index);
                 return;
             }
+            #[cfg(not(target_arch = "wasm32"))]
             Ok(Some(DocumentInput::File(path, Replacement::ImportFilius))) => {
                 self.import_ui.file(path).map_err(|error| error.to_string())
             }
+            #[cfg(not(target_arch = "wasm32"))]
             Ok(Some(DocumentInput::File(path, action))) => self.begin_runtime_file(path, action),
+            #[cfg(target_arch = "wasm32")]
+            Ok(Some(DocumentInput::BrowserProject(editor))) => {
+                self.install_document(*editor, None);
+                return;
+            }
+            #[cfg(target_arch = "wasm32")]
+            Ok(Some(DocumentInput::BrowserFile(name, bytes, Replacement::ImportFilius))) => self
+                .begin_filius_import(bytes, name)
+                .map_err(|error| error.to_string()),
+            #[cfg(target_arch = "wasm32")]
+            Ok(Some(DocumentInput::BrowserFile(_, bytes, action))) => {
+                self.begin_runtime_bytes(bytes, action)
+            }
             Ok(None) => return,
             Err(error) => {
                 self.journal.record(TechnicalEvent::ProjectLoadFailed);
@@ -146,7 +279,7 @@ impl Workbench {
     }
 
     pub(super) fn replace(&mut self, action: Replacement) {
-        if self.worker.pending_commands() {
+        if self.worker.pending_commands() || self.project_save_busy() {
             self.error = Some("state.pending_commands".into());
             return;
         }
@@ -157,6 +290,10 @@ impl Workbench {
         }
     }
     pub(super) fn replace_now(&mut self, action: Replacement) {
+        if self.project_save_busy() {
+            self.error = Some("state.pending_commands".into());
+            return;
+        }
         let language = self.language;
         if matches!(action, Replacement::Close) {
             self.close_confirmed = true;
@@ -210,11 +347,16 @@ impl Workbench {
     }
 
     pub(super) fn install_document(&mut self, editor: Editor, path: Option<PathBuf>) {
+        #[cfg(target_arch = "wasm32")]
+        self.discard_browser_recovery();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.close_collaboration_for_replacement();
         self.session_ui.can_save = true;
         self.set_mode(Mode::Design);
         self.editor = editor;
         self.duplicate_omitted = 0;
         self.desktop = Default::default();
+        self.extensions = Default::default();
         self.worker
             .restart(self.project().clone(), self.launch_wait_factor);
         self.synced_revision = 0;
@@ -224,55 +366,15 @@ impl Workbench {
         self.path = path;
         self.selected.clear();
         self.draft = None;
+        self.ipv6_inputs.clear();
+        self.vlan_draft = None;
+        self.stp_draft = None;
         self.annotations = Default::default();
         self.fit = true;
         self.error = None;
         // Another document ends the running mission; Mission installs begin a new one.
         self.missions.active = None;
         self.missions_feedback_text = None;
-    }
-    pub(super) fn save(&mut self, save_as: bool) -> bool {
-        if self.worker.pending_commands() {
-            self.error = Some("state.pending_commands".into());
-            return false;
-        }
-        let language = self.language;
-        let path = if save_as || self.path.is_none() {
-            rfd::FileDialog::new()
-                .add_filter(language.text("project_file"), PROJECT_EXTENSIONS)
-                .set_file_name(language.text("project_filename"))
-                .save_file()
-        } else {
-            self.path.clone()
-        };
-        let Some(path) = path else {
-            return false;
-        };
-        match self.save_project_to(path) {
-            Ok(()) => true,
-            Err(e) => {
-                self.error = Some(e);
-                false
-            }
-        }
-    }
-    pub fn save_project_to(&mut self, path: PathBuf) -> Result<(), String> {
-        if self.worker.pending_commands() {
-            return Err("state.pending_commands".into());
-        }
-        self.document_output_allowed(&path)?;
-        match sns_project::save_project(&path, self.project()) {
-            Ok(()) => {
-                self.path = Some(path);
-                self.editor.mark_saved();
-                Ok(())
-            }
-            Err(e) => {
-                self.journal.record(TechnicalEvent::ProjectSaveFailed);
-                self.error = Some(e.to_string());
-                Err(e.to_string())
-            }
-        }
     }
 }
 

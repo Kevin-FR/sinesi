@@ -114,8 +114,8 @@ J6 est qualifié localement : [profil](APPLICATIONS_J6.md), [preuves](../verific
 
 Le lot moteur J7 est qualifié localement pour la [reprise](REPRISE_J7.md) et
 les [pannes](PANNES_J7.md). L’import est qualifié sur le corpus avec ses
-écarts documentés. La livraison multiplateforme reste ouverte dans
-[l’état de reprise](../suivi/ETAT.md).
+écarts documentés. Le parcours natif macOS a sa [preuve Finder et clavier](../verification/J7-MACOS-NATIF-2026-11-17.md).
+La livraison multiplateforme reste ouverte dans [l’état de reprise](../suivi/ETAT.md).
 
 ## J8 — Extensions et fermeture de la parité
 
@@ -125,6 +125,13 @@ les [pannes](PANNES_J7.md). L’import est qualifié sur le corpus avec ses
 - Contrat d’applications/pages personnalisées et catalogue.
 - Emballage dans les projets, capacités et quotas d’exécution.
 - Rejouer les recettes de toutes les familles, compléter les matrices de fidélité et documenter les divergences restantes.
+
+L’atelier et l’hôte d’extensions suivent le [contrat J8](EXTENSIONS_J8.md).
+[R-EXT sur macOS](../verification/J8-EXTENSIONS.md) couvre l’édition,
+l’installation, le réseau simulé et les quotas. La [recette de transfert](../verification/R-EXT-TRANSFERT-MACOS.md)
+exige une seconde machine pour observer la réouverture inactive, l’activation
+et l’échange TCP à partir du projet reçu. Cette preuve et la qualification
+multiplateforme de livraison J7 restent ouvertes.
 
 **Porte de sortie :** R-EXT réussie, toutes les exigences requises de J0–J8 vérifiées et toutes les réserves de livraison résolues ou explicitement décidées. Les primitives internes sont couvertes par API; aucune compatibilité binaire des extensions historiques n’est annoncée. Les exemples personnalisés sont portés vers le nouveau contrat.
 

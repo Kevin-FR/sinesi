@@ -12,10 +12,29 @@ pub struct PngReceipt {
     pub clipped_texts: usize,
 }
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Format {
+pub(super) enum Format {
     Png,
     Pdf,
     Diagnostic,
+    File(file_export::FileExport),
+}
+impl Format {
+    /// Titre, filtre, extension et nom proposés au sélecteur de destination.
+    /// L'image du réseau ne sort qu'en PNG ou dans le rapport PDF : l'export
+    /// SVG historique de Filius est retiré (F-DOC-005).
+    pub(super) fn dialog(self) -> (&'static str, &'static str, &'static str, &'static str) {
+        match self {
+            Self::Png => ("export_png", "PNG", "png", "network.png"),
+            Self::Pdf => ("export_pdf", "PDF", "pdf", "network-report.pdf"),
+            Self::File(kind) => kind.dialog(),
+            Self::Diagnostic => (
+                "diagnostic_export",
+                "JSON",
+                "json",
+                "sinesi-diagnostic.json",
+            ),
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub struct PdfReceipt {
@@ -27,8 +46,10 @@ pub struct PdfReceipt {
     pub trace_partial: bool,
     pub clipped_texts: usize,
 }
-enum Outcome {
-    Chosen(Option<PathBuf>, Format),
+pub(super) enum Outcome {
+    #[cfg(not(target_arch = "wasm32"))]
+    Chosen(Option<PathBuf>, Format, file_export::ExportOrigin),
+    FileWritten(file_export::FileExport, file_export::ExportOrigin),
     PdfWritten(PdfReceipt),
     DiagnosticWritten,
     Written(PngReceipt),
@@ -36,6 +57,8 @@ enum Outcome {
 #[derive(Default)]
 pub(super) struct ExportUi {
     pub open: bool,
+    pub(super) return_focus: Option<egui::Id>,
+    restore_focus: Option<egui::Id>,
     options: PngOptions,
     task: Option<mpsc::Receiver<Result<Outcome, String>>>,
     destination: Option<PathBuf>,
@@ -43,21 +66,37 @@ pub(super) struct ExportUi {
     saved_pdf: Option<PdfReceipt>,
     error: Option<String>,
     pub(super) diagnostic_saved: bool,
+    pub(super) file_kind: Option<file_export::FileExport>,
+    selecting: bool,
 }
 impl ExportUi {
-    fn start(
+    pub(super) fn set_error(&mut self, error: String) {
+        self.error = Some(error);
+    }
+    pub(super) fn start(
         &mut self,
         name: &str,
         job: impl FnOnce() -> Result<Outcome, String> + Send + 'static,
     ) -> Result<(), String> {
         let (tx, rx) = mpsc::sync_channel(1);
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
             .name(name.into())
             .spawn(move || {
                 let _ = tx.send(job());
             })
             .map_err(|e| e.to_string())?;
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = name;
+            wasm_bindgen_futures::spawn_local(async move {
+                let _ = tx.send(job());
+            });
+        }
         self.task = Some(rx);
+        self.file_kind = None;
+        self.selecting = false;
+        self.destination = None;
         self.error = None;
         self.saved = None;
         self.saved_pdf = None;
@@ -66,6 +105,9 @@ impl ExportUi {
     }
 }
 impl Workbench {
+    pub(super) fn export_selection_busy(&self) -> bool {
+        self.export_ui.selecting
+    }
     pub fn document_export_busy(&self) -> bool {
         self.export_ui.task.is_some()
     }
@@ -116,7 +158,7 @@ impl Workbench {
             let report =
                 sns_report::Report::build(&snapshot, options).map_err(|e| e.to_string())?;
             let pdf = sns_report::render_pdf(&report).map_err(|e| e.to_string())?;
-            sns_project::atomic_write_runtime(&path, &pdf.bytes).map_err(|e| e.to_string())?;
+            write_export(&path, "application/pdf", &pdf.bytes, true)?;
             Ok(Outcome::PdfWritten(PdfReceipt {
                 path,
                 pages: pdf.pages,
@@ -156,7 +198,7 @@ impl Workbench {
             let scene =
                 Scene::build_with_labels(&project, diagram, &labels).map_err(|e| e.to_string())?;
             let image = sns_render::render_png(&scene, options).map_err(|e| e.to_string())?;
-            sns_project::atomic_write_runtime(&path, &image.bytes).map_err(|e| e.to_string())?;
+            write_export(&path, "image/png", &image.bytes, true)?;
             Ok(Outcome::Written(PngReceipt {
                 path,
                 width: image.width,
@@ -201,24 +243,46 @@ impl Workbench {
                 Err(_) => Some(Err("runtime.worker_failed".into())),
             });
         if let Some(outcome) = outcome {
+            let file_export = self.export_ui.file_kind.is_some();
             self.export_ui.task = None;
             self.export_ui.destination = None;
+            self.export_ui.file_kind = None;
+            self.export_ui.selecting = false;
+            self.worker.poll();
+            self.sync_applications();
             match outcome {
-                Ok(Outcome::Chosen(Some(path), format)) => {
-                    if let Err(e) = match format {
+                #[cfg(not(target_arch = "wasm32"))]
+                Ok(Outcome::Chosen(Some(path), format, origin)) => {
+                    if !origin.current(self) {
+                        self.file_export_failed("state.revision_conflict".into());
+                    } else if let Err(e) = match format {
                         Format::Png => self.begin_png_export(path),
                         Format::Pdf => self.begin_pdf_export(path),
                         Format::Diagnostic => self.begin_diagnostic_export(path),
+                        Format::File(kind) => self.begin_file_export(path, kind),
                     } {
                         self.journal.record(TechnicalEvent::ExportFailed);
-                        if format == Format::Diagnostic {
+                        if matches!(format, Format::File(_)) {
+                            self.set_file_export_error(e);
+                        } else if format == Format::Diagnostic {
                             self.error = Some(e);
                         } else {
                             self.export_ui.error = Some(e);
                         }
                     }
                 }
-                Ok(Outcome::Chosen(None, _)) => {}
+                #[cfg(not(target_arch = "wasm32"))]
+                Ok(Outcome::Chosen(None, _, _)) => {}
+                Ok(Outcome::FileWritten(kind, origin)) => {
+                    if origin.current(self) {
+                        if matches!(kind, file_export::FileExport::Runtime(_)) {
+                            self.runtime_ui.saved = true;
+                        }
+                        self.error = None;
+                    } else {
+                        self.file_export_failed("state.revision_conflict".into());
+                    }
+                }
                 Ok(Outcome::PdfWritten(receipt)) => self.export_ui.saved_pdf = Some(receipt),
                 Ok(Outcome::Written(receipt)) => self.export_ui.saved = Some(receipt),
                 Ok(Outcome::DiagnosticWritten) => {
@@ -227,12 +291,19 @@ impl Workbench {
                 }
                 Err(e) => {
                     self.journal.record(TechnicalEvent::ExportFailed);
-                    if e == "diagnostic.export_failed" {
+                    if file_export {
+                        self.set_file_export_error(e);
+                    } else if e == "diagnostic.export_failed" {
                         self.error = Some(e);
                     } else {
                         self.export_ui.error = Some(e);
                     }
                 }
+            }
+            if !self.document_export_busy()
+                && let Some(id) = self.export_ui.restore_focus.take()
+            {
+                ctx.memory_mut(|memory| memory.request_focus(id));
             }
             ctx.request_repaint();
         }
@@ -245,7 +316,8 @@ impl Workbench {
             return;
         }
         let l = self.language;
-        let mut open = true;
+        let mut open =
+            !ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
         let mut choose = None;
         egui::Window::new(l.text("export_network"))
             .id(egui::Id::unique("network-export"))
@@ -280,13 +352,15 @@ impl Workbench {
                         &mut self.export_ui.options.transparent,
                         l.text("png_transparent"),
                     );
-                    if ui.button(l.text("export_png")).clicked() {
-                        choose = Some(Format::Png);
+                    let png = ui.button(l.text("export_png"));
+                    if png.clicked() {
+                        choose = Some((Format::Png, png.id));
                     }
                     ui.separator();
                     ui.label(l.text("report_hint"));
-                    if ui.button(l.text("export_pdf")).clicked() {
-                        choose = Some(Format::Pdf);
+                    let pdf = ui.button(l.text("export_pdf"));
+                    if pdf.clicked() {
+                        choose = Some((Format::Pdf, pdf.id));
                     }
                 });
                 if self.document_export_busy() {
@@ -347,45 +421,288 @@ impl Workbench {
                 }
             });
         self.export_ui.open = open;
-        if let Some(format) = choose {
+        if !open && let Some(id) = self.export_ui.return_focus.take() {
+            ctx.memory_mut(|memory| memory.request_focus(id));
+        }
+        if let Some((format, id)) = choose {
             self.choose_document_export(format);
+            if self.export_ui.selecting {
+                self.export_ui.restore_focus = Some(id);
+            }
         }
     }
 
-    fn choose_document_export(&mut self, format: Format) {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn begin_export_selection(
+        &mut self,
+        format: Format,
+        pick: impl FnOnce() -> Option<PathBuf> + Send + 'static,
+    ) -> Result<(), String> {
+        self.file_export_ready()?;
+        let origin = file_export::ExportOrigin::capture(self);
+        self.export_ui.start("document-destination", move || {
+            Ok(Outcome::Chosen(pick(), format, origin))
+        })?;
+        self.export_ui.file_kind = match format {
+            Format::File(kind) => Some(kind),
+            _ => None,
+        };
+        self.export_ui.selecting = true;
+        Ok(())
+    }
+
+    pub(super) fn start_file_export(
+        &mut self,
+        path: PathBuf,
+        kind: file_export::FileExport,
+        write: impl FnOnce(&std::path::Path) -> Result<(), String> + Send + 'static,
+    ) -> Result<(), String> {
+        let origin = file_export::ExportOrigin::capture(self);
+        let destination = path.clone();
+        self.export_ui.start("sinesi-file-export", move || {
+            write(&path)?;
+            Ok(Outcome::FileWritten(kind, origin))
+        })?;
+        self.export_ui.destination = Some(destination);
+        self.export_ui.file_kind = Some(kind);
+        Ok(())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(super) fn choose_document_export(&mut self, format: Format) {
         if self.document_export_busy() {
             return;
         }
-        let (key, filter, extension, filename) = match format {
-            Format::Png => ("export_png", "PNG", "png", "network.png"),
-            Format::Pdf => ("export_pdf", "PDF", "pdf", "network-report.pdf"),
-            Format::Diagnostic => (
-                "diagnostic_export",
-                "JSON",
-                "json",
-                "sinesi-diagnostic.json",
-            ),
+        let filename = format.dialog().3;
+        let result = match format {
+            Format::Png => self.begin_png_export(filename.into()),
+            Format::Pdf => self.begin_pdf_export(filename.into()),
+            Format::File(kind) => self.begin_file_export(filename.into(), kind),
+            Format::Diagnostic => Err("browser.native_only".into()),
         };
+        if let Err(error) = result {
+            if matches!(format, Format::File(_)) {
+                self.set_file_export_error(error);
+            } else {
+                self.export_ui.error = Some(error);
+            }
+        }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(super) fn choose_document_export(&mut self, format: Format) {
+        if self.document_export_busy() {
+            return;
+        }
+        let (key, filter, extension, filename) = format.dialog();
         let title = self.language.text(key).to_owned();
-        if let Err(error) = self.export_ui.start("document-destination", move || {
-            let file = pollster::block_on(
+        if let Err(error) = self.begin_export_selection(format, move || {
+            pollster::block_on(
                 rfd::AsyncFileDialog::new()
                     .set_title(title)
                     .add_filter(filter, &[extension])
                     .set_file_name(filename)
                     .save_file(),
-            );
-            Ok(Outcome::Chosen(
-                file.map(|f| f.path().to_path_buf()),
-                format,
-            ))
+            )
+            .map(|f| f.path().to_path_buf())
         }) {
             self.journal.record(TechnicalEvent::ExportFailed);
             if format == Format::Diagnostic {
                 self.error = Some("diagnostic.export_failed".into());
+            } else if matches!(format, Format::File(_)) {
+                self.set_file_export_error(error);
             } else {
                 self.export_ui.error = Some(error);
             }
+        }
+    }
+}
+
+pub(super) fn write_export(
+    path: &std::path::Path,
+    mime: &str,
+    bytes: &[u8],
+    runtime: bool,
+) -> Result<(), String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let _ = mime;
+        if runtime {
+            sns_project::atomic_write_runtime(path, bytes)
+        } else {
+            sns_project::atomic_write(path, bytes)
+        }
+        .map_err(|error| error.to_string())
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let maximum = if runtime {
+            sns_project::MAX_RUNTIME_DOCUMENT_BYTES
+        } else {
+            sns_project::MAX_DOCUMENT_BYTES
+        };
+        if bytes.len() as u64 > maximum {
+            return Err("resource.limit_exceeded".into());
+        }
+        let filename = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .ok_or("fs.invalid_path")?;
+        host_browser::download(filename, mime, bytes)
+    }
+}
+
+#[cfg(test)]
+mod accessibility_tests {
+    use super::*;
+    use egui_kittest::{
+        Harness,
+        kittest::{NodeT as _, Queryable as _},
+    };
+    use std::time::{Duration, Instant};
+
+    fn press(h: &mut Harness<'_, Workbench>, label: &str) {
+        h.get_by_label(label).focus();
+        h.step();
+        assert!(
+            h.get_by_label(label).accesskit_node().is_focused(),
+            "{label}"
+        );
+        h.key_press(egui::Key::Enter);
+        h.step();
+    }
+
+    #[test]
+    fn keyboard_classroom_mission_trace_and_export_restore_focus_at_150_percent() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = Workbench::new().unwrap();
+        let language = Language::Fr;
+        app.choose_language(language);
+        app.choose_representation(true);
+        app.preferences_ui.display.scale_percent = 150;
+        let mut h = Harness::builder()
+            .with_size((1560., 1060.))
+            .with_max_steps(60)
+            .build_ui_state(|ui, app| app.show(ui), app);
+        h.run();
+        press(&mut h, language.text("missions"));
+        let mission_label = format!("{} · Le câble oublié", language.text("mission_start"));
+        press(&mut h, &mission_label);
+        h.state_mut().wait_for_worker().unwrap();
+        h.run();
+        assert_eq!(
+            h.query_all_by_label_contains(language.text("mission_todo"))
+                .count(),
+            2
+        );
+        let id = |value| Id::new(value).unwrap();
+        h.state_mut()
+            .commit_edit(Edit::Connect {
+                a: id("switch-p2"),
+                b: id("host-c-p0"),
+            })
+            .unwrap();
+        h.key_press(egui::Key::F3);
+        h.step();
+        h.state_mut().wait_for_worker().unwrap();
+        h.state_mut().worker.submit(Job::Command(Command::Ping {
+            source: id("host-a"),
+            destination: "192.168.1.4".into(),
+            ttl: 64,
+        }));
+        h.state_mut().wait_for_worker().unwrap();
+        for _ in 0..90 {
+            if h.state()
+                .trace()
+                .iter()
+                .any(|e| e.kind == "icmp.echo.reply")
+            {
+                break;
+            }
+            h.state_mut().worker.submit(Job::Step);
+            h.state_mut().wait_for_worker().unwrap();
+        }
+        h.run();
+        h.get_by_label(language.text("mission_complete"));
+        let event = h
+            .state()
+            .trace()
+            .iter()
+            .find(|e| e.kind == "icmp.echo.requested")
+            .unwrap()
+            .clone();
+        h.state_mut()
+            .choose_level(sns_settings::display::Level::Expert);
+        h.run();
+        h.get_by_label(language.text("topology")).focus();
+        h.step();
+        h.key_press(egui::Key::Tab);
+        h.step();
+        assert!(
+            h.get_by_label(language.text("exchanges"))
+                .accesskit_node()
+                .is_focused()
+        );
+        h.key_press(egui::Key::Enter);
+        h.step();
+        h.get_by_label(language.text("filter"))
+            .set_text_value_accesskit(&event.kind);
+        h.run();
+        let sequence = event.sequence.0.to_string();
+        press(&mut h, &sequence);
+        h.get_by_label(&format!(
+            "{} · {}",
+            event.run_id.as_str(),
+            event.event_id.as_str()
+        ));
+        #[cfg(feature = "ui-snapshots")]
+        h.snapshot("t03-classe-clavier-trace-fr");
+
+        press(&mut h, language.text("export_network"));
+        h.run();
+        h.get_by_label(language.text("export_pdf")).focus();
+        h.step();
+        let pdf_button = h.ctx.memory(|memory| memory.focused()).unwrap();
+        let (release, wait) = mpsc::channel();
+        let path = dir.path().join("cours-clavier.pdf");
+        let selected = path.clone();
+        h.state_mut()
+            .begin_export_selection(Format::Pdf, move || {
+                wait.recv().unwrap();
+                Some(selected)
+            })
+            .unwrap();
+        h.state_mut().export_ui.restore_focus = Some(pdf_button);
+        h.step();
+        h.get_by_label(language.text("document_export_working"));
+        release.send(()).unwrap();
+        let limit = Instant::now() + Duration::from_secs(10);
+        while h.state().document_export_busy() {
+            h.step();
+            assert!(Instant::now() < limit);
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        h.step();
+        assert!(
+            h.get_by_label(language.text("export_pdf"))
+                .accesskit_node()
+                .is_focused()
+        );
+        assert!(h.state().pdf_export_receipt().unwrap().packet_rows > 0);
+        assert!(std::fs::read(&path).unwrap().starts_with(b"%PDF-"));
+        h.get_by_label_contains(language.text("report_saved"));
+        #[cfg(feature = "ui-snapshots")]
+        h.snapshot("t03-classe-clavier-rapport-fr");
+        h.key_press(egui::Key::Escape);
+        h.step();
+        assert!(h.query_by_label(language.text("export_pdf")).is_none());
+        assert!(
+            h.get_by_label(language.text("export_network"))
+                .accesskit_node()
+                .is_focused()
+        );
+        if let Some(output) = std::env::var_os("SNS_RECORD_T03") {
+            std::fs::copy(path, output).unwrap();
         }
     }
 }

@@ -141,6 +141,14 @@ pub enum AppCommand {
         application: Id,
         software: Software,
     },
+    InstallExtension {
+        application: Id,
+        extension: Id,
+    },
+    SetExtensionActive {
+        application: Id,
+        active: bool,
+    },
     Uninstall {
         application: Id,
     },

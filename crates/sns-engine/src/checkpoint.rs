@@ -10,6 +10,13 @@ pub struct Checkpoint {
     pub runtime_state: serde_json::Value,
     pub runtime_sha256: String,
 }
+
+fn runtime_hash(state: &serde_json::Value) -> Result<String, Diagnostic> {
+    let bytes = serde_json::to_vec(&canonical_json(state.clone()))
+        .map_err(|_| Diagnostic::new("checkpoint.invalid_state", "state"))?;
+    Ok(format!("{:x}", Sha256::digest(bytes)))
+}
+
 impl Engine {
     pub fn recording(&self) -> Result<Recording, Diagnostic> {
         if self.recording.overflow
@@ -27,14 +34,7 @@ impl Engine {
         }
         let recording = self.recording()?;
         let runtime_state = self.checkpoint_state()?;
-        let runtime_sha256 = format!(
-            "{:x}",
-            Sha256::digest(
-                serde_json::to_vec(&canonical_json(runtime_state.clone()))
-                    .map_err(|_| Diagnostic::new("checkpoint.invalid_state", "state"))?
-            )
-        );
-        let result = Checkpoint {
+        let mut result = Checkpoint {
             checkpoint_version: recording.recording_version,
             state_encoding: if recording.wait_factor.is_default() {
                 "structural-json-v1"
@@ -43,16 +43,27 @@ impl Engine {
             }
             .into(),
             recording,
+            runtime_sha256: runtime_hash(&runtime_state)?,
             runtime_state,
-            runtime_sha256,
         };
-        if serde_json::to_vec(&result).map_or(true, |v| v.len() > MAX_CHECKPOINT_BYTES) {
-            return Err(Diagnostic::new("resource.limit_exceeded", "checkpoint"));
+        let remaining_bytes = MAX_CHECKPOINT_BYTES - result.checked_size()?;
+        match self.add_checkpoint_modules(&mut result.runtime_state, remaining_bytes)? {
+            Some(0) => {}
+            Some(_) => result.runtime_sha256 = runtime_hash(&result.runtime_state)?,
+            None => result.runtime_state = self.checkpoint_state()?,
         }
         Ok(result)
     }
 }
 impl Checkpoint {
+    fn checked_size(&self) -> Result<usize, Diagnostic> {
+        serde_json::to_vec(self)
+            .ok()
+            .map(|bytes| bytes.len())
+            .filter(|size| *size <= MAX_CHECKPOINT_BYTES)
+            .ok_or_else(|| Diagnostic::new("resource.limit_exceeded", "checkpoint"))
+    }
+
     /// The untrusted state tree is never deserialized into internal protocol objects.
     /// Validated inputs reconstruct reachable state; every exported state field must then match.
     pub fn restore(&self) -> Result<Engine, Diagnostic> {
@@ -64,28 +75,24 @@ impl Checkpoint {
         {
             return Err(Diagnostic::new("checkpoint.incompatible", "checkpoint"));
         }
-        if serde_json::to_vec(self).map_or(true, |v| v.len() > MAX_CHECKPOINT_BYTES) {
-            return Err(Diagnostic::new("resource.limit_exceeded", "checkpoint"));
-        }
-        let hash = format!(
-            "{:x}",
-            Sha256::digest(
-                serde_json::to_vec(&canonical_json(self.runtime_state.clone()))
-                    .map_err(|_| Diagnostic::new("checkpoint.invalid_state", "state"))?
-            )
-        );
-        if hash != self.runtime_sha256 {
+        let supplied_size = self.checked_size()?;
+        if runtime_hash(&self.runtime_state)? != self.runtime_sha256 {
             return Err(Diagnostic::new("checkpoint.corrupt", "state_hash"));
         }
         let mut e = self.recording.replay()?;
-        let reconstructed_hash = format!(
-            "{:x}",
-            Sha256::digest(
-                serde_json::to_vec(&canonical_json(e.checkpoint_state()?))
-                    .map_err(|_| Diagnostic::new("checkpoint.invalid_state", "state"))?
-            )
-        );
-        if e.state != RunState::Paused || reconstructed_hash != self.runtime_sha256 {
+        if e.state != RunState::Paused {
+            return Err(Diagnostic::new(
+                "checkpoint.incompatible",
+                "reconstructed_state",
+            ));
+        }
+        let mut reconstructed = e.checkpoint_state()?;
+        if runtime_hash(&reconstructed)? != self.runtime_sha256
+            && (e
+                .add_checkpoint_modules(&mut reconstructed, supplied_size)?
+                .is_none_or(|bytes| bytes == 0)
+                || runtime_hash(&reconstructed)? != self.runtime_sha256)
+        {
             return Err(Diagnostic::new(
                 "checkpoint.incompatible",
                 "reconstructed_state",

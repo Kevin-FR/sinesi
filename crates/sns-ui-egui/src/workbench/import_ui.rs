@@ -17,15 +17,21 @@ impl ImportUi {
             return Err(Diagnostic::new("import.busy", "import"));
         }
         let (tx, rx) = mpsc::sync_channel(1);
+        #[cfg(not(target_arch = "wasm32"))]
         std::thread::Builder::new()
             .name("sinesi-import".into())
             .spawn(move || {
                 let _ = tx.send(job());
             })
             .map_err(|_| Diagnostic::new("import.worker_failed", "import"))?;
+        #[cfg(target_arch = "wasm32")]
+        wasm_bindgen_futures::spawn_local(async move {
+            let _ = tx.send(job());
+        });
         self.receiver = Some(rx);
         Ok(())
     }
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn file(&mut self, path: PathBuf) -> Result<(), Diagnostic> {
         self.start(move || {
             use std::io::Read as _;
@@ -60,7 +66,7 @@ impl Workbench {
         bytes: Vec<u8>,
         source_name: String,
     ) -> Result<(), Diagnostic> {
-        if self.runtime_busy() || self.document_load.is_some() {
+        if self.runtime_busy() || self.document_load.is_some() || self.project_save_busy() {
             return Err(Diagnostic::new("state.pending_commands", "runtime"));
         }
         self.import_ui
@@ -107,7 +113,9 @@ impl Workbench {
             return;
         };
         let mut close_report = false;
-        let mut export_path = None;
+        let mut export = false;
+        let busy = self.document_export_busy();
+        let exporting = self.file_export_busy(file_export::FileExport::ImportReport);
         egui::Window::new(l.text("import_report"))
             .id(egui::Id::unique("filius-import-report"))
             .default_size((850., 620.))
@@ -138,13 +146,12 @@ impl Workbench {
                     )
                     .unwrap(),
                 );
-                if ui.button(l.text("import_export_report")).clicked()
-                    && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("JSON", &["json"])
-                        .set_file_name("import-report.json")
-                        .save_file()
-                {
-                    export_path = Some(path);
+                export = ui
+                    .add_enabled(!busy, egui::Button::new(l.text("import_export_report")))
+                    .clicked();
+                if exporting {
+                    ui.spinner();
+                    ui.label(l.text("document_export_working"));
                 }
                 egui::CollapsingHeader::new(l.text("import_issues"))
                     .default_open(true)
@@ -185,16 +192,8 @@ impl Workbench {
                     }
                 });
             });
-        if let Some(path) = export_path {
-            let result = self
-                .export_output_allowed(&path)
-                .and_then(|()| serde_json::to_vec_pretty(report).map_err(|e| e.to_string()))
-                .and_then(|bytes| {
-                    sns_project::atomic_write(&path, &bytes).map_err(|e| e.to_string())
-                });
-            if let Err(e) = result {
-                self.error = Some(e);
-            }
+        if export {
+            self.choose_file_export(file_export::FileExport::ImportReport);
         }
         if close_report {
             self.import_ui.open = false;

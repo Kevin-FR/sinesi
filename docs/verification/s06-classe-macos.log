@@ -1,0 +1,9 @@
+    Blocking waiting for file lock on artifact directory
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 55.46s
+     Running unittests src/lib.rs (target/debug/deps/sns_ui_egui-f9bcd75b2870f08c)
+
+running 1 test
+test workbench::desktop::file_import::tests::imported_classroom_image_reaches_the_web_client_and_exports_match_the_trace ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.71s
+

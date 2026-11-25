@@ -197,6 +197,38 @@
               "$ref": "#/$defs/ipv4"
             }
           ]
+        },
+        "ipv6": {
+          "type": "object",
+          "properties": {
+            "addresses": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "address": {
+                    "type": "string",
+                    "format": "ipv6"
+                  },
+                  "prefix_length": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 128,
+                    "default": 64
+                  }
+                },
+                "required": [
+                  "address"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "addresses"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -482,6 +514,78 @@
         }
       ]
     },
+    "vid": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4094
+    },
+    "switching": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ports": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "cost": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 19 },
+              "vlan": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["mode", "vid"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": { "const": "access" },
+                      "vid": { "$ref": "#/$defs/vid" }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["mode", "allowed"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": { "const": "trunk" },
+                      "allowed": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 128,
+                        "uniqueItems": true,
+                        "items": { "$ref": "#/$defs/vid" }
+                      },
+                      "native": { "$ref": "#/$defs/vid", "default": 1 }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "stp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "priorities": {
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/id" },
+              "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 61440, "multipleOf": 4096 }
+            },
+            "timers": {
+              "type": "object",
+              "required": ["hello_s", "max_age_s", "forward_delay_s"],
+              "additionalProperties": false,
+              "properties": {
+                "hello_s": { "type": "integer", "minimum": 1, "maximum": 10 },
+                "max_age_s": { "type": "integer", "minimum": 6, "maximum": 40 },
+                "forward_delay_s": { "type": "integer", "minimum": 4, "maximum": 30 }
+              }
+            }
+          }
+        }
+      }
+    },
     "project": {
       "type": "object",
       "properties": {
@@ -495,7 +599,8 @@
             6,
             7,
             8,
-            9
+            9,
+            10
           ]
         },
         "semantic_profile": {
@@ -508,11 +613,15 @@
             "sns-educational-private-v1",
             "sns-educational-applications-v1",
             "sns-educational-presentation-v1",
-            "sns-educational-documentation-v1"
+            "sns-educational-documentation-v1",
+            "sns-educational-advanced-v1"
           ]
         },
         "project_id": {
           "$ref": "#/$defs/id"
+        },
+        "switching": {
+          "$ref": "#/$defs/switching"
         },
         "name": {
           "type": "string",
@@ -723,6 +832,16 @@
                   "const": "sns-educational-documentation-v1"
                 }
               }
+            },
+            {
+              "properties": {
+                "schema_version": {
+                  "const": 10
+                },
+                "semantic_profile": {
+                  "const": "sns-educational-advanced-v1"
+                }
+              }
             }
           ]
         },
@@ -766,6 +885,42 @@
                     "required": [
                       "style"
                     ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "schema_version": {
+                "maximum": 9
+              }
+            }
+          },
+          "then": {
+            "not": { "required": ["switching"] },
+            "properties": {
+              "devices": {
+                "items": {
+                  "properties": {
+                    "network": {
+                      "properties": {
+                        "firewall": {
+                          "properties": { "stateful": { "const": false } }
+                        }
+                      }
+                    },
+                    "interfaces": {
+                      "items": {
+                        "not": {
+                          "required": [
+                            "ipv6"
+                          ]
+                        }
+                      }
+                    }
                   }
                 }
               }
@@ -1335,6 +1490,70 @@
               "required": [
                 "device",
                 "symbol"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "icmpv6.ping"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "$ref": "#/$defs/id"
+                },
+                "destination": {
+                  "type": "string",
+                  "format": "ipv6"
+                },
+                "hop_limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 255
+                },
+                "interface": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "source",
+                "destination",
+                "hop_limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ndp.clear"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "device"
               ],
               "additionalProperties": false
             }
@@ -2208,6 +2427,7 @@
     "firewall": {
       "type": "object",
       "properties": {
+        "stateful": { "type": "boolean", "default": false },
         "enabled": {
           "type": "boolean"
         },
@@ -3166,6 +3386,46 @@
             "operation",
             "application",
             "command"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "install_extension"
+            },
+            "application": {
+              "$ref": "#/$defs/id"
+            },
+            "extension": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "operation",
+            "application",
+            "extension"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "operation": {
+              "const": "set_extension_active"
+            },
+            "application": {
+              "$ref": "#/$defs/id"
+            },
+            "active": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "operation",
+            "application",
+            "active"
           ],
           "additionalProperties": false
         }
@@ -4722,6 +4982,70 @@
             "payload"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "icmpv6.ping"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "$ref": "#/$defs/id"
+                },
+                "destination": {
+                  "type": "string",
+                  "format": "ipv6"
+                },
+                "hop_limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 255
+                },
+                "interface": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "source",
+                "destination",
+                "hop_limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ndp.clear"
+            },
+            "payload": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "$ref": "#/$defs/id"
+                }
+              },
+              "required": [
+                "device"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "payload"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -5360,7 +5684,7 @@
           "type": "object",
           "properties": {
             "operation": {
-              "const": "purge_nat"
+              "enum": ["purge_nat", "purge_conntrack"]
             }
           },
           "required": [

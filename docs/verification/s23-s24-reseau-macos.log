@@ -1,0 +1,50 @@
+   Compiling sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.58s
+     Running tests/ipv6.rs (target/debug/deps/ipv6-289639ef9a6066cc)
+
+running 4 tests
+test timeout_loopback_and_invalid_hop_limit_have_distinct_outcomes ... ok
+test terminal_uses_the_dual_stack_and_reads_the_live_neighbor_cache ... ok
+test neighbors_reuse_cache_then_renew_expire_and_purge_at_virtual_times ... ok
+test double_stack_lan_resolves_one_multicast_neighbor_for_two_probes ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/lan.rs (target/debug/deps/lan-a74c15438d0cef56)
+
+running 11 tests
+test lan_quota_failure_rolls_back_state_rng_queue_and_trace ... ok
+test lan_time_overflow_leaves_failing_delivery_unconsumed ... ok
+test local_subnets_gateway_masks_and_errors ... ok
+test direct_example_resolves_arp_and_replies_over_its_only_cable ... ok
+test gateway_emits_wire_icmp_time_exceeded_and_unreachable ... ok
+test loop_protection_is_bounded_and_explained ... ok
+test configurable_sat_retention_and_arp_coalescing_keep_correlations ... ok
+test r_lan_arp_learning_unicast_cache_and_purge ... ok
+test all_three_hosts_exchange_and_shuffled_storage_preserves_seeded_trace ... ok
+test paused_step_loss_timeouts_and_ten_clean_restarts ... ok
+test deterministic_step_chunks_and_speeds_are_identical ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/switching.rs (target/debug/deps/switching-603a8f705fa14e62)
+
+running 4 tests
+test a_native_mismatch_is_visible_and_uses_the_receiving_port_vlan ... ok
+test trunk_carries_a_single_tag_and_rejects_an_unlisted_vlan ... ok
+test router_joins_two_access_vlans_using_two_physical_interfaces ... ok
+test access_ports_confine_arp_and_learning_to_each_vlan ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Compiling sns-protocols v0.1.0 (/Users/kevin/Web/SNS/crates/sns-protocols)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.02s
+     Running unittests src/lib.rs (target/debug/deps/sns_protocols-9545501ff2ac33c6)
+
+running 1 test
+test switching::tests::the_same_learned_address_has_independent_ports_and_expiry_per_vlan ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

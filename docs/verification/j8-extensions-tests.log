@@ -1,0 +1,13 @@
+   Compiling sns-i18n v0.1.0 (/Users/kevin/Web/SNS/crates/sns-i18n)
+   Compiling sns-apps v0.1.0 (/Users/kevin/Web/SNS/crates/sns-apps)
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+   Compiling sns-topology v0.1.0 (/Users/kevin/Web/SNS/crates/sns-topology)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 41.33s
+     Running tests/extensions.rs (target/debug/deps/extensions-fa9483f2914275e7)
+
+running 2 tests
+test incompatible_or_undeclared_capabilities_and_limits_leave_other_apps_live ... ok
+test compile_install_save_reopen_echo_replay_and_remove ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+

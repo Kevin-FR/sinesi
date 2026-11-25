@@ -1,0 +1,345 @@
+{
+  "mission_version": 1,
+  "id": "absent-ipv6-neighbor",
+  "chapter": 3,
+  "order": 1,
+  "title": {
+    "fr": "Le voisin IPv6 introuvable",
+    "en": "The missing IPv6 neighbor",
+    "es": "El vecino IPv6 desaparecido",
+    "it": "Il vicino IPv6 introvabile",
+    "pt": "O vizinho IPv6 em falta",
+    "de": "Der fehlende IPv6-Nachbar"
+  },
+  "brief": {
+    "fr": "Depuis le terminal de A, envoie un ping à 2001:db8:1::3 et observe la sollicitation de voisin. Corrige l’adresse statique de B et relance le ping. Les deux postes doivent aussi pouvoir communiquer en IPv4.",
+    "en": "From A’s terminal, ping 2001:db8:1::3 and watch the neighbor solicitation. Fix B’s static address and repeat the ping. Both hosts should also communicate over IPv4.",
+    "es": "Desde el terminal de A, haz ping a 2001:db8:1::3 y observa la solicitud de vecino. Corrige la dirección estática de B y repite el ping. Los dos equipos también deben comunicarse por IPv4.",
+    "it": "Dal terminale di A, esegui il ping a 2001:db8:1::3 e osserva la richiesta di vicino. Correggi l’indirizzo statico di B e ripeti il ping. I due dispositivi devono comunicare anche tramite IPv4.",
+    "pt": "No terminal de A, faz ping a 2001:db8:1::3 e observa a solicitação de vizinho. Corrige o endereço estático de B e repete o ping. Os dois postos também devem comunicar por IPv4.",
+    "de": "Sende in As Terminal einen Ping an 2001:db8:1::3 und beobachte die Nachbaranfrage. Korrigiere Bs statische Adresse und wiederhole den Ping. Beide Rechner sollen auch über IPv4 kommunizieren."
+  },
+  "project": {
+    "schema_version": 10,
+    "semantic_profile": "sns-educational-advanced-v1",
+    "project_id": "mission-neighbor-ipv6",
+    "name": "IPv6 · NDP",
+    "devices": [
+      {
+        "id": "host-a",
+        "kind": "workstation",
+        "label": "A",
+        "interfaces": [
+          {
+            "id": "host-a-p0",
+            "mac": "02:00:00:00:00:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.2",
+              "prefix_length": 24
+            },
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:1::2",
+                  "prefix_length": 64
+                }
+              ]
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [
+          {
+            "id": "a-terminal",
+            "kind": "terminal",
+            "config": {}
+          }
+        ],
+        "files": []
+      },
+      {
+        "id": "host-b",
+        "kind": "notebook",
+        "label": "B",
+        "interfaces": [
+          {
+            "id": "host-b-p0",
+            "mac": "02:00:00:00:01:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.3",
+              "prefix_length": 24
+            },
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:1::30",
+                  "prefix_length": 64
+                }
+              ]
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "host-c",
+        "kind": "workstation",
+        "label": "C",
+        "interfaces": [
+          {
+            "id": "host-c-p0",
+            "mac": "02:00:00:00:02:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.4",
+              "prefix_length": 24
+            },
+            "ipv6": {
+              "addresses": []
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "switch",
+        "kind": "switch",
+        "label": "Commutateur",
+        "interfaces": [
+          {
+            "id": "switch-p0",
+            "mac": "02:00:00:00:03:01",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p1",
+            "mac": "02:00:00:00:03:02",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p2",
+            "mac": "02:00:00:00:03:03",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p3",
+            "mac": "02:00:00:00:03:04",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p4",
+            "mac": "02:00:00:00:03:05",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p5",
+            "mac": "02:00:00:00:03:06",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p6",
+            "mac": "02:00:00:00:03:07",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p7",
+            "mac": "02:00:00:00:03:08",
+            "medium": "ethernet",
+            "ipv4": null
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      }
+    ],
+    "links": [
+      {
+        "id": "cable-host-a",
+        "endpoints": [
+          "host-a-p0",
+          "switch-p0"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-b",
+        "endpoints": [
+          "host-b-p0",
+          "switch-p1"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-c",
+        "endpoints": [
+          "host-c-p0",
+          "switch-p2"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      }
+    ],
+    "layout": {
+      "devices": [
+        {
+          "device_id": "host-a",
+          "x": 120,
+          "y": 100
+        },
+        {
+          "device_id": "host-b",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "device_id": "host-c",
+          "x": 420,
+          "y": 320
+        },
+        {
+          "device_id": "switch",
+          "x": 230,
+          "y": 220
+        }
+      ]
+    },
+    "annotations": [],
+    "resources": [],
+    "extensions": [],
+    "lan": {
+      "host-a": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-b": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-c": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "switch": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      }
+    }
+  },
+  "objectives": [
+    {
+      "id": "address",
+      "text": {
+        "fr": "Configurer 2001:db8:1::3/64 sur B.",
+        "en": "Configure 2001:db8:1::3/64 on B.",
+        "es": "Configurar 2001:db8:1::3/64 en B.",
+        "it": "Configura 2001:db8:1::3/64 su B.",
+        "pt": "Configurar 2001:db8:1::3/64 em B.",
+        "de": "2001:db8:1::3/64 auf B einrichten."
+      },
+      "explain": {
+        "fr": "Dans la fiche de B, vérifie l’adresse IPv6 de host-b-p0. A sollicite l’adresse se terminant par ::3.",
+        "en": "Check the IPv6 address of host-b-p0 in B’s settings. A is soliciting the address ending in ::3.",
+        "es": "Comprueba la dirección IPv6 de host-b-p0 en la ficha de B. A solicita la dirección que termina en ::3.",
+        "it": "Controlla l’indirizzo IPv6 di host-b-p0 nella scheda di B. A cerca l’indirizzo che termina con ::3.",
+        "pt": "Verifica o endereço IPv6 de host-b-p0 na ficha de B. A solicita o endereço que termina em ::3.",
+        "de": "Prüfe in Bs Einstellungen die IPv6-Adresse von host-b-p0. A fragt nach der Adresse mit der Endung ::3."
+      },
+      "check": {
+        "kind": "ipv6_address",
+        "device": "host-b",
+        "interface": "host-b-p0",
+        "address": "2001:db8:1::3",
+        "prefix_length": 64
+      }
+    },
+    {
+      "id": "ping-ipv6",
+      "text": {
+        "fr": "Recevoir sur A la réponse de B en IPv6.",
+        "en": "Receive B’s IPv6 reply on A.",
+        "es": "Recibir en A la respuesta IPv6 de B.",
+        "it": "Ricevi su A la risposta IPv6 di B.",
+        "pt": "Receber em A a resposta IPv6 de B.",
+        "de": "Bs IPv6-Antwort auf A empfangen."
+      },
+      "explain": {
+        "fr": "Le récit indique si le voisin répond à la sollicitation. Après la correction, reteste avec ping -c 1 2001:db8:1::3 depuis A.",
+        "en": "The journey shows whether the neighbor answers the solicitation. After fixing the address, run ping -c 1 2001:db8:1::3 again from A.",
+        "es": "El recorrido muestra si el vecino responde a la solicitud. Tras corregir la dirección, ejecuta otra vez ping -c 1 2001:db8:1::3 desde A.",
+        "it": "Il percorso mostra se il vicino risponde alla richiesta. Dopo la correzione, esegui di nuovo ping -c 1 2001:db8:1::3 da A.",
+        "pt": "O percurso mostra se o vizinho responde à solicitação. Depois da correção, executa novamente ping -c 1 2001:db8:1::3 em A.",
+        "de": "Der Paketweg zeigt, ob der Nachbar antwortet. Führe nach der Korrektur auf A erneut ping -c 1 2001:db8:1::3 aus."
+      },
+      "check": {
+        "kind": "echo_reply",
+        "device": "host-a",
+        "from": "2001:db8:1::3"
+      }
+    },
+    {
+      "id": "ping-ipv4",
+      "text": {
+        "fr": "Recevoir sur A la réponse de B en IPv4.",
+        "en": "Receive B’s IPv4 reply on A.",
+        "es": "Recibir en A la respuesta IPv4 de B.",
+        "it": "Ricevi su A la risposta IPv4 di B.",
+        "pt": "Receber em A a resposta IPv4 de B.",
+        "de": "Bs IPv4-Antwort auf A empfangen."
+      },
+      "explain": {
+        "fr": "Envoie ping -c 1 192.168.1.3 depuis A pour vérifier l’IPv4.",
+        "en": "Run ping -c 1 192.168.1.3 from A to check IPv4.",
+        "es": "Ejecuta ping -c 1 192.168.1.3 desde A para comprobar IPv4.",
+        "it": "Esegui ping -c 1 192.168.1.3 da A per verificare IPv4.",
+        "pt": "Executa ping -c 1 192.168.1.3 em A para verificar o IPv4.",
+        "de": "Führe auf A ping -c 1 192.168.1.3 aus, um IPv4 zu prüfen."
+      },
+      "check": {
+        "kind": "echo_reply",
+        "device": "host-a",
+        "from": "192.168.1.3"
+      }
+    }
+  ],
+  "hints": [
+    {
+      "fr": "Compare les deux derniers chiffres de l’adresse IPv6 de B avec la cible du ping.",
+      "en": "Compare the end of B’s IPv6 address with the ping target.",
+      "es": "Compara el final de la dirección IPv6 de B con el destino del ping.",
+      "it": "Confronta la fine dell’indirizzo IPv6 di B con la destinazione del ping.",
+      "pt": "Compara o fim do endereço IPv6 de B com o destino do ping.",
+      "de": "Vergleiche das Ende von Bs IPv6-Adresse mit dem Ping-Ziel."
+    }
+  ]
+}

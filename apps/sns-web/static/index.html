@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinesi</title>
+<link rel="icon" href="data:,">
+<style>
+    :root { color-scheme: dark; color: #eef2ff; background: #1a1a1a; }
+    body { margin: 0; font: 16px system-ui, sans-serif; }
+    #message { margin: 1rem; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    [hidden] { display: none; }
+</style>
+</head>
+<body>
+<p id="message" role="status">Chargement de l’atelier Sinesi…</p>
+<canvas id="workbench" aria-label="Atelier réseau Sinesi" hidden></canvas>
+<script type="module" src="./startup.js"></script>
+</body>
+</html>

@@ -1,0 +1,918 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/collab-message.schema.json",
+  "title": "Sinesi local editing protocol 1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "join"
+        },
+        "payload": {
+          "$ref": "#/$defs/join"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "intent"
+        },
+        "payload": {
+          "$ref": "#/$defs/request"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "accepted"
+        },
+        "payload": {
+          "$ref": "#/$defs/accepted"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "rejected"
+        },
+        "payload": {
+          "$ref": "#/$defs/rejected"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "snapshot"
+        },
+        "payload": {
+          "$ref": "#/$defs/snapshot"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "lease_request"
+        },
+        "payload": {
+          "$ref": "#/$defs/lease_request"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "type",
+        "payload"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": 1
+        },
+        "type": {
+          "const": "lease_state"
+        },
+        "payload": {
+          "$ref": "#/$defs/lease_state"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "intent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "kind",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "type": {
+              "const": "add_device"
+            },
+            "kind": {
+              "enum": [
+                "workstation",
+                "notebook",
+                "switch",
+                "router",
+                "gateway",
+                "modem"
+              ]
+            },
+            "label": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 4096
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "x": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "y": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "positions"
+          ],
+          "properties": {
+            "type": {
+              "const": "move"
+            },
+            "positions": {
+              "type": "array",
+              "maxItems": 1024,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "device_id",
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "device_id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "x": {
+                    "type": "number",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  },
+                  "y": {
+                    "type": "number",
+                    "minimum": -1000000,
+                    "maximum": 1000000
+                  }
+                }
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selection",
+            "alignment"
+          ],
+          "properties": {
+            "type": {
+              "const": "align"
+            },
+            "selection": {
+              "type": "array",
+              "maxItems": 5120,
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "alignment": {
+              "enum": [
+                "left",
+                "horizontal_center",
+                "right",
+                "top",
+                "vertical_center",
+                "bottom",
+                "distribute_horizontal",
+                "distribute_vertical"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selection",
+            "dx",
+            "dy"
+          ],
+          "properties": {
+            "type": {
+              "const": "duplicate"
+            },
+            "selection": {
+              "type": "array",
+              "maxItems": 5120,
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "dx": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "dy": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "device",
+            "lan"
+          ],
+          "properties": {
+            "type": {
+              "const": "configure"
+            },
+            "device": {
+              "type": "object"
+            },
+            "lan": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "configuration"
+          ],
+          "properties": {
+            "type": {
+              "const": "configure_switching"
+            },
+            "configuration": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "a",
+            "b"
+          ],
+          "properties": {
+            "type": {
+              "const": "connect"
+            },
+            "a": {
+              "$ref": "#/$defs/id"
+            },
+            "b": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "device",
+            "count"
+          ],
+          "properties": {
+            "type": {
+              "const": "resize_interfaces"
+            },
+            "device": {
+              "$ref": "#/$defs/id"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 32
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "device",
+            "a",
+            "b"
+          ],
+          "properties": {
+            "type": {
+              "const": "swap_interfaces"
+            },
+            "device": {
+              "$ref": "#/$defs/id"
+            },
+            "a": {
+              "$ref": "#/$defs/id"
+            },
+            "b": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selection"
+          ],
+          "properties": {
+            "type": {
+              "const": "delete"
+            },
+            "selection": {
+              "type": "array",
+              "maxItems": 5120,
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "device"
+          ],
+          "properties": {
+            "type": {
+              "const": "disconnect"
+            },
+            "device": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "annotation"
+          ],
+          "properties": {
+            "type": {
+              "const": "annotate"
+            },
+            "annotation": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "kind",
+            "text",
+            "x",
+            "y"
+          ],
+          "properties": {
+            "type": {
+              "const": "add_annotation"
+            },
+            "kind": {
+              "enum": [
+                "text",
+                "rectangle"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 4096
+            },
+            "x": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            },
+            "y": {
+              "type": "number",
+              "minimum": -1000000,
+              "maximum": 1000000
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "device",
+            "symbol"
+          ],
+          "properties": {
+            "type": {
+              "const": "set_symbol"
+            },
+            "device": {
+              "$ref": "#/$defs/id"
+            },
+            "symbol": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "devices",
+            "project_schema_version",
+            "semantic_profile"
+          ],
+          "properties": {
+            "type": {
+              "const": "runtime"
+            },
+            "devices": {
+              "type": "array",
+              "maxItems": 1024,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "device",
+                  "applications",
+                  "files",
+                  "gateway",
+                  "firewall",
+                  "presentation"
+                ],
+                "properties": {
+                  "device": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "applications": {
+                    "type": "array",
+                    "maxItems": 1024,
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "files": {
+                    "type": "array",
+                    "maxItems": 1024,
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "gateway": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "firewall": {
+                    "anyOf": [
+                      {
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "presentation": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "symbol"
+                        ],
+                        "properties": {
+                          "symbol": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 32
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                }
+              },
+              "minItems": 1
+            },
+            "project_schema_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "semantic_profile": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "undo"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "redo"
+            }
+          }
+        }
+      ]
+    },
+    "join": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project_schema_version",
+        "semantic_profile",
+        "pseudonym"
+      ],
+      "properties": {
+        "project_schema_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "semantic_profile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pseudonym": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_id",
+        "base_revision",
+        "intent"
+      ],
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/id"
+        },
+        "base_revision": {
+          "$ref": "#/$defs/decimal"
+        },
+        "intent": {
+          "$ref": "#/$defs/intent"
+        }
+      }
+    },
+    "accepted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "author",
+        "revision",
+        "editor_serial",
+        "project_sha256",
+        "outcome"
+      ],
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/request"
+        },
+        "author": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/decimal"
+        },
+        "editor_serial": {
+          "$ref": "#/$defs/decimal"
+        },
+        "project_sha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "created",
+            "identities",
+            "omitted_links"
+          ],
+          "properties": {
+            "created": {
+              "type": "array",
+              "maxItems": 5120,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "identities": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/id"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "omitted_links": {
+              "type": "array",
+              "maxItems": 4096,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        }
+      }
+    },
+    "rejected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_id",
+        "code",
+        "revision",
+        "entities",
+        "author",
+        "conflicting_revision"
+      ],
+      "properties": {
+        "command_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_.]+$"
+        },
+        "revision": {
+          "$ref": "#/$defs/decimal"
+        },
+        "entities": {
+          "type": "array",
+          "maxItems": 5120,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "author": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "conflicting_revision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "project",
+        "revision",
+        "editor_serial",
+        "project_sha256"
+      ],
+      "properties": {
+        "project": {
+          "type": "object"
+        },
+        "revision": {
+          "$ref": "#/$defs/decimal"
+        },
+        "editor_serial": {
+          "$ref": "#/$defs/decimal"
+        },
+        "project_sha256": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "lease_request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "action"
+      ],
+      "properties": {
+        "device": {
+          "$ref": "#/$defs/id"
+        },
+        "action": {
+          "enum": [
+            "acquire",
+            "release"
+          ]
+        }
+      }
+    },
+    "lease_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "device",
+        "owner",
+        "expires_at_ms"
+      ],
+      "properties": {
+        "device": {
+          "$ref": "#/$defs/id"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expires_at_ms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

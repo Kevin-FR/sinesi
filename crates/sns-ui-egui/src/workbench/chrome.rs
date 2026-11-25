@@ -16,7 +16,10 @@ impl Workbench {
             self.document_load = None;
         }
         if ui.input(|i| i.viewport().close_requested())
-            && (self.session_enabled() || self.document_export_busy() || self.preferences_busy())
+            && (self.session_enabled()
+                || self.document_export_busy()
+                || self.preferences_busy()
+                || self.project_save_busy())
             && !self.close_confirmed
         {
             ui.ctx()
@@ -26,6 +29,32 @@ impl Workbench {
         if self.session_ui.loading {
             ui.spinner();
             ui.label(self.language.text("session_saving"));
+            return;
+        }
+        self.worker.attach_context(ui.ctx());
+        if self.export_selection_busy() {
+            egui::Frame::central_panel(ui.style()).show(ui, |ui| {
+                ui.set_min_size(ui.available_size());
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(self.language.text("document_export_working"));
+                });
+            });
+            return;
+        }
+        self.poll_project_save(ui.ctx());
+        #[cfg(not(target_arch = "wasm32"))]
+        if !self.project_save_busy() && self.document_load.is_none() {
+            self.poll_collaboration(ui.ctx());
+        }
+        if self.project_save_busy() {
+            egui::Frame::central_panel(ui.style()).show(ui, |ui| {
+                ui.set_min_size(ui.available_size());
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(self.language.text("document_saving"));
+                });
+            });
             return;
         }
         self.poll_document_load(ui.ctx());
@@ -49,6 +78,8 @@ impl Workbench {
             return;
         }
         self.import_window(ui.ctx());
+        #[cfg(not(target_arch = "wasm32"))]
+        self.collaboration_window(ui.ctx());
         self.document_export_window(ui.ctx());
         self.worker.attach_context(ui.ctx());
         self.worker.poll();
@@ -58,6 +89,8 @@ impl Workbench {
         }
         self.simulation_error_visible = failed;
         self.sync_applications();
+        #[cfg(target_arch = "wasm32")]
+        self.poll_browser_recovery(ui.ctx());
         if self.close_confirmed {
             if self.session_close_ready(ui.ctx()) {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -66,6 +99,9 @@ impl Workbench {
                 ui.label(self.language.text("session_saving"));
             }
             return;
+        }
+        if self.pending.is_none() && !self.session_ui.close_requested {
+            self.poll_host_file_import(ui.ctx());
         }
         self.link_conditions_window(ui.ctx());
         self.update_activity(ui.ctx());
@@ -90,6 +126,10 @@ impl Workbench {
         egui::Frame::central_panel(ui.style()).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             self.header(ui);
+            #[cfg(target_arch = "wasm32")]
+            if self.browser_recovery.recovered {
+                ui.label(language.text("browser.draft_recovered"));
+            }
             self.hint_strip(ui);
             self.update_mission();
             self.mission_card(ui);
@@ -133,7 +173,22 @@ impl Workbench {
             } else if self.page == Page::Desktop {
                 self.desktop_ui(ui);
             } else if self.page == Page::Tables {
+                self.vlan_sat_table(ui);
+                self.stp_table(ui);
+                self.conntrack_table(ui);
                 egui::ScrollArea::both().show(ui, |ui| {
+                    if self.expert()
+                        && self.worker.current()
+                        && self
+                            .project()
+                            .devices
+                            .iter()
+                            .flat_map(|device| &device.interfaces)
+                            .any(|nic| nic.ipv6.is_some())
+                    {
+                        super::ipv6_ui::show_cache(ui, language, &self.worker.view.neighbors);
+                        ui.separator();
+                    }
                     ui.monospace(&self.worker.view.tables);
                 });
             } else {
@@ -141,6 +196,7 @@ impl Workbench {
             }
         });
         self.application_windows(ui.ctx());
+        self.extensions_window(ui.ctx());
         self.journey_window(ui.ctx());
         self.session_window(ui.ctx());
         self.help_window(ui.ctx());
@@ -160,10 +216,8 @@ impl Workbench {
                         egui::Button::new(language.text("save_continue")),
                     )
                     .clicked()
-                    && self.save(false)
                 {
-                    self.pending = None;
-                    self.replace_now(action);
+                    self.save_then(false, Some(action));
                 }
                 if ui.button(language.text("discard")).clicked() {
                     if matches!(action, Replacement::Close) {
@@ -188,7 +242,7 @@ impl Workbench {
         if !self.close_confirmed {
             self.tick_session(ui.ctx());
         }
-        if self.document_load.is_some() {
+        if self.document_load.is_some() || self.project_save_busy() {
             ui.ctx().request_repaint();
         }
     }

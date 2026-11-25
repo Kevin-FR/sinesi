@@ -40,6 +40,8 @@ L’encodage `structural-json-v1` représente les associations par `{"$entries":
 
 Un checkpoint s’exporte en pause. Sa lecture vérifie version, limites, empreinte et atteignabilité : le journal reconstruit un état dont l’empreinte complète doit correspondre. Un état arbitraire muni d’une empreinte recalculée ne suffit pas. Cette stratégie implique une reprise proportionnelle à l’historique validé; elle ne promet pas un chargement en temps constant.
 
+Pour les extensions actives, l’encodage historique contient les modules compilés. Le lecteur accepte aussi l’encodage compact, qui omet ces modules. Dans les deux cas, l’empreinte doit correspondre à la représentation reconstruite depuis les sources du projet et les commandes du journal. L’export conserve l’encodage historique lorsque le fichier tient dans la limite de taille et essaie l’encodage compact au-delà de cette limite.
+
 La reprise renouvelle la génération et conserve la trace antérieure. Les commandes tardives de l’ancienne génération restent inertes. L’adoption d’une exécution dans l’interface dépasse également les générations déjà utilisées dans cette session. Les identités des commandes émises ensuite évitent celles déjà consommées ou réservées par une action future.
 
 Un journal complet peut prolonger un checkpoint si son origine et son préfixe correspondent exactement. La dernière plage d’événements du préfixe peut avoir été fusionnée avec sa suite; seule la différence est rejouée. Les commandes de cette continuation explicitement choisie sont appliquées à la nouvelle génération. Cela n’autorise pas les commandes tardives ordinaires.

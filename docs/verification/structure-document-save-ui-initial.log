@@ -1,0 +1,217 @@
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.16s
+     Running `target/debug/xtask ui`
++ cargo test -p sns-ui-egui --features ui-snapshots --no-fail-fast --locked --offline
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.73s
+     Running unittests src/lib.rs (target/debug/deps/sns_ui_egui-76c80f8299f5aae3)
+
+running 18 tests
+test workbench::desktop::terminal_text::tests::ping_messages_use_milliseconds_and_a_summary ... ok
+test workbench::desktop::terminal_text::tests::listings_and_unknown_shapes ... ok
+test workbench::desktop::terminal_text::tests::routes_hide_loopback_and_name_the_default_gateway ... ok
+test workbench::desktop::recovery_tests::restored_mail_composer_keeps_new_draft_and_forgets_old_send_acknowledgements ... ok
+test workbench::document::tests::document_open_dispatches_filius_and_scenario_to_their_existing_workers ... ok
+test workbench::document_save::tests::stale_selection_never_writes_or_replaces_a_newer_document ... ok
+test workbench::document_save::tests::saving_to_preferences_is_refused_after_selection_and_preserves_pending_replacement ... ok
+test workbench::measurements::reference_load_100_nodes_150_links_10000_events ... ignored, reference capacity measurement; run explicitly with --nocapture
+test workbench::document::tests::teacher_mission_is_validated_off_frame_installed_and_started_in_the_class_section ... ok
+test workbench::document::tests::document_open_waits_without_blocking_and_installs_a_validated_project ... ok
+test workbench::document::tests::invalid_or_stale_teacher_missions_preserve_the_current_work ... ok
+test workbench::worker::checkpoint_tests::restored_worker_reserves_old_and_future_ids_without_losing_command_acknowledgements ... ok
+test workbench::document::tests::document_open_cancellation_errors_and_stale_results_preserve_edits ... ok
+test workbench::document_save::tests::a_slow_writer_reserves_its_destination_and_only_acknowledges_its_revision ... ok
+test workbench::document_save::tests::selected_and_explicit_paths_share_atomic_write_and_preserve_data_on_error ... ok
+test workbench::document_save::tests::replacement_and_quit_happen_after_a_successful_save_and_preserve_the_saved_project ... ok
+test workbench::document_save::confirmation_tests::save_and_continue_button_waits_for_the_project_write_before_quitting ... ok
+test workbench::document_save::tests::picker_wait_keeps_the_frame_live_and_cancellation_preserves_the_confirmation ... ok
+
+test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 15.60s
+
+     Running tests/annotations.rs (target/debug/deps/annotations-f02296691eadfea9)
+
+running 2 tests
+test an_unapplied_annotation_draft_is_recovered_without_applying_it ... ok
+test notes_and_zones_edit_move_resize_reopen_and_preserve_network_in_six_languages_and_two_views ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.04s
+
+     Running tests/configuration.rs (target/debug/deps/configuration-d5df42d5efe6c034)
+
+running 9 tests
+test public_startup_boundary_refuses_invalid_typed_display_data ... ok
+test ordinary_help_clicks_do_not_persist_geometry_derived_from_temporary_display_options ... ok
+test administrator_and_project_destinations_are_protected_even_through_missing_parent_traversal ... ok
+test editing_one_preference_does_not_persist_other_command_line_overrides ... ok
+test explicit_defaults_reset_hidden_persistent_values_and_cancel_remains_non_mutating ... ok
+test restored_policy_wins_for_the_run_and_new_simulation_uses_launch_policy_in_all_languages_and_views ... ok
+test compact_workbench_exposes_tools_in_six_languages_and_keeps_fonts_on_theme_changes ... ok
+test invalid_startup_values_are_localized_in_six_languages_both_views_and_leave_network_and_files_intact ... ok
+test technical_diagnostic_export_records_the_failed_operation_in_six_languages_and_two_views ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.16s
+
+     Running tests/extensions.rs (target/debug/deps/extensions-6ff2b719e1e60c35)
+
+running 2 tests
+test checkpoint_from_another_project_refreshes_the_extension_catalogue ... ok
+test author_reads_a_localized_source_error_then_installs_and_activates_the_repair ... FAILED
+
+failures:
+
+---- author_reads_a_localized_source_error_then_installs_and_activates_the_repair stdout ----
+
+thread 'author_reads_a_localized_source_error_then_installs_and_activates_the_repair' (39524842) panicked at /rustc/59807616e1fa2540724bfbac14d7976d7e4a3860/library/core/src/ptr/mod.rs:805:1:
+Snapshot errors:
+  'j8-extensions-diagnostic' Image did not match snapshot. Diff: 8301, /Users/kevin/Web/SNS/crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.diff.png.
+  Failing pixels by threshold: 0.0: 8329, 0.1: 8329, 0.2: 8328, 0.4: 8328, 0.6: 8301, 1.0: 8298, 1.5: 8298, 2.0: 8296, 3.0: 8278, 5.0: 8253, 10.0: 8232
+  Run `UPDATE_SNAPSHOTS=1 cargo test --all-features` to update the snapshots.
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    author_reads_a_localized_source_error_then_installs_and_activates_the_repair
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.70s
+
+error: test failed, to rerun pass `-p sns-ui-egui --test extensions`
+     Running tests/help.rs (target/debug/deps/help-0aa859c965898c04)
+
+running 4 tests
+test focused_draft_stays_intact_while_f1_and_escape_open_and_close_help ... ok
+test guided_example_reuses_the_unsaved_document_confirmation ... ok
+test direct_arp_and_modem_examples_open_from_the_localized_network_menu ... ok
+test f1_opens_context_and_about_in_six_languages_both_views_without_mutation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.81s
+
+     Running tests/lan.rs (target/debug/deps/lan-45c918721c932740)
+
+running 40 tests
+test inspector_rename_preserves_ids_and_shortcuts_respect_text_entry ... ok
+test documentation_and_unsaved_replacement_preserve_project_until_decision ... ok
+test failed_file_save_preserves_draft_and_close_requires_explicit_discard ... ok
+test explorer_copy_move_delete_and_host_switch_use_isolated_documents ... ok
+test j5_home_router_roles_views_and_six_languages_are_preserved ... ok
+test j3_router_palette_and_pedagogical_views_are_localized_without_changing_topology ... ok
+test j3_terminal_traceroute_is_usable_in_each_language ... ok
+test enlarged_keyboard_only_project_roundtrip_and_ping_match_in_all_views ... ok
+test j6_mail_native_buttons_send_receive_reply_and_delete ... ok
+test j5_nat_table_updates_and_purges_without_reopening_the_panel ... ok
+test j5_firewall_native_window_edits_adds_and_deletes_rules_in_all_languages ... ok
+test j7_background_import_preserves_six_languages_views_and_previous_project_on_failure ... ok
+test j6_wireless_inspector_and_both_views_preserve_associations ... ok
+test j4_dhcp_controls_and_service_panels_preserve_six_languages_and_views ... ok
+test keyboard_connects_two_hosts_and_inspects_real_echo ... ok
+test palette_delete_and_undo_drive_transactional_editor ... ok
+test preferred_language_survives_new_ui_instance_and_new_documents_use_it ... ok
+test palette_drag_drop_and_rectangle_group_move_keep_cables_attached ... ok
+test keyboard_equipment_ping_pause_step_and_modes_preserve_project ... ok
+test rendered_classroom_uses_the_supplied_school_symbols ... ok
+test rendered_lan_editor_reference ... ok
+test rendered_private_topology_preserves_icons_and_diagram ... ok
+test rendered_desktop_and_terminal_six_languages ... ok
+test j6_modem_activation_is_explicit_localized_and_disconnects ... ok
+test j7_duplicate_align_undo_and_ipv4_warnings_preserve_all_languages_and_views ... ok
+test six_languages_change_visible_controls_without_modifying_project ... ok
+test j7_cloud_switch_changes_live_with_ports_sat_and_run_preserved_in_six_languages ... ok
+test traffic_filters_export_and_clear_preserve_immutable_trace ... ok
+test j4_browser_ui_generates_http_for_page_link_image_and_form ... ok
+test static_route_inspector_creates_edits_and_removes_a_persistent_route ... ok
+test j7_runtime_restore_export_replay_preserves_languages_views_and_failed_load ... ok
+test j7_link_conditions_apply_and_repair_in_all_languages_and_views_without_editing_project ... ok
+test rendered_six_languages_reference ... ok
+test j6_mail_windows_and_p2p_controls_preserve_all_six_languages ... ok
+test six_language_desktops_terminal_history_and_persistent_document ... ok
+test rendered_j3_icons_diagram_and_rip_routing_table ... ok
+test tcp_windows_use_actual_transport_and_close_view_keeps_server_active ... ok
+test virtual_editor_saves_and_image_viewer_preserves_binary_in_six_languages ... ok
+test j5_web_administration_changes_the_same_model_and_localizes_six_languages ... ok
+test j7_trace_queries_exports_and_local_global_animation_preserve_six_languages_and_views ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.59s
+
+     Running tests/png.rs (target/debug/deps/png-3365eb6b56761b8a)
+
+running 3 tests
+test simulation_png_freezes_effective_dhcp_labels_without_advancing_or_stopping_the_network ... ok
+test png_export_freezes_applied_document_and_protects_project_preferences_and_session_storage ... ok
+test png_controls_and_background_exports_preserve_six_languages_two_views_and_document ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.23s
+
+     Running tests/preferences.rs (target/debug/deps/preferences-3f056641ca74c759)
+
+running 6 tests
+test invalid_preferences_and_conflicting_project_paths_are_preserved ... ok
+test preference_parent_folders_can_be_created_without_writing_into_recovery_storage ... ok
+test apply_cancel_and_keyboard_shortcut_preserve_the_network_and_focused_draft ... ok
+test help_geometry_is_remembered_and_clamped_after_restart_on_a_smaller_viewport ... ok
+test terminal_remains_usable_at_200_percent_in_all_languages_without_advancing_protocols ... ok
+test enlarged_display_persists_in_six_languages_both_views_without_network_mutation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.19s
+
+     Running tests/report.rs (target/debug/deps/report-cc30591ff0013791)
+
+running 3 tests
+test pdf_export_keeps_previous_file_on_failure_and_protects_project ... ok
+test simulation_pdf_captures_recorded_packets_without_advancing_the_network ... ok
+test pdf_buttons_and_background_export_preserve_six_languages_views_and_frozen_document ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.99s
+
+     Running tests/service_images.rs (target/debug/deps/service_images-62fc8317e39c0dd5)
+
+running 1 test
+test network_browser_loads_png_bmp_gif_jpeg_from_simulated_http ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/session.rs (target/debug/deps/session-1520cccaf4dcd8dd)
+
+running 7 tests
+test automatic_ui_writer_child ... ignored, helper invoked only by the automatic-recovery parent test
+test preferences_cannot_replace_an_explicit_project_or_be_replaced_by_project_save ... ok
+test normal_quit_keeps_latest_applied_and_unapplied_edits_without_waiting_for_periodic_save ... ok
+test explicit_launch_file_has_priority_and_failed_restore_preserves_document_and_cache ... ok
+test a_full_cache_still_allows_recovery_without_deleting_other_documents ... ok
+test automatic_gui_snapshot_survives_forced_exit_with_unapplied_buffers_and_explicit_file_preserved ... ok
+test recovery_offer_restores_language_document_selection_and_two_views_in_all_six_languages ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.63s
+
+     Running tests/student.rs (target/debug/deps/student-f023627012d64538)
+
+running 8 tests
+test chosen_level_is_read_back_and_a_profile_without_level_means_student ... ok
+test student_level_is_default_and_expert_reveals_the_same_commands_without_touching_the_project ... ok
+test equipment_sheet_explains_fields_and_judges_the_gateway_while_typing ... ok
+test illustrated_palette_and_guided_cable_connect_a_new_computer_in_six_languages ... ok
+test terminal_results_read_as_sentences_for_students_and_stay_structured_for_experts ... ok
+test a_mission_is_started_explained_repaired_scored_and_unlocks_the_next ... ok
+test three_workspaces_follow_clicks_and_function_keys_with_an_instruction_in_six_languages ... ok
+test packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.94s
+
+     Running tests/workbench.rs (target/debug/deps/workbench-bd22608468d9b060)
+
+running 5 tests
+test canvas_has_a_keyboard_reachable_equipment_selection ... ok
+test controls_drive_the_real_engine_and_restart_clears_state ... ok
+test native_browser_gets_page_image_link_and_post_via_engine ... ok
+test large_trace_uses_the_virtualized_table ... ok
+test rendered_workbench_reference ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.00s
+
+   Doc-tests sns_ui_egui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p sns-ui-egui --test extensions`
+xtask: cargo failed: exit status: 101

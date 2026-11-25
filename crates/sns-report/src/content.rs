@@ -403,6 +403,86 @@ impl Report {
             }
         }
         let mut previous = None;
+        if let Some(switching) = snapshot.project.switching.as_ref()
+            && (switching.uses_vlan() || switching.stp.is_some())
+            && snapshot
+                .project
+                .devices
+                .iter()
+                .any(|device| device.kind == DeviceKind::Switch)
+        {
+            flow.section(l.text("stp.report_switching"))?;
+            let stp_by_port: BTreeMap<_, _> = snapshot
+                .events
+                .iter()
+                .filter(|event| event.kind == "stp.port_state")
+                .filter_map(|event| Some((event.payload.get("interface")?.as_str()?, event)))
+                .collect();
+            for device in snapshot
+                .project
+                .devices
+                .iter()
+                .filter(|device| device.kind == DeviceKind::Switch)
+            {
+                flow.heading(&format!("{} · {}", device.label, device.id.as_str()))?;
+                let rows: Vec<_> = device
+                    .interfaces
+                    .iter()
+                    .map(|port| {
+                        let vlan = match switching.port(&port.id).map(|settings| &settings.vlan) {
+                            Some(VlanPort::Access { vid }) => {
+                                format!("{} {vid}", l.text("vlan.access"))
+                            }
+                            Some(VlanPort::Trunk { allowed, native }) => format!(
+                                "{} · {} {native} · {}",
+                                l.text("vlan.trunk"),
+                                l.text("vlan.native"),
+                                allowed
+                                    .iter()
+                                    .map(u16::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
+                            ),
+                            None => format!("{} 1", l.text("vlan.access")),
+                        };
+                        let state = stp_by_port.get(port.id.as_str()).map_or_else(
+                            || "—".into(),
+                            |event| {
+                                let role = event
+                                    .payload
+                                    .get("role")
+                                    .and_then(|value| value.as_str())
+                                    .unwrap_or("disabled");
+                                let state = event
+                                    .payload
+                                    .get("state")
+                                    .and_then(|value| value.as_str())
+                                    .unwrap_or("disabled");
+                                format!(
+                                    "{} · {}",
+                                    l.text(&format!("stp.role.{role}")),
+                                    l.text(&format!("stp.state.{state}"))
+                                )
+                            },
+                        );
+                        let reference = stp_by_port
+                            .get(port.id.as_str())
+                            .map_or("—", |event| event.event_id.as_str());
+                        vec![port.id.as_str().into(), vlan, state, reference.into()]
+                    })
+                    .collect();
+                flow.table(
+                    &[
+                        l.text("interface_label"),
+                        l.text("vlan.vid"),
+                        l.text("stp.table"),
+                        l.text("stp.fact"),
+                    ],
+                    &[105., 155., 190., 73.],
+                    &rows,
+                )?;
+            }
+        }
         let mut groups: BTreeMap<(String, String, String), Vec<Vec<String>>> = BTreeMap::new();
         let mut packet_rows = 0;
         let mut partial = false;

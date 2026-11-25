@@ -1,4 +1,4 @@
-//! Ingress-only pedagogical filtering. UDP reverse matching is not connection tracking.
+//! Ingress policy for the historical modes and the opt-in stateful firewall.
 use super::*;
 #[derive(Clone, Debug, Serialize)]
 pub struct Decision {
@@ -42,12 +42,13 @@ impl Network {
         host: &Device,
         interface: &Id,
         frame: &Frame,
-    ) -> bool {
+    ) -> Result<bool, Diagnostic> {
         let Some(config) = host.network.firewall.as_ref().filter(|f| f.enabled) else {
-            return true;
+            return Ok(true);
         };
         let (source, destination, protocol, ports, syn) = match &frame.payload {
-            Payload::Arp { .. } => return true,
+            Payload::Arp { .. } => return Ok(true),
+            Payload::Ipv6 { .. } | Payload::Bpdu { .. } => return Ok(false),
             Payload::Ipv4 {
                 source,
                 destination,
@@ -79,21 +80,7 @@ impl Network {
                 ),
             },
         };
-        let (action, rule, reason) = if protocol == "icmp" {
-            (
-                if config.drop_icmp {
-                    Verdict::Drop
-                } else {
-                    Verdict::Accept
-                },
-                None,
-                "icmp_policy",
-            )
-        } else if protocol == "tcp" && config.syn_only && syn == Some(false) {
-            (Verdict::Accept, None, "tcp_non_syn")
-        } else if protocol == "udp" && !config.filter_udp {
-            (Verdict::Accept, None, "udp_bypass")
-        } else {
+        let decide_rules = || {
             let (sp, dp) = ports.unwrap();
             let matched = config.rules.iter().enumerate().find(|(_, r)| {
                 let proto = match r.protocol {
@@ -104,7 +91,8 @@ impl Network {
                 let request = address_matches(&r.source, source, host)
                     && address_matches(&r.destination, destination, host)
                     && r.destination_port.is_none_or(|p| p == dp);
-                let response = protocol == "udp"
+                let response = !config.stateful
+                    && protocol == "udp"
                     && r.destination_port == Some(sp)
                     && address_matches(&r.source, destination, host)
                     && address_matches(&r.destination, source, host);
@@ -114,6 +102,47 @@ impl Network {
                 .map(|(index, r)| (r.action, Some(index + 1), "first_match"))
                 .unwrap_or((config.default_policy, None, "default_policy"))
         };
+        let icmp_policy = if config.drop_icmp {
+            Verdict::Drop
+        } else {
+            Verdict::Accept
+        };
+        let (action, rule, reason) =
+            if config.stateful {
+                use conntrack::Class;
+                let plan = self.conntrack.plan(&host.id, &frame.payload, c.now);
+                let mut class = plan.class;
+                let (mut action, rule, policy) = match class {
+                    Class::New if protocol == "icmp" => (icmp_policy, None, "icmp_policy"),
+                    Class::New => decide_rules(),
+                    Class::Invalid | Class::Full => (Verdict::Drop, None, "state"),
+                    Class::Established | Class::Related | Class::Closing => {
+                        (Verdict::Accept, None, "state")
+                    }
+                };
+                if action == Verdict::Accept && plan.opens() && self.conntrack.is_full(&host.id) {
+                    class = Class::Full;
+                    action = Verdict::Drop;
+                }
+                let id = if action == Verdict::Accept {
+                    self.conntrack.apply(c, &host.id, plan)?
+                } else {
+                    plan.id
+                };
+                c.fact("conntrack.verdict", &host.id, json!({
+                "classification":class.reason(), "policy":policy, "verdict":action,"rule":rule,
+                "connection":id.map(Decimal),"interface":interface,"frame_id":frame.frame_id,
+            }));
+                (action, rule, class.reason())
+            } else if protocol == "icmp" {
+                (icmp_policy, None, "icmp_policy")
+            } else if protocol == "tcp" && config.syn_only && syn == Some(false) {
+                (Verdict::Accept, None, "tcp_non_syn")
+            } else if protocol == "udp" && !config.filter_udp {
+                (Verdict::Accept, None, "udp_bypass")
+            } else {
+                decide_rules()
+            };
         let decision = Decision {
             time_us: Decimal(c.now),
             interface: interface.clone(),
@@ -137,6 +166,6 @@ impl Network {
             &host.id,
             json!({"decision":decision,"frame":frame}),
         );
-        action == Verdict::Accept
+        Ok(action == Verdict::Accept)
     }
 }

@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on artifact directory
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.60s
+     Running `target/debug/xtask layers`
++ python3 scripts/check_layers.py
+OK — 23 workspace packages: explicit production edges, headless isolation and inherited manifests checked (all features, target/build edges).
++ python3 scripts/test_layers.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.179s
+
+OK

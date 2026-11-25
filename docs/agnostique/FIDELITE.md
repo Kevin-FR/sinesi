@@ -1,5 +1,18 @@
 # Matrice de fidélité — socle J0
 
+## Applications personnalisées J8
+
+| Comportement historique | Réalisation | Écart retenu |
+| --- | --- | --- |
+| Assistant, modèles et classement des logiciels | Modèles client TCP, écho serveur et page HTTP, puis catalogue du poste | Les modèles utilisent les instructions pédagogiques du contrat Sinesi. |
+| Édition, compilation et diagnostics | Plusieurs sources, vérification du fichier et de la ligne, intégration atomique | Les programmes généraux et leurs bibliothèques tierces restent hors contrat. |
+| Sockets et pages personnalisées | Données de la connexion TCP simulée et réponse HTTP d’une route GET/POST | Les modèles TCP traitent les blocs du transport existant. La page rend son HTML dans le navigateur simulé. |
+| Partage et conservation | Sources embarquées, installation persistante et activation par simulation | Les pièces exécutables historiques sont préservées comme données inactives. |
+| Effets de l’extension | Lecture VFS et faits optionnels, selon les capacités déclarées | Mémoire et nombre d’instructions bornés. Les capacités hôte sont absentes. |
+
+Le [profil J8](EXTENSIONS_J8.md) fixe les détails du langage et des quotas.
+La [recette R-EXT](../verification/J8-EXTENSIONS.md) relie les écarts aux tests.
+
 ## Extension J6
 
 Le [profil des applications et connexions](APPLICATIONS_J6.md) précise courrier textuel, overlay P2P borné, SSID logique et tunnel de modem explicite. Il distingue les échanges simulés des sockets réelles du pont et réserve le rejeu externe à J7.
@@ -7,6 +20,22 @@ Le [profil des applications et connexions](APPLICATIONS_J6.md) précise courrier
 ## Extension J5 réalisée
 
 Le [profil privé](RESEAUX_PRIVES_J5.md) précise NAT TCP/UDP/ICMP, rôles LAN/WAN, règles entrantes et administration HTTP. Les simplifications sont explicites : pas de suivi complet des connexions, de sommes de contrôle binaires ni de hairpin. Les matrices des jalons précédents restent historiques.
+
+## Exports d'image
+
+| Comportement historique | Réalisation | Écart retenu |
+| --- | --- | --- |
+| Export SVG du schéma, retiré par Filius 2.x | **Retiré** : aucun sélecteur ne propose de SVG | Réintroduction optionnelle, non livrée (F-DOC-005). Les SVG embarqués restent des entrées de rendu. |
+| Image du réseau | **Actif** : PNG de la scène et de ses annotations ([F-DOC-003](EXPORTS_J7.md)) | Format unique d'image autonome. |
+| Rapport imprimable | **Actif** : PDF du schéma, des configurations et des paquets ([F-DOC-004](RAPPORTS_J7.md)) | Le schéma y est rendu par la même scène que le PNG. |
+
+## Commutation et filtrage J9
+
+La [matrice de commutation](COMMUTATION_J9.md) fixe les ports d’accès, les
+trunks et le périmètre d’une instance STP. La [matrice du suivi de
+connexion](PARE_FEU_ETATS_J9.md) décrit les transitions du lot A de D-020
+et le scénario de classe. Les preuves d’implémentation figurent dans le
+registre des exigences.
 
 
 ## Extension J4 réalisée

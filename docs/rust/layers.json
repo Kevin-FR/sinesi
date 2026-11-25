@@ -4,6 +4,7 @@
   "sns-apps": {
    "kind": "headless",
    "dependencies": [
+    "sns-extension-host",
     "sns-html",
     "sns-i18n",
     "sns-model",
@@ -14,6 +15,7 @@
   "sns-bridge": {
    "kind": "bridge",
    "dependencies": [
+    "sns-collab",
     "sns-engine",
     "sns-model"
    ]
@@ -31,6 +33,13 @@
     "sns-report"
    ]
   },
+  "sns-collab": {
+   "kind": "headless",
+   "dependencies": [
+    "sns-model",
+    "sns-topology"
+   ]
+  },
   "sns-desktop": {
    "kind": "desktop",
    "dependencies": [
@@ -45,6 +54,12 @@
     "sns-apps",
     "sns-model",
     "sns-protocols"
+   ]
+  },
+  "sns-extension-host": {
+   "kind": "headless",
+   "dependencies": [
+    "sns-model"
    ]
   },
   "sns-filius-import": {
@@ -122,6 +137,7 @@
   "sns-topology": {
    "kind": "headless",
    "dependencies": [
+    "sns-extension-host",
     "sns-model"
    ]
   },
@@ -137,7 +153,9 @@
    "dependencies": [
     "sns-apps",
     "sns-bridge",
+    "sns-collab",
     "sns-engine",
+    "sns-extension-host",
     "sns-filius-import",
     "sns-fonts",
     "sns-html",
@@ -159,6 +177,10 @@
    "dependencies": [
     "sns-model"
    ]
+  },
+  "sns-web": {
+   "kind": "web",
+   "dependencies": ["sns-engine", "sns-project", "sns-ui-egui"]
   },
   "xtask": {
    "kind": "tool",

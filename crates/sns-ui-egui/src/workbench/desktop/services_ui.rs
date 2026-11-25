@@ -83,9 +83,11 @@ impl Workbench {
                 | ServiceConfig::MailClient(_) => {}
                 ServiceConfig::Http(c) => {
                     ui.label(l.text("http_server_hint"));
-                    ui.add_enabled_ui(!app.running, |ui| {
-                        ui.checkbox(&mut c.administration, l.text("admin_enable"));
-                    });
+                    if app.extension.is_none() {
+                        ui.add_enabled_ui(!app.running, |ui| {
+                            ui.checkbox(&mut c.administration, l.text("admin_enable"));
+                        });
+                    }
                     ui.add_enabled_ui(!app.running, |ui| {
                         let label = ui.label(l.text("port"));
                         ui.add(egui::DragValue::new(&mut c.port).range(1..=65535))

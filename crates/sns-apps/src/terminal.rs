@@ -1,6 +1,6 @@
 use super::*;
 /// The pedagogical help inventory. Developer diagnostics are not commands.
-pub const COMMAND_HELP: &str = "help · cd · pwd · ls / dir · touch · mkdir · cat / type · cp / copy · mv / move · rm / del · ipconfig · netstat · route · arp · arpsend · ping · traceroute · host · nslookup · dnscache · tcpdump · exit · cls / reset";
+pub const COMMAND_HELP: &str = "help · cd · pwd · ls / dir · touch · mkdir · cat / type · cp / copy · mv / move · rm / del · ipconfig · netstat · route · arp · arpsend · ndp · ping · traceroute · host · nslookup · dnscache · tcpdump · exit · cls / reset";
 pub(crate) struct Request<'a> {
     pub project: &'a mut Project,
     pub net: &'a Network,
@@ -78,7 +78,10 @@ pub fn usage(command: &str) -> Option<&'static str> {
         "traceroute" => "traceroute [-m MAX_HOPS] IP_OR_NAME",
         "arpsend" => "arpsend SOURCE_IP TARGET_IP",
         "arp" => "arp [-a [IP] / -d [IP]]",
-        "ping" => "ping [-c COUNT / -n COUNT] [-b] IP_OR_NAME",
+        "ndp" => "ndp [-d]",
+        "ping" => {
+            "ping [-c COUNT / -n COUNT] [-b] IP_OR_NAME / ping [-c COUNT / -n COUNT] [-i INTERFACE] IPV6"
+        }
         "tcpdump" => "tcpdump",
         "exit" => "exit",
         "cls" | "reset" => "cls / reset",
@@ -340,8 +343,14 @@ impl Runtime {
                 arity(args, 0, 0, command)?;
                 let effective = net.effective_project(project);
                 let d = effective.device(device).unwrap();
+                let mut interfaces = serde_json::to_value(&d.interfaces).unwrap();
+                for (nic, value) in d.interfaces.iter().zip(interfaces.as_array_mut().unwrap()) {
+                    if let Some(address) = nic.ipv6_link_local() {
+                        value["ipv6_link_local"] = json!(address);
+                    }
+                }
                 output = Some(Line::Json {
-                    value: json!({"device":d.id,"interfaces":d.interfaces,"network":d.network,"configured_interfaces":project.device(device).unwrap().interfaces}),
+                    value: json!({"device":d.id,"interfaces":interfaces,"network":d.network,"configured_interfaces":project.device(device).unwrap().interfaces}),
                 });
             }
             "netstat" => {
@@ -393,14 +402,47 @@ impl Runtime {
                     output = Some(Line::Json { value: json!(rows) });
                 }
             }
+            "ndp" => match args {
+                [] => {
+                    let neighbors: Vec<_> = net
+                        .neighbors()
+                        .iter()
+                        .filter(|((port, _), _)| {
+                            project.device_for_interface(port).is_some_and(|owner| &owner.id == device)
+                        })
+                        .map(|((port, address), entry)| json!({
+                            "interface": port, "address": address, "mac": entry.mac, "expires_us": entry.expires_us,
+                        }))
+                        .collect();
+                    output = Some(Line::Json {
+                        value: json!({"neighbors": neighbors}),
+                    });
+                }
+                [flag] if flag == "-d" => network(
+                    out,
+                    flow,
+                    Action::PurgeNeighbors {
+                        device: device.clone(),
+                    },
+                ),
+                _ => return Err(diag("terminal.syntax", usage(command).unwrap())),
+            },
             "ping" => {
                 let mut target = None;
                 let mut count = 4_u16;
                 let mut broadcast = false;
+                let mut interface = None;
                 let mut index = 0;
                 while index < args.len() {
                     match args[index].as_str() {
                         "-b" => broadcast = true,
+                        "-i" if interface.is_none() => {
+                            index += 1;
+                            let id = args
+                                .get(index)
+                                .ok_or_else(|| diag("terminal.syntax", usage(command).unwrap()))?;
+                            interface = Some(Id::new(id.clone())?);
+                        }
                         "-c" | "-n" => {
                             index += 1;
                             count = args
@@ -422,7 +464,22 @@ impl Runtime {
                 }
                 let name =
                     target.ok_or_else(|| diag("terminal.syntax", usage(command).unwrap()))?;
-                if needs_dns(project, net, device, name) {
+                let ipv6 = if name.contains(':') {
+                    if broadcast {
+                        return Err(diag("terminal.syntax", usage(command).unwrap()));
+                    }
+                    let address = name
+                        .parse::<Ipv6Addr>()
+                        .map_err(|_| diag("validation.invalid_ipv6", name))?;
+                    Network::validate_ping_v6(project, device, interface.as_ref(), address)?;
+                    Some(address)
+                } else {
+                    if interface.is_some() {
+                        return Err(diag("terminal.syntax", usage(command).unwrap()));
+                    }
+                    None
+                };
+                if ipv6.is_none() && needs_dns(project, net, device, name) {
                     return self.dns_query(
                         project,
                         net,
@@ -442,22 +499,28 @@ impl Runtime {
                         out,
                     );
                 }
-                let effective = net.effective_project(project);
-                let target = resolve_name(&effective, device, name)?;
-                let host = project.device(device).unwrap();
-                let is_broadcast = target.is_broadcast()
-                    || host.interfaces.iter().any(|i| match &i.ipv4 {
-                        Some(Ipv4Config::Static {
-                            address,
-                            prefix_length,
-                        }) if *prefix_length < 31 => address.parse().ok().is_some_and(|a| {
-                            sns_protocols::subnet(a, *prefix_length).is_ok_and(|(_, b)| b == target)
-                        }),
-                        _ => false,
-                    });
-                if is_broadcast && !broadcast {
-                    return Err(diag("ipv4.broadcast_requires_opt_in", "-b"));
-                }
+                let (target, is_broadcast) = if let Some(address) = ipv6 {
+                    (IpAddr::V6(address), false)
+                } else {
+                    let effective = net.effective_project(project);
+                    let target = resolve_name(&effective, device, name)?;
+                    let host = project.device(device).unwrap();
+                    let is_broadcast = target.is_broadcast()
+                        || host.interfaces.iter().any(|i| match &i.ipv4 {
+                            Some(Ipv4Config::Static {
+                                address,
+                                prefix_length,
+                            }) if *prefix_length < 31 => address.parse().ok().is_some_and(|a| {
+                                sns_protocols::subnet(a, *prefix_length)
+                                    .is_ok_and(|(_, b)| b == target)
+                            }),
+                            _ => false,
+                        });
+                    if is_broadcast && !broadcast {
+                        return Err(diag("ipv4.broadcast_requires_opt_in", "-b"));
+                    }
+                    (IpAddr::V4(target), is_broadcast)
+                };
                 self.serial = self
                     .serial
                     .checked_add(1)
@@ -466,6 +529,7 @@ impl Runtime {
                 self.state(device, application)?.job = Some(Job::Ping {
                     token,
                     target,
+                    interface,
                     count,
                     sent: 0,
                     received: 0,

@@ -1,0 +1,12 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+rustc 1.95.0 (59807616e 2026-04-14)
+{"pending_events":20,"processed_events":4,"termination":"time_bound","time_us":"60008000","trace_sha256":"00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3"}
+{"pending_events":20,"processed_events":4,"termination":"time_bound","time_us":"60008000","trace_sha256":"00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3"}
+{"pending_events":20,"processed_events":4,"termination":"time_bound","time_us":"60008000","trace_sha256":"00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3"}
+09617e84910964f46128fd51273777d943a20fa0f9e7b3200ac70f7ba83347da  /tmp/sinesi-r-compat-difference.9365FE/ancien.json
+66205bbb7a27132b040f0763180383ca39c9a6ce47ab331482d22c7a53d61174  /tmp/sinesi-r-compat-difference.9365FE/courant.json
+00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3  /tmp/sinesi-r-compat-confirmation.KU3az0/trace-ancien.jsonl
+00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3  /tmp/sinesi-r-compat-confirmation.KU3az0/trace-compacte.jsonl
+00c24d66bf00a898e120bc36ff1b088ede6481ff2a2bf63409e656355ffe7ff3  /tmp/sinesi-r-compat-confirmation.KU3az0/trace-reference.jsonl

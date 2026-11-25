@@ -2303,6 +2303,8 @@ fn enlarged_keyboard_only_project_roundtrip_and_ping_match_in_all_views() {
                     modifiers: egui::Modifiers::COMMAND,
                 });
             }
+            h.step();
+            h.state_mut().wait_for_project_save().unwrap();
             h.run();
             let saved = sns_project::load_project(&project).unwrap();
             assert_eq!(&saved, h.state().project());

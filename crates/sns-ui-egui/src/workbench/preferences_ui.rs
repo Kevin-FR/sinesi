@@ -58,6 +58,9 @@ impl Workbench {
         self.level() == Level::Expert
     }
     pub fn choose_level(&mut self, level: Level) {
+        if level == Level::Student {
+            self.traffic.show_bpdu = false;
+        }
         self.preferences_ui.display.level = level;
         self.preferences_ui.persistent.display.level = level;
         self.queue_preferences();
@@ -74,6 +77,7 @@ impl Workbench {
         self.queue_preferences();
     }
     pub(super) fn queue_preferences(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
         if !self.settings_writable || self.settings_path.is_none() {
             return;
         }
@@ -111,6 +115,11 @@ impl Workbench {
                 Err(mpsc::TryRecvError::Empty) => {}
             }
         }
+        #[cfg(target_arch = "wasm32")]
+        if let Some(settings) = self.preferences_ui.queued.take() {
+            self.settings_error = host_browser::store_preferences(&settings).err();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         if self.preferences_ui.writer.is_none()
             && let Some(settings) = self.preferences_ui.queued.take()
             && let Some(path) = self.settings_path.clone()

@@ -1,0 +1,31 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on artifact directory
+   Compiling sns-engine v0.1.0 (/Users/kevin/Web/SNS/crates/sns-engine)
+   Compiling sns-missions v0.1.0 (/Users/kevin/Web/SNS/crates/sns-missions)
+   Compiling sns-report v0.1.0 (/Users/kevin/Web/SNS/crates/sns-report)
+   Compiling sns-bridge v0.1.0 (/Users/kevin/Web/SNS/crates/sns-bridge)
+   Compiling sns-trace v0.1.0 (/Users/kevin/Web/SNS/crates/sns-trace)
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+   Compiling sns-cli v0.1.0 (/Users/kevin/Web/SNS/crates/sns-cli)
+   Compiling sns-desktop v0.1.0 (/Users/kevin/Web/SNS/apps/sns-desktop)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 06s
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/packages/sinesi-8m669_x0/Sinesi.app/Contents/MacOS/sns-desktop: replacing existing signature
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/packages/sinesi-8m669_x0/Sinesi.app/Contents/MacOS/sinesi: replacing existing signature
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/packages/sinesi-8m669_x0/Sinesi.app/Contents/MacOS/sinesi-launcher: replacing existing signature
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/packages/sinesi-8m669_x0/Sinesi.app: replacing existing signature
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/packages/Sinesi-0.1.0-macos-arm64.zip
+0e42b0db0f7b2e3bbaa39ae0f522eb520b0685560a0701e0533adcfbd1297799  /tmp/sinesi-r-compat-confirmation.KU3az0/packages/Sinesi-0.1.0-macos-arm64.zip
+OK — signed arm64 bundle, launcher and .sinesi document declaration
+OK — 12 startup combinations, portable save, ping, checkpoint, replay and PNG in /private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/replayed.jsonl: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/network-icons.png: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/checkpoint.json: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/import.json: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/recording.json: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/original.jsonl: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/network-diagram.png: OK
+/private/tmp/sinesi-r-compat-confirmation.KU3az0/headless/exercise/- réseau de classe.sinesi: OK
+R-COMPAT-01 — CLI extrait du paquet courant, SHA-256 439bc471579899a8637fb71d80d6a5e4d78958b441167c6fed53c8dedf1b0b91
+247 comparaisons, 0 écart avec le CLI du paquet J8 de référence

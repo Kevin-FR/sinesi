@@ -1130,6 +1130,152 @@ fn private_network_workflows_have_identical_canonical_traces() {
     };
     assert_eq!(execute(), execute());
 }
+
+#[test]
+fn stateful_firewall_follows_connections_across_nat_and_rejects_an_expired_return() {
+    let mut e = engine(project());
+    command(
+        &mut e,
+        Command::Security {
+            device: id("gateway"),
+            command: SecurityCommand::ConfigureFirewall {
+                config: FirewallConfig {
+                    stateful: true,
+                    rules: vec![FirewallRule {
+                        source: IpMatch::LocalNetwork,
+                        destination: IpMatch::Any,
+                        protocol: FilterProtocol::Tcp,
+                        destination_port: Some(7777),
+                        action: Verdict::Accept,
+                    }],
+                    ..Default::default()
+                },
+            },
+        },
+    )
+    .unwrap();
+    assert_eq!(e.project().schema_version, J9_PROJECT_VERSION);
+    start_echo(&mut e);
+    clients(&mut e);
+    run(&mut e, 1_000_000);
+    assert!(
+        e.trace()
+            .iter()
+            .any(|event| event.kind == "conntrack.verdict"
+                && event.payload["classification"] == "conntrack.new"
+                && event.payload["rule"] == 1)
+    );
+    assert!(
+        e.trace()
+            .iter()
+            .any(|event| event.kind == "conntrack.verdict"
+                && event.payload["classification"] == "conntrack.established"
+                && event.payload["interface"] == "gateway-wan"
+                && event.payload["rule"].is_null())
+    );
+    for (host, client) in [("host-a", "client-a"), ("host-b", "client-b")] {
+        app(
+            &mut e,
+            host,
+            AppCommand::Send {
+                application: id(client),
+                text: "Bonjour".to_owned(),
+            },
+        );
+    }
+    run(&mut e, 1_000_000);
+    assert_eq!(received(&e, "host-a", "client-a"), b"Bonjour");
+    assert_eq!(received(&e, "host-b", "client-b"), b"Bonjour");
+    socket(
+        &mut e,
+        "host-a",
+        SocketCommand::Close {
+            socket: id("client-a"),
+            force: true,
+        },
+    );
+    command(
+        &mut e,
+        Command::Ping {
+            source: id("host-a"),
+            destination: "198.51.100.10".into(),
+            ttl: 2,
+        },
+    )
+    .unwrap();
+    run(&mut e, 4_000_000);
+    assert!(
+        e.trace()
+            .iter()
+            .any(|event| event.kind == "conntrack.verdict"
+                && event.payload["classification"] == "conntrack.closing")
+    );
+    assert!(
+        e.trace()
+            .iter()
+            .any(|event| event.kind == "conntrack.verdict"
+                && event.payload["classification"] == "conntrack.related"
+                && event.payload["interface"] == "gateway-wan")
+    );
+    run(&mut e, 64_000_000);
+    assert!(count(&e, "conntrack.expired") >= 1);
+    app(
+        &mut e,
+        "host-b",
+        AppCommand::Send {
+            application: id("client-b"),
+            text: "Après expiration".into(),
+        },
+    );
+    run(&mut e, 1_000_000);
+    assert!(
+        e.trace()
+            .iter()
+            .any(|event| event.kind == "conntrack.verdict"
+                && event.payload["classification"] == "conntrack.invalid"
+                && event.payload["verdict"] == "drop")
+    );
+    assert_eq!(received(&e, "host-b", "client-b"), b"Bonjour");
+    let checkpoint = e.checkpoint().unwrap();
+    assert_eq!(
+        checkpoint.restore().unwrap().canonical_trace(),
+        e.canonical_trace()
+    );
+    record(&e, "stateful");
+}
+
+#[test]
+fn configured_gateway_exposes_its_tracked_connections_in_local_administration() {
+    let mut e = engine(project());
+    command(
+        &mut e,
+        Command::Security {
+            device: id("gateway"),
+            command: SecurityCommand::ConfigureFirewall {
+                config: FirewallConfig {
+                    stateful: true,
+                    default_policy: Verdict::Accept,
+                    ..Default::default()
+                },
+            },
+        },
+    )
+    .unwrap();
+    start_echo(&mut e);
+    clients(&mut e);
+    run(&mut e, 1_000_000);
+    let page = browser(
+        &mut e,
+        "host-a",
+        "browser-0",
+        "http://192.168.10.1/admin/conntrack?lang=de",
+        None,
+    );
+    assert_eq!(page.status, 200);
+    assert!(page.html.contains("Verfolgte Verbindungen"));
+    assert!(page.html.contains("198.51.100.10:7777"));
+    assert!(page.html.contains("192.168.10.2:40000"));
+}
 #[test]
 fn wan_dhcp_rejects_an_overlapping_lan_assignment_instead_of_swapping_roles() {
     let mut p = project();

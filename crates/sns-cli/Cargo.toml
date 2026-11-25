@@ -22,6 +22,7 @@ sns-project.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
+base64.workspace = true
 tempfile.workspace = true
 
 [lints]

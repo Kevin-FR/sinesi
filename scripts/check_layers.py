@@ -34,7 +34,7 @@ def validate_policy(policy):
             raise ValueError('Layer policy: invalid package name')
         if not isinstance(rule, dict) or set(rule) != {'kind', 'dependencies'}:
             raise ValueError(f'Layer policy: {name}: invalid fields')
-        if rule['kind'] not in ('headless', 'ui', 'desktop', 'bridge', 'tool'):
+        if rule['kind'] not in ('headless', 'ui', 'desktop', 'bridge', 'web', 'tool'):
             raise ValueError(f'Layer policy: {name}: invalid kind')
         dependencies = names(rule['dependencies'], f'{name}.dependencies')
         if name in dependencies or any(dependency not in rules for dependency in dependencies):
@@ -49,11 +49,13 @@ def production_edges(node):
             if any(kind['kind'] != 'dev' for kind in edge['dep_kinds'])]
 
 
-def validate(metadata, policy):
+def validate(metadata, policy, web_metadata=None):
     validate_policy(policy)
     packages = {p['id']: p for p in metadata['packages']}
     members = {ident: packages[ident] for ident in metadata['workspace_members']}
     nodes = {n['id']: n for n in metadata['resolve']['nodes']}
+    web_nodes = ({n['id']: n for n in web_metadata['resolve']['nodes']}
+                 if web_metadata is not None else nodes)
     rules = policy['packages']
     names = {p['name'] for p in members.values()}
     if names != set(rules):
@@ -65,8 +67,9 @@ def validate(metadata, policy):
         if direct != set(rule['dependencies']):
             raise ValueError(f"{package['name']}: internal dependencies differ: "
                              f"actual={sorted(direct)}, allowed={rule['dependencies']}")
-        if rule['kind'] != 'headless':
+        if rule['kind'] not in ('headless', 'web'):
             continue
+        active_nodes = web_nodes if rule['kind'] == 'web' else nodes
         pending = [(ident, [package['name']])]
         visited = set()
         while pending:
@@ -76,12 +79,17 @@ def validate(metadata, policy):
             visited.add(dependency_id)
             dependency = packages[dependency_id]
             name = dependency['name']
-            forbidden_member = (dependency_id in members and rules[name]['kind'] != 'headless')
-            if (forbidden_member or name in policy['headless_forbidden'] or
-                    any(name.startswith(prefix) for prefix in policy['headless_forbidden_prefixes'])):
-                raise ValueError('Forbidden headless dependency: ' + ' -> '.join(chain))
+            kind = rules[name]['kind'] if dependency_id in members else None
+            if rule['kind'] == 'headless':
+                forbidden = ((kind is not None and kind != 'headless') or
+                             name in policy['headless_forbidden'] or
+                             any(name.startswith(prefix) for prefix in policy['headless_forbidden_prefixes']))
+            else:
+                forbidden = kind in ('desktop', 'bridge', 'tool') or name == 'tempfile'
+            if forbidden:
+                raise ValueError(f"Forbidden {rule['kind']} dependency: " + ' -> '.join(chain))
             pending.extend((edge, chain + [packages[edge]['name']])
-                           for edge in production_edges(nodes[dependency_id]))
+                           for edge in production_edges(active_nodes[dependency_id]))
 
 
 def validate_manifests(metadata):
@@ -103,21 +111,23 @@ def validate_manifests(metadata):
                         raise ValueError(f'{path}: {group}.{name} must inherit workspace dependencies')
 
 
-def read_metadata(root):
+def read_metadata(root, target=None):
     # Disabled optional features are still product code. Without --all-features,
     # an optional GUI dependency can disappear from the graph and evade isolation.
-    return json.loads(subprocess.check_output(
-        [os.environ.get('CARGO', 'cargo'), 'metadata', '--format-version', '1',
-         '--all-features', '--locked', '--offline'], cwd=root))
+    command = [os.environ.get('CARGO', 'cargo'), 'metadata', '--format-version', '1',
+               '--all-features', '--locked', '--offline']
+    if target is not None:
+        command.extend(['--filter-platform', target])
+    return json.loads(subprocess.check_output(command, cwd=root))
 
 
 def main():
     metadata = read_metadata(ROOT)
     policy = json.loads((ROOT / 'docs/rust/layers.json').read_text())
-    validate(metadata, policy)
+    validate(metadata, policy, read_metadata(ROOT, 'wasm32-unknown-unknown'))
     validate_manifests(metadata)
     print(f"OK — {len(metadata['workspace_members'])} workspace packages: explicit production edges, "
-          'headless isolation and inherited manifests checked (all features, target/build edges).')
+          'headless and wasm isolation, inherited manifests checked (all features, target/build edges).')
 
 
 if __name__ == '__main__':

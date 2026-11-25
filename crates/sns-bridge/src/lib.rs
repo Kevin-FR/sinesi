@@ -1,6 +1,10 @@
 //! Explicit real-socket adapter. The simulation never opens host sockets itself.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod collaboration;
+
 mod driver;
-pub use driver::{BridgeView, Driver};
+pub use driver::Driver;
+pub use sns_model::BridgeView;
 use sns_model::*;
 use std::{
     collections::VecDeque,

@@ -1,0 +1,161 @@
++ export DEBIAN_FRONTEND=noninteractive
++ apt-get update -qq
++ apt-get install -y -qq --no-install-recommends python3 python3-pyatspi libglib2.0-bin dbus-x11 xvfb xauth openbox xdotool mesa-vulkan-drivers at-spi2-core
++ . /etc/os-release
++ PRETTY_NAME=Debian GNU/Linux 12 (bookworm)
++ NAME=Debian GNU/Linux
++ VERSION_ID=12
++ VERSION=12 (bookworm)
++ VERSION_CODENAME=bookworm
++ ID=debian
++ HOME_URL=https://www.debian.org/
++ SUPPORT_URL=https://www.debian.org/support
++ BUG_REPORT_URL=https://bugs.debian.org/
++ cat /etc/debian_version
++ uname -m
++ echo Debian GNU/Linux 12 (bookworm) 12.15 aarch64
++ sha256sum /out/packages/sinesi_0.1.0_arm64.deb
+Debian GNU/Linux 12 (bookworm) 12.15 aarch64
+7089507766107b64c541e1d6ceb6c2dc45d9740a1e6699d49112cf89501c33a2  /out/packages/sinesi_0.1.0_arm64.deb
++ rm -rf /out/exercise
++ sh -x packaging/smoke-deb.sh /out/packages/sinesi_0.1.0_arm64.deb /out/exercise
++ set -eu
++ test -f /.dockerenv
++ dpkg-query -W sinesi
++ realpath /out/packages/sinesi_0.1.0_arm64.deb
++ package=/out/packages/sinesi_0.1.0_arm64.deb
++ realpath -m /out/exercise
++ exercise=/out/exercise
++ apt-get install -y --no-install-recommends /out/packages/sinesi_0.1.0_arm64.deb
+The following additional packages will be installed:
+  desktop-file-utils libegl-mesa0 libegl1 libgbm1 libwayland-server0
+  libxcb-xkb1 libxkbcommon-x11-0
+Recommended packages:
+  xdg-desktop-portal
+The following NEW packages will be installed:
+  desktop-file-utils libegl-mesa0 libegl1 libgbm1 libwayland-server0
+  libxcb-xkb1 libxkbcommon-x11-0 sinesi
+0 upgraded, 8 newly installed, 0 to remove and 0 not upgraded.
+Need to get 444 kB/15.8 MB of archives.
+After this operation, 1451 kB of additional disk space will be used.
++ desktop=/usr/share/applications/fr.sinesi.Sinesi.desktop
++ desktop-file-validate /usr/share/applications/fr.sinesi.Sinesi.desktop
++ python3 packaging/smoke.py --desktop /usr/bin/sns-desktop --cli /usr/bin/sinesi --exercise-dir /out/exercise
+OK — 12 startup combinations, portable save, ping, checkpoint, replay and PNG in /out/exercise
++ project=/out/exercise/- réseau de classe.sinesi
++ mime=application/vnd.sinesi.project+json
++ gio info -a standard::content-type /out/exercise/- réseau de classe.sinesi
++ grep -F standard::content-type: application/vnd.sinesi.project+json
+  standard::content-type: application/vnd.sinesi.project+json
++ export XDG_CONFIG_HOME=/out/exercise/desktop-config
++ export XDG_RUNTIME_DIR=/out/exercise/desktop-runtime
++ export SINESI_SETTINGS_PATH=/out/exercise/settings.json
++ export SINESI_SESSION_DIR=/out/exercise/sessions
++ mkdir -m 700 /out/exercise/desktop-config /out/exercise/desktop-runtime
++ gio mime application/vnd.sinesi.project+json
++ tee /out/exercise/mime.txt
+Default application for ?application/vnd.sinesi.project+json?: fr.sinesi.Sinesi.desktop
+Registered applications:
+	fr.sinesi.Sinesi.desktop
+Recommended applications:
+	fr.sinesi.Sinesi.desktop
++ grep -F fr.sinesi.Sinesi.desktop /out/exercise/mime.txt
+Default application for ?application/vnd.sinesi.project+json?: fr.sinesi.Sinesi.desktop
+	fr.sinesi.Sinesi.desktop
+	fr.sinesi.Sinesi.desktop
++ gio mime application/vnd.sinesi.project+json fr.sinesi.Sinesi.desktop
+Set fr.sinesi.Sinesi.desktop as the default for application/vnd.sinesi.project+json
++ dbus-run-session -- xvfb-run -a -s -screen 0 1680x1100x24 sh -c 
+    openbox > "$1/openbox.log" 2>&1 &
+    exec python3 -u packaging/smoke-linux-accessibility.py "$1/interactive"
+ sh /out/exercise
+dbus-daemon[2892]: [session uid=0 pid=2892] Activating service name='org.a11y.Bus' requested by ':1.0' (uid=0 pid=2922 comm="gdbus call --session --dest org.a11y.Bus --object-")
+dbus-daemon[2892]: [session uid=0 pid=2892] Successfully activated service 'org.a11y.Bus'
+dbus-daemon[2892]: [session uid=0 pid=2892] Activating service name='ca.desrt.dconf' requested by ':1.1' (uid=0 pid=2926 comm="/usr/libexec/at-spi-bus-launcher")
+dbus-daemon[2892]: [session uid=0 pid=2892] Successfully activated service 'ca.desrt.dconf'
+()
+dbus-daemon[2935]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=0 pid=2906 comm="python3 -u packaging/smoke-linux-accessibility.py")
+dbus-daemon[2935]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+OK — fr/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — fr/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — en/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — en/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — es/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — es/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — it/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — it/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — pt/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — pt/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — de/icons at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
+OK — de/diagram at 150%: associated window, AT-SPI focus, Ctrl+S, ICMP reply
++ sha256sum /out/exercise/- réseau de classe.sinesi
++ find /out/exercise/interactive -type f -exec sha256sum {} +
++ dpkg --remove sinesi
+Removing sinesi (0.1.0) ...
++ test ! -e /usr/share/applications/fr.sinesi.Sinesi.desktop
++ test ! -e /usr/bin/sns-desktop
++ test ! -e /usr/share/mime/packages/fr.sinesi.Sinesi.xml
++ sha256sum -c /out/exercise/project.sha256
+/out/exercise/- réseau de classe.sinesi: OK
+/out/exercise/interactive/it/diagram/settings.json: OK
+/out/exercise/interactive/it/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/it/diagram/sessions/session-4531-1794942668308565637-0.lock: OK
+/out/exercise/interactive/it/diagram/sessions/session-4531-1794942668308565637-0.json: OK
+/out/exercise/interactive/it/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/it/icons/settings.json: OK
+/out/exercise/interactive/it/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/it/icons/sessions/session-4305-1794942650480104545-0.json: OK
+/out/exercise/interactive/it/icons/sessions/session-4305-1794942650480104545-0.lock: OK
+/out/exercise/interactive/it/icons/- réseau de classe.sinesi: OK
+/out/exercise/interactive/pt/diagram/settings.json: OK
+/out/exercise/interactive/pt/diagram/sessions/session-4983-1794942704383442001-0.lock: OK
+/out/exercise/interactive/pt/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/pt/diagram/sessions/session-4983-1794942704383442001-0.json: OK
+/out/exercise/interactive/pt/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/pt/icons/settings.json: OK
+/out/exercise/interactive/pt/icons/sessions/session-4757-1794942686421592840-0.json: OK
+/out/exercise/interactive/pt/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/pt/icons/sessions/session-4757-1794942686421592840-0.lock: OK
+/out/exercise/interactive/pt/icons/- réseau de classe.sinesi: OK
+/out/exercise/interactive/de/diagram/settings.json: OK
+/out/exercise/interactive/de/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/de/diagram/sessions/session-5435-1794942739517339795-0.lock: OK
+/out/exercise/interactive/de/diagram/sessions/session-5435-1794942739517339795-0.json: OK
+/out/exercise/interactive/de/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/de/icons/settings.json: OK
+/out/exercise/interactive/de/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/de/icons/sessions/session-5209-1794942722103416051-0.json: OK
+/out/exercise/interactive/de/icons/sessions/session-5209-1794942722103416051-0.lock: OK
+/out/exercise/interactive/de/icons/- réseau de classe.sinesi: OK
+/out/exercise/interactive/fr/diagram/settings.json: OK
+/out/exercise/interactive/fr/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/fr/diagram/sessions/session-3174-1794942559842108212-0.json: OK
+/out/exercise/interactive/fr/diagram/sessions/session-3174-1794942559842108212-0.lock: OK
+/out/exercise/interactive/fr/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/fr/icons/settings.json: OK
+/out/exercise/interactive/fr/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/fr/icons/sessions/session-2947-1794942534021355339-0.json: OK
+/out/exercise/interactive/fr/icons/sessions/session-2947-1794942534021355339-0.lock: OK
+/out/exercise/interactive/fr/icons/- réseau de classe.sinesi: OK
+/out/exercise/interactive/es/diagram/settings.json: OK
+/out/exercise/interactive/es/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/es/diagram/sessions/session-4079-1794942632617863551-0.json: OK
+/out/exercise/interactive/es/diagram/sessions/session-4079-1794942632617863551-0.lock: OK
+/out/exercise/interactive/es/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/es/icons/settings.json: OK
+/out/exercise/interactive/es/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/es/icons/sessions/session-3852-1794942615294543501-0.json: OK
+/out/exercise/interactive/es/icons/sessions/session-3852-1794942615294543501-0.lock: OK
+/out/exercise/interactive/es/icons/- réseau de classe.sinesi: OK
+/out/exercise/interactive/en/diagram/settings.json: OK
+/out/exercise/interactive/en/diagram/sessions/.allocation.lock: OK
+/out/exercise/interactive/en/diagram/sessions/session-3626-1794942598188063174-0.json: OK
+/out/exercise/interactive/en/diagram/sessions/session-3626-1794942598188063174-0.lock: OK
+/out/exercise/interactive/en/diagram/- réseau de classe.sinesi: OK
+/out/exercise/interactive/en/icons/settings.json: OK
+/out/exercise/interactive/en/icons/sessions/session-3400-1794942580323644097-0.json: OK
+/out/exercise/interactive/en/icons/sessions/.allocation.lock: OK
+/out/exercise/interactive/en/icons/sessions/session-3400-1794942580323644097-0.lock: OK
+/out/exercise/interactive/en/icons/- réseau de classe.sinesi: OK
+exit=0

@@ -1,5 +1,17 @@
 # Pile native egui — sélection et adoption
 
+L’adaptateur S38 déclare directement `wasm-bindgen` 0.2.130, déjà résolu
+dans le lockfile. Sa construction cible `wasm32-unknown-unknown`. Le
+CLI `wasm-bindgen`, Node et Chromium servent à la vérification de la
+trace. [Commandes et résultat](../verification/S38-TRACE-WASM.md)
+
+S39 ajoute sur wasm32 les fonctions asynchrones de sélection et de stockage
+via `wasm-bindgen-futures` 0.4.80, `js-sys` et `web-sys` 0.3.107, ainsi que
+`web-time` 1.1.0. L’assemblage web utilise wgpu 30.0.1 avec WebGPU et le
+repli WebGL2. Les versions sont fixées dans le lockfile existant.
+La session collaborative utilise SHA-256 dans le séquenceur et ajoute dans
+le pont natif l’accès à l’entropie système via `getrandom` 0.4.3.
+
 ## État courant de l’adaptateur
 
 Le [manifeste du workspace](../../Cargo.toml) et son lockfile font autorité.
@@ -167,3 +179,12 @@ lecture de PDF, rayon ou patch Craft activé. Les versions internes de Skrifa et
 tiny-skia-path sont séparées de celles de l’export PNG. [D-012](decisions/D-012-rapport-pdf-j7.md)
 détaille le choix, les données qui traversent la frontière et les dépendances de
 qualification indépendantes de l’application.
+
+## Hôte d’extensions J8
+
+[D-017](decisions/D-017-extensions-j8.md) retient le crate local
+`sns-extension-host`. Il utilise les dépendances déjà résolues de sérialisation
+et le modèle métier. Les modèles sont compilés en instructions bornées, sans
+runtime tiers. Le moteur n’appelle l’hôte qu’à travers `sns-apps`. L’application
+bureau utilise les mêmes sources et le même compilateur via la transaction
+`sns-topology`.

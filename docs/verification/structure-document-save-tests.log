@@ -1,0 +1,15 @@
+   Compiling sns-ui-egui v0.1.0 (/Users/kevin/Web/SNS/crates/sns-ui-egui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.27s
+     Running unittests src/lib.rs (target/debug/deps/sns_ui_egui-f9bcd75b2870f08c)
+
+running 7 tests
+test workbench::document_save::tests::saving_to_preferences_is_refused_after_selection_and_preserves_pending_replacement ... ok
+test workbench::document_save::tests::picker_wait_keeps_the_frame_live_and_cancellation_preserves_the_confirmation ... ok
+test workbench::document_save::tests::stale_selection_never_writes_or_replaces_a_newer_document ... ok
+test workbench::document_save::tests::a_slow_writer_reserves_its_destination_and_only_acknowledges_its_revision ... ok
+test workbench::document_save::tests::selected_and_explicit_paths_share_atomic_write_and_preserve_data_on_error ... ok
+test workbench::document_save::confirmation_tests::save_and_continue_button_waits_for_the_project_write_before_quitting ... ok
+test workbench::document_save::tests::replacement_and_quit_happen_after_a_successful_save_and_preserve_the_saved_project ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.11s
+

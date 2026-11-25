@@ -15,6 +15,7 @@ pub fn project() -> sns_model::Project {
                 id: id(format!("node-{n}-p{port}")),
                 mac: format!("02:00:00:00:{n:02x}:{port:02x}"),
                 medium: Medium::Ethernet,
+                ipv6: None,
                 ipv4: if switch {
                     None
                 } else {

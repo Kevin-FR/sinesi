@@ -165,8 +165,9 @@ impl SessionLease {
                 Ok(lock) => {
                     lock.try_lock().map_err(lock_error)?;
                     match File::create_new(root.join(format!("{}.json", id.as_str()))) {
-                        Ok(reservation) => drop(reservation),
+                        Ok(_reservation) => {}
                         Err(e) => {
+                            #[cfg(not(target_arch = "wasm32"))]
                             drop(lock);
                             let _ = fs::remove_file(&path);
                             if e.kind() == std::io::ErrorKind::AlreadyExists {

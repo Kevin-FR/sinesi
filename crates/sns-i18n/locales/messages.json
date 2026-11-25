@@ -1055,6 +1055,14 @@
     "pt": "Importar ficheiro…",
     "de": "Datei importieren…"
   },
+  "host_file_import_working": {
+    "fr": "Import en cours",
+    "en": "Importing",
+    "es": "Importación en curso",
+    "it": "Importazione in corso",
+    "pt": "Importação em curso",
+    "de": "Import läuft"
+  },
   "virtual_save": {
     "fr": "Enregistrer le fichier virtuel",
     "en": "Save virtual file",
@@ -1334,6 +1342,670 @@
     "it": "Dispositivo {label}",
     "pt": "Dispositivo {label}",
     "de": "Gerät {label}"
+  },
+  "validation.invalid_ipv6": {
+    "fr": "L’adresse IPv6 saisie est invalide.",
+    "en": "The entered IPv6 address is invalid.",
+    "es": "La dirección IPv6 introducida no es válida.",
+    "it": "L’indirizzo IPv6 inserito non è valido.",
+    "pt": "O endereço IPv6 introduzido é inválido.",
+    "de": "Die eingegebene IPv6-Adresse ist ungültig."
+  },
+  "ipv6.address_limit": {
+    "fr": "Saisissez au maximum quatre adresses statiques.",
+    "en": "Enter up to four static addresses.",
+    "es": "Introduce un máximo de cuatro direcciones estáticas.",
+    "it": "Inserisci al massimo quattro indirizzi statici.",
+    "pt": "Introduza até quatro endereços estáticos.",
+    "de": "Gib höchstens vier statische Adressen ein."
+  },
+  "ipv6.enable": {
+    "fr": "Activer IPv6",
+    "en": "Enable IPv6",
+    "es": "Activar IPv6",
+    "it": "Attiva IPv6",
+    "pt": "Ativar IPv6",
+    "de": "IPv6 aktivieren"
+  },
+  "ipv6.configured_addresses": {
+    "fr": "Adresses statiques (une par ligne, préfixe /64 par défaut)",
+    "en": "Static addresses (one per line, default prefix /64)",
+    "es": "Direcciones estáticas (una por línea, prefijo /64 por defecto)",
+    "it": "Indirizzi statici (uno per riga, prefisso /64 predefinito)",
+    "pt": "Endereços estáticos (um por linha, prefixo /64 por omissão)",
+    "de": "Statische Adressen (eine pro Zeile, Standardpräfix /64)"
+  },
+  "ipv6.configured": {
+    "fr": "Adresses IPv6 statiques",
+    "en": "Static IPv6 addresses",
+    "es": "Direcciones IPv6 estáticas",
+    "it": "Indirizzi IPv6 statici",
+    "pt": "Endereços IPv6 estáticos",
+    "de": "Statische IPv6-Adressen"
+  },
+  "ipv6.link_local": {
+    "fr": "Adresse locale au lien",
+    "en": "Link-local address",
+    "es": "Dirección local de enlace",
+    "it": "Indirizzo locale al collegamento",
+    "pt": "Endereço local de ligação",
+    "de": "Verbindungslokale Adresse"
+  },
+  "ipv6.neighbor_cache": {
+    "fr": "Cache des voisins IPv6 (NDP)",
+    "en": "IPv6 neighbor cache (NDP)",
+    "es": "Caché de vecinos IPv6 (NDP)",
+    "it": "Cache dei vicini IPv6 (NDP)",
+    "pt": "Cache de vizinhos IPv6 (NDP)",
+    "de": "IPv6-Nachbarcache (NDP)"
+  },
+  "ipv6.neighbor_empty": {
+    "fr": "Aucun voisin IPv6 en cache.",
+    "en": "No IPv6 neighbors in cache.",
+    "es": "No hay vecinos IPv6 en caché.",
+    "it": "Nessun vicino IPv6 nella cache.",
+    "pt": "Não há vizinhos IPv6 na cache.",
+    "de": "Keine IPv6-Nachbarn im Cache."
+  },
+  "ipv6.neighbor_row": {
+    "fr": "{interface} · {address} → {mac} · expire à {expires} µs",
+    "en": "{interface} · {address} → {mac} · expires at {expires} µs",
+    "es": "{interface} · {address} → {mac} · caduca a los {expires} µs",
+    "it": "{interface} · {address} → {mac} · scade a {expires} µs",
+    "pt": "{interface} · {address} → {mac} · expira aos {expires} µs",
+    "de": "{interface} · {address} → {mac} · läuft bei {expires} µs ab"
+  },
+  "ipv6.no_route": {
+    "fr": "Aucune interface ne permet de joindre cette adresse IPv6.",
+    "en": "No interface can reach this IPv6 address.",
+    "es": "Ninguna interfaz puede alcanzar esta dirección IPv6.",
+    "it": "Nessuna interfaccia può raggiungere questo indirizzo IPv6.",
+    "pt": "Nenhuma interface consegue alcançar este endereço IPv6.",
+    "de": "Keine Schnittstelle kann diese IPv6-Adresse erreichen."
+  },
+  "ndp.timeout": {
+    "fr": "Le voisin IPv6 n’a pas répondu à la sollicitation.",
+    "en": "The IPv6 neighbor did not answer the solicitation.",
+    "es": "El vecino IPv6 no respondió a la solicitud.",
+    "it": "Il vicino IPv6 non ha risposto alla richiesta.",
+    "pt": "O vizinho IPv6 não respondeu à solicitação.",
+    "de": "Der IPv6-Nachbar hat auf die Anfrage nicht geantwortet."
+  },
+  "icmpv6.echo.timeout": {
+    "fr": "Le délai de réponse au ping IPv6 est écoulé.",
+    "en": "The IPv6 ping reply timed out.",
+    "es": "Se agotó el tiempo de respuesta del ping IPv6.",
+    "it": "Il tempo di risposta del ping IPv6 è scaduto.",
+    "pt": "O tempo de resposta do ping IPv6 expirou.",
+    "de": "Die Antwortzeit für den IPv6-Ping ist abgelaufen."
+  },
+  "term_ipv6_link_local": {
+    "fr": "{id} · IPv6 locale au lien {address}/64",
+    "en": "{id} · link-local IPv6 {address}/64",
+    "es": "{id} · IPv6 local de enlace {address}/64",
+    "it": "{id} · IPv6 locale al collegamento {address}/64",
+    "pt": "{id} · IPv6 local de ligação {address}/64",
+    "de": "{id} · verbindungslokales IPv6 {address}/64"
+  },
+  "term_ipv6_static": {
+    "fr": "{id} · IPv6 statique {address}/{prefix}",
+    "en": "{id} · static IPv6 {address}/{prefix}",
+    "es": "{id} · IPv6 estática {address}/{prefix}",
+    "it": "{id} · IPv6 statico {address}/{prefix}",
+    "pt": "{id} · IPv6 estático {address}/{prefix}",
+    "de": "{id} · statisches IPv6 {address}/{prefix}"
+  },
+  "conntrack.enable": {
+    "fr": "Pare-feu à états",
+    "en": "Stateful firewall",
+    "es": "Cortafuegos con estado",
+    "it": "Firewall con stato",
+    "pt": "Firewall com estado",
+    "de": "Zustandsbehaftete Firewall"
+  },
+  "conntrack.table": {
+    "fr": "Connexions suivies",
+    "en": "Tracked connections",
+    "es": "Conexiones supervisadas",
+    "it": "Connessioni monitorate",
+    "pt": "Ligações monitorizadas",
+    "de": "Verfolgte Verbindungen"
+  },
+  "conntrack.empty": {
+    "fr": "Aucune connexion suivie.",
+    "en": "No tracked connections.",
+    "es": "No hay conexiones supervisadas.",
+    "it": "Nessuna connessione monitorata.",
+    "pt": "Não há ligações monitorizadas.",
+    "de": "Keine verfolgten Verbindungen."
+  },
+  "conntrack.state": {
+    "fr": "État",
+    "en": "State",
+    "es": "Estado",
+    "it": "Stato",
+    "pt": "Estado",
+    "de": "Zustand"
+  },
+  "conntrack.purge": {
+    "fr": "Vider la table des connexions",
+    "en": "Clear the connection table",
+    "es": "Vaciar la tabla de conexiones",
+    "it": "Svuota la tabella delle connessioni",
+    "pt": "Esvaziar a tabela de ligações",
+    "de": "Verbindungstabelle leeren"
+  },
+  "conntrack.new": {
+    "fr": "Nouvelle connexion",
+    "en": "New connection",
+    "es": "Conexión nueva",
+    "it": "Nuova connessione",
+    "pt": "Ligação nova",
+    "de": "Neue Verbindung"
+  },
+  "conntrack.established": {
+    "fr": "Connexion établie",
+    "en": "Established connection",
+    "es": "Conexión establecida",
+    "it": "Connessione stabilita",
+    "pt": "Ligação estabelecida",
+    "de": "Aufgebaute Verbindung"
+  },
+  "conntrack.related": {
+    "fr": "Erreur associée",
+    "en": "Related error",
+    "es": "Error relacionado",
+    "it": "Errore correlato",
+    "pt": "Erro associado",
+    "de": "Zugehöriger Fehler"
+  },
+  "conntrack.closing": {
+    "fr": "Connexion en fermeture",
+    "en": "Closing connection",
+    "es": "Conexión en cierre",
+    "it": "Connessione in chiusura",
+    "pt": "Ligação a fechar",
+    "de": "Verbindung wird geschlossen"
+  },
+  "conntrack.invalid": {
+    "fr": "Paquet hors connexion",
+    "en": "Packet outside a connection",
+    "es": "Paquete fuera de una conexión",
+    "it": "Pacchetto fuori connessione",
+    "pt": "Pacote fora de uma ligação",
+    "de": "Paket ohne Verbindung"
+  },
+  "conntrack.table_full": {
+    "fr": "Table des connexions pleine",
+    "en": "Connection table full",
+    "es": "Tabla de conexiones llena",
+    "it": "Tabella delle connessioni piena",
+    "pt": "Tabela de ligações cheia",
+    "de": "Verbindungstabelle voll"
+  },
+  "story_conntrack_accept": {
+    "fr": "{device} accepte le paquet. {state}.",
+    "en": "{device} accepts the packet. {state}.",
+    "es": "{device} acepta el paquete. {state}.",
+    "it": "{device} accetta il pacchetto. {state}.",
+    "pt": "{device} aceita o pacote. {state}.",
+    "de": "{device} lässt das Paket durch. {state}."
+  },
+  "story_conntrack_drop": {
+    "fr": "{device} refuse le paquet. {state}.",
+    "en": "{device} drops the packet. {state}.",
+    "es": "{device} descarta el paquete. {state}.",
+    "it": "{device} scarta il pacchetto. {state}.",
+    "pt": "{device} rejeita o pacote. {state}.",
+    "de": "{device} verwirft das Paket. {state}."
+  },
+  "story_conntrack_expired": {
+    "fr": "Le suivi de la connexion {connection} expire sur {device}.",
+    "en": "Tracking for connection {connection} expires on {device}.",
+    "es": "El seguimiento de la conexión {connection} caduca en {device}.",
+    "it": "Il monitoraggio della connessione {connection} scade su {device}.",
+    "pt": "O seguimento da ligação {connection} expira em {device}.",
+    "de": "Die Verfolgung der Verbindung {connection} läuft auf {device} ab."
+  },
+  "stp.configure": {
+    "fr": "Configuration STP",
+    "en": "STP configuration",
+    "es": "Configuración STP",
+    "it": "Configurazione STP",
+    "pt": "Configuração STP",
+    "de": "STP-Konfiguration"
+  },
+  "stp.enable": {
+    "fr": "Activer STP sur ce projet",
+    "en": "Enable STP for this project",
+    "es": "Activar STP en este proyecto",
+    "it": "Attiva STP nel progetto",
+    "pt": "Ativar STP neste projeto",
+    "de": "STP für dieses Projekt aktivieren"
+  },
+  "stp.standard": {
+    "fr": "Standard",
+    "en": "Standard",
+    "es": "Estándar",
+    "it": "Standard",
+    "pt": "Padrão",
+    "de": "Standard"
+  },
+  "stp.rapid": {
+    "fr": "Temporisations courtes",
+    "en": "Short timers",
+    "es": "Temporizadores cortos",
+    "it": "Timer brevi",
+    "pt": "Temporizações curtas",
+    "de": "Kurze Zeitwerte"
+  },
+  "stp.hello": {
+    "fr": "Intervalle Hello (s)",
+    "en": "Hello interval (s)",
+    "es": "Intervalo Hello (s)",
+    "it": "Intervallo Hello (s)",
+    "pt": "Intervalo Hello (s)",
+    "de": "Hello-Intervall (s)"
+  },
+  "stp.max_age": {
+    "fr": "Âge maximal (s)",
+    "en": "Maximum age (s)",
+    "es": "Edad máxima (s)",
+    "it": "Età massima (s)",
+    "pt": "Idade máxima (s)",
+    "de": "Maximales Alter (s)"
+  },
+  "stp.forward_delay": {
+    "fr": "Délai de transmission (s)",
+    "en": "Forward delay (s)",
+    "es": "Retardo de reenvío (s)",
+    "it": "Ritardo di inoltro (s)",
+    "pt": "Atraso de encaminhamento (s)",
+    "de": "Weiterleitungsverzögerung (s)"
+  },
+  "stp.priority": {
+    "fr": "Priorité du commutateur",
+    "en": "Switch priority",
+    "es": "Prioridad del conmutador",
+    "it": "Priorità dello switch",
+    "pt": "Prioridade do comutador",
+    "de": "Switch-Priorität"
+  },
+  "stp.cost": {
+    "fr": "Coût du port",
+    "en": "Port cost",
+    "es": "Coste del puerto",
+    "it": "Costo della porta",
+    "pt": "Custo da porta",
+    "de": "Port-Kosten"
+  },
+  "stp.apply": {
+    "fr": "Appliquer la configuration STP",
+    "en": "Apply STP settings",
+    "es": "Aplicar la configuración STP",
+    "it": "Applica le impostazioni STP",
+    "pt": "Aplicar a configuração STP",
+    "de": "STP-Einstellungen übernehmen"
+  },
+  "stp.table": {
+    "fr": "Arbre couvrant STP",
+    "en": "STP spanning tree",
+    "es": "Árbol de expansión STP",
+    "it": "Albero di copertura STP",
+    "pt": "Árvore de expansão STP",
+    "de": "STP-Spannbaum"
+  },
+  "stp.report_switching": {
+    "fr": "Commutation et état STP",
+    "en": "Switching and STP state",
+    "es": "Conmutación y estado STP",
+    "it": "Commutazione e stato STP",
+    "pt": "Comutação e estado STP",
+    "de": "Vermittlung und STP-Zustand"
+  },
+  "stp.fact": {
+    "fr": "Fait",
+    "en": "Event",
+    "es": "Evento",
+    "it": "Evento",
+    "pt": "Evento",
+    "de": "Ereignis"
+  },
+  "stp.show_bpdu": {
+    "fr": "Afficher les BPDU",
+    "en": "Show BPDUs",
+    "es": "Mostrar las BPDU",
+    "it": "Mostra le BPDU",
+    "pt": "Mostrar BPDU",
+    "de": "BPDU anzeigen"
+  },
+  "stp.timers": {
+    "fr": "Hello {hello} s · âge maximal {age} s · délai de transmission {delay} s",
+    "en": "Hello {hello} s · max age {age} s · forward delay {delay} s",
+    "es": "Hello {hello} s · edad máxima {age} s · retardo de reenvío {delay} s",
+    "it": "Hello {hello} s · età massima {age} s · ritardo di inoltro {delay} s",
+    "pt": "Hello {hello} s · idade máxima {age} s · atraso de encaminhamento {delay} s",
+    "de": "Hello {hello} s · maximales Alter {age} s · Weiterleitungsverzögerung {delay} s"
+  },
+  "stp.root_cost": {
+    "fr": "Pont {bridge} · racine {root} · coût {cost}",
+    "en": "Bridge {bridge} · root {root} · cost {cost}",
+    "es": "Puente {bridge} · raíz {root} · coste {cost}",
+    "it": "Bridge {bridge} · radice {root} · costo {cost}",
+    "pt": "Ponte {bridge} · raiz {root} · custo {cost}",
+    "de": "Bridge {bridge} · Wurzel {root} · Kosten {cost}"
+  },
+  "stp.remaining": {
+    "fr": "{time} µs avant le prochain état",
+    "en": "{time} µs to the next state",
+    "es": "{time} µs hasta el siguiente estado",
+    "it": "{time} µs al prossimo stato",
+    "pt": "{time} µs até ao próximo estado",
+    "de": "{time} µs bis zum nächsten Zustand"
+  },
+  "stp.inspect_fact": {
+    "fr": "Ouvrir le fait associé",
+    "en": "Open the associated event",
+    "es": "Abrir el evento asociado",
+    "it": "Apri l’evento associato",
+    "pt": "Abrir o evento associado",
+    "de": "Zugehöriges Ereignis öffnen"
+  },
+  "stp.state.disabled": {
+    "fr": "Inactif",
+    "en": "Inactive",
+    "es": "Inactivo",
+    "it": "Inattivo",
+    "pt": "Inativo",
+    "de": "Inaktiv"
+  },
+  "stp.state.blocking": {
+    "fr": "En blocage",
+    "en": "Blocking",
+    "es": "En bloqueo",
+    "it": "In blocco",
+    "pt": "Em bloqueio",
+    "de": "Blockierend"
+  },
+  "stp.state.listening": {
+    "fr": "À l’écoute",
+    "en": "Listening",
+    "es": "En escucha",
+    "it": "In ascolto",
+    "pt": "Em escuta",
+    "de": "Lauschend"
+  },
+  "stp.state.learning": {
+    "fr": "En apprentissage",
+    "en": "Learning",
+    "es": "En aprendizaje",
+    "it": "In apprendimento",
+    "pt": "Em aprendizagem",
+    "de": "Lernend"
+  },
+  "stp.state.forwarding": {
+    "fr": "En transmission",
+    "en": "Forwarding",
+    "es": "En reenvío",
+    "it": "In inoltro",
+    "pt": "Em encaminhamento",
+    "de": "Weiterleitend"
+  },
+  "stp.role.disabled": {
+    "fr": "Sans liaison",
+    "en": "No link",
+    "es": "Sin enlace",
+    "it": "Senza collegamento",
+    "pt": "Sem ligação",
+    "de": "Ohne Verbindung"
+  },
+  "stp.role.blocked": {
+    "fr": "Port bloqué",
+    "en": "Blocked port",
+    "es": "Puerto bloqueado",
+    "it": "Porta bloccata",
+    "pt": "Porta bloqueada",
+    "de": "Blockierter Port"
+  },
+  "stp.role.root": {
+    "fr": "Port racine",
+    "en": "Root port",
+    "es": "Puerto raíz",
+    "it": "Porta radice",
+    "pt": "Porta raiz",
+    "de": "Wurzelport"
+  },
+  "stp.role.designated": {
+    "fr": "Port désigné",
+    "en": "Designated port",
+    "es": "Puerto designado",
+    "it": "Porta designata",
+    "pt": "Porta designada",
+    "de": "Designierter Port"
+  },
+  "story_vlan_tag_added": {
+    "fr": "{device} ajoute l’étiquette VLAN {vlan} sur {port}.",
+    "en": "{device} adds the VLAN {vlan} tag on {port}.",
+    "es": "{device} añade la etiqueta VLAN {vlan} en {port}.",
+    "it": "{device} aggiunge il tag VLAN {vlan} su {port}.",
+    "pt": "{device} adiciona a etiqueta VLAN {vlan} em {port}.",
+    "de": "{device} fügt das VLAN-Tag {vlan} an {port} hinzu."
+  },
+  "story_vlan_tag_removed": {
+    "fr": "{device} retire l’étiquette VLAN {vlan} sur {port}.",
+    "en": "{device} removes the VLAN {vlan} tag on {port}.",
+    "es": "{device} quita la etiqueta VLAN {vlan} en {port}.",
+    "it": "{device} rimuove il tag VLAN {vlan} su {port}.",
+    "pt": "{device} retira a etiqueta VLAN {vlan} em {port}.",
+    "de": "{device} entfernt das VLAN-Tag {vlan} an {port}."
+  },
+  "story_stp_data_blocked": {
+    "fr": "{device} arrête cette trame sur {port} pendant que STP protège la boucle.",
+    "en": "{device} stops this frame at {port} while STP prevents the loop.",
+    "es": "{device} detiene esta trama en {port} mientras STP evita el bucle.",
+    "it": "{device} ferma questo frame su {port} mentre STP evita il ciclo.",
+    "pt": "{device} trava esta trama em {port} enquanto o STP evita o ciclo.",
+    "de": "{device} hält diesen Frame an {port} an, während STP die Schleife verhindert."
+  },
+  "story_stp_port_blocked": {
+    "fr": "{device} bloque {port} pour éviter une boucle.",
+    "en": "{device} blocks {port} to avoid a loop.",
+    "es": "{device} bloquea {port} para evitar un bucle.",
+    "it": "{device} blocca {port} per evitare un ciclo.",
+    "pt": "{device} bloqueia {port} para evitar um ciclo.",
+    "de": "{device} sperrt {port}, um eine Schleife zu vermeiden."
+  },
+  "story_stp_listening": {
+    "fr": "{device} écoute le réseau sur {port} jusqu’à {until} µs.",
+    "en": "{device} listens on {port} until {until} µs.",
+    "es": "{device} escucha en {port} hasta {until} µs.",
+    "it": "{device} ascolta su {port} fino a {until} µs.",
+    "pt": "{device} escuta em {port} até aos {until} µs.",
+    "de": "{device} lauscht an {port} bis {until} µs."
+  },
+  "vlan.configure": {
+    "fr": "Configuration VLAN",
+    "en": "VLAN configuration",
+    "es": "Configuración VLAN",
+    "it": "Configurazione VLAN",
+    "pt": "Configuração VLAN",
+    "de": "VLAN-Konfiguration"
+  },
+  "vlan.access": {
+    "fr": "Accès",
+    "en": "Access",
+    "es": "Acceso",
+    "it": "Accesso",
+    "pt": "Acesso",
+    "de": "Access"
+  },
+  "vlan.trunk": {
+    "fr": "Trunk",
+    "en": "Trunk",
+    "es": "Trunk",
+    "it": "Trunk",
+    "pt": "Trunk",
+    "de": "Trunk"
+  },
+  "vlan.vid": {
+    "fr": "VLAN",
+    "en": "VLAN",
+    "es": "VLAN",
+    "it": "VLAN",
+    "pt": "VLAN",
+    "de": "VLAN"
+  },
+  "vlan.native": {
+    "fr": "VLAN natif",
+    "en": "Native VLAN",
+    "es": "VLAN nativa",
+    "it": "VLAN nativa",
+    "pt": "VLAN nativa",
+    "de": "Natives VLAN"
+  },
+  "vlan.allowed": {
+    "fr": "VLAN autorisés (séparés par des virgules)",
+    "en": "Allowed VLANs (comma-separated)",
+    "es": "VLAN permitidas (separadas por comas)",
+    "it": "VLAN consentite (separate da virgole)",
+    "pt": "VLANs permitidas (separadas por vírgulas)",
+    "de": "Erlaubte VLANs (durch Kommas getrennt)"
+  },
+  "vlan.apply": {
+    "fr": "Appliquer la configuration VLAN",
+    "en": "Apply VLAN settings",
+    "es": "Aplicar la configuración VLAN",
+    "it": "Applica la configurazione VLAN",
+    "pt": "Aplicar a configuração VLAN",
+    "de": "VLAN-Einstellungen übernehmen"
+  },
+  "vlan.native_warning": {
+    "fr": "Le trunk vers {peer} utilise deux VLAN natifs différents ({local} et {remote}).",
+    "en": "The trunk to {peer} has different native VLANs ({local} and {remote}).",
+    "es": "El enlace trunk a {peer} tiene distintas VLAN nativas ({local} y {remote}).",
+    "it": "Il trunk verso {peer} usa VLAN native diverse ({local} e {remote}).",
+    "pt": "O trunk até {peer} usa VLANs nativas diferentes ({local} e {remote}).",
+    "de": "Der Trunk zu {peer} verwendet unterschiedliche native VLANs ({local} und {remote})."
+  },
+  "vlan.all": {
+    "fr": "Tous les VLAN",
+    "en": "All VLANs",
+    "es": "Todas las VLAN",
+    "it": "Tutte le VLAN",
+    "pt": "Todas as VLANs",
+    "de": "Alle VLANs"
+  },
+  "vlan.sat": {
+    "fr": "Adresses MAC apprises par VLAN",
+    "en": "MAC addresses learned per VLAN",
+    "es": "Direcciones MAC aprendidas por VLAN",
+    "it": "Indirizzi MAC appresi per VLAN",
+    "pt": "Endereços MAC aprendidos por VLAN",
+    "de": "Gelernte MAC-Adressen pro VLAN"
+  },
+  "vlan.expiry": {
+    "fr": "Expiration (µs)",
+    "en": "Expiry (µs)",
+    "es": "Caducidad (µs)",
+    "it": "Scadenza (µs)",
+    "pt": "Expiração (µs)",
+    "de": "Ablauf (µs)"
+  },
+  "vlan.trace": {
+    "fr": "Afficher les faits du VLAN dans la trace",
+    "en": "Show the VLAN events in the trace",
+    "es": "Mostrar los eventos de la VLAN en la traza",
+    "it": "Mostra gli eventi della VLAN nella traccia",
+    "pt": "Mostrar os eventos da VLAN no registo",
+    "de": "VLAN-Ereignisse in der Aufzeichnung anzeigen"
+  },
+  "validation.invalid_vlan": {
+    "fr": "La configuration VLAN du port est invalide.",
+    "en": "The port’s VLAN configuration is invalid.",
+    "es": "La configuración VLAN del puerto no es válida.",
+    "it": "La configurazione VLAN della porta non è valida.",
+    "pt": "A configuração VLAN da porta é inválida.",
+    "de": "Die VLAN-Konfiguration des Ports ist ungültig."
+  },
+  "validation.invalid_stp_cost": {
+    "fr": "Le coût STP du port doit être compris entre 1 et 65 535.",
+    "en": "The STP port cost must be between 1 and 65,535.",
+    "es": "El coste STP del puerto debe estar entre 1 y 65 535.",
+    "it": "Il costo STP della porta deve essere compreso tra 1 e 65 535.",
+    "pt": "O custo STP da porta deve estar entre 1 e 65 535.",
+    "de": "Die STP-Portkosten müssen zwischen 1 und 65.535 liegen."
+  },
+  "validation.invalid_stp_priority": {
+    "fr": "La priorité STP doit être un multiple de 4 096.",
+    "en": "STP priority must be a multiple of 4,096.",
+    "es": "La prioridad STP debe ser múltiplo de 4096.",
+    "it": "La priorità STP deve essere un multiplo di 4096.",
+    "pt": "A prioridade STP tem de ser um múltiplo de 4096.",
+    "de": "Die STP-Priorität muss ein Vielfaches von 4096 sein."
+  },
+  "validation.invalid_stp_timers": {
+    "fr": "Les temporisations STP ne sont pas compatibles entre elles.",
+    "en": "The STP timer values are incompatible.",
+    "es": "Los valores de los temporizadores STP son incompatibles.",
+    "it": "I valori dei timer STP sono incompatibili.",
+    "pt": "Os valores dos temporizadores STP são incompatíveis.",
+    "de": "Die STP-Zeitwerte sind nicht miteinander vereinbar."
+  },
+  "validation.invalid_ipv6_prefix": {
+    "fr": "Le préfixe IPv6 doit contenir de 1 à 128 bits.",
+    "en": "The IPv6 prefix must contain 1 to 128 bits.",
+    "es": "El prefijo IPv6 debe contener entre 1 y 128 bits.",
+    "it": "Il prefisso IPv6 deve contenere da 1 a 128 bit.",
+    "pt": "O prefixo IPv6 deve conter de 1 a 128 bits.",
+    "de": "Das IPv6-Präfix muss 1 bis 128 Bit enthalten."
+  },
+  "validation.reserved_ipv6": {
+    "fr": "Cette adresse IPv6 est réservée.",
+    "en": "This IPv6 address is reserved.",
+    "es": "Esta dirección IPv6 está reservada.",
+    "it": "Questo indirizzo IPv6 è riservato.",
+    "pt": "Este endereço IPv6 está reservado.",
+    "de": "Diese IPv6-Adresse ist reserviert."
+  },
+  "validation.duplicate_ipv6": {
+    "fr": "Cette adresse IPv6 est déjà configurée.",
+    "en": "This IPv6 address is already configured.",
+    "es": "Esta dirección IPv6 ya está configurada.",
+    "it": "Questo indirizzo IPv6 è già configurato.",
+    "pt": "Este endereço IPv6 já está configurado.",
+    "de": "Diese IPv6-Adresse ist bereits konfiguriert."
+  },
+  "validation.ipv6_requires_dual_stack": {
+    "fr": "Activez IPv6 sur une interface IPv4 d’un poste.",
+    "en": "Enable IPv6 on an IPv4 interface of a host.",
+    "es": "Activa IPv6 en una interfaz IPv4 de un equipo.",
+    "it": "Attiva IPv6 su un’interfaccia IPv4 di un dispositivo.",
+    "pt": "Ative IPv6 numa interface IPv4 de um posto.",
+    "de": "Aktiviere IPv6 auf einer IPv4-Schnittstelle eines Rechners."
+  },
+  "ipv6.disabled": {
+    "fr": "IPv6 est désactivé sur ce poste ou cette interface.",
+    "en": "IPv6 is disabled on this host or interface.",
+    "es": "IPv6 está desactivado en este equipo o interfaz.",
+    "it": "IPv6 è disattivato su questo dispositivo o interfaccia.",
+    "pt": "IPv6 está desativado neste posto ou interface.",
+    "de": "IPv6 ist auf diesem Rechner oder dieser Schnittstelle deaktiviert."
+  },
+  "ipv6.interface_required": {
+    "fr": "Choisissez une interface pour cette adresse locale au lien.",
+    "en": "Choose an interface for this link-local address.",
+    "es": "Elige una interfaz para esta dirección local de enlace.",
+    "it": "Scegli un’interfaccia per questo indirizzo locale al collegamento.",
+    "pt": "Escolha uma interface para este endereço local de ligação.",
+    "de": "Wähle für diese verbindungslokale Adresse eine Schnittstelle."
+  },
+  "ipv6.hop_limit": {
+    "fr": "La limite de sauts IPv6 doit être supérieure à zéro.",
+    "en": "The IPv6 hop limit must be greater than zero.",
+    "es": "El límite de saltos IPv6 debe ser mayor que cero.",
+    "it": "Il limite di hop IPv6 deve essere maggiore di zero.",
+    "pt": "O limite de saltos IPv6 deve ser superior a zero.",
+    "de": "Das IPv6-Hop-Limit muss größer als null sein."
   },
   "fs.not_found": {
     "fr": "Fichier ou dossier introuvable.",
@@ -7111,6 +7783,30 @@
     "pt": "{device} envia um pedido de eco (ping) para {target}.",
     "de": "{device} sendet eine Echo-Anfrage (Ping) an {target}."
   },
+  "story_ndp_solicitation": {
+    "fr": "{device} demande aux voisins IPv6 qui possède {target}.",
+    "en": "{device} asks its IPv6 neighbors who has {target}.",
+    "es": "{device} pregunta a sus vecinos IPv6 quién tiene {target}.",
+    "it": "{device} chiede ai vicini IPv6 chi ha {target}.",
+    "pt": "{device} pergunta aos vizinhos IPv6 quem tem {target}.",
+    "de": "{device} fragt die IPv6-Nachbarn, wer {target} hat."
+  },
+  "story_ndp_advertisement": {
+    "fr": "{device} annonce que {target} est son adresse IPv6.",
+    "en": "{device} announces that {target} is its IPv6 address.",
+    "es": "{device} anuncia que {target} es su dirección IPv6.",
+    "it": "{device} annuncia che {target} è il suo indirizzo IPv6.",
+    "pt": "{device} anuncia que {target} é o seu endereço IPv6.",
+    "de": "{device} meldet {target} als seine IPv6-Adresse."
+  },
+  "story_ndp_timeout": {
+    "fr": "{device} n’a reçu aucune réponse à sa demande pour {target}.",
+    "en": "{device} received no answer to its request for {target}.",
+    "es": "{device} no recibió respuesta a su solicitud para {target}.",
+    "it": "{device} non ha ricevuto risposta alla richiesta per {target}.",
+    "pt": "{device} não recebeu resposta ao pedido para {target}.",
+    "de": "{device} hat keine Antwort auf die Anfrage nach {target} erhalten."
+  },
   "story_arp_request": {
     "fr": "{device} demande à son réseau local : qui a l’adresse {target} ?",
     "en": "{device} asks its local network: who has address {target}?",
@@ -7622,5 +8318,741 @@
     "it": "Missione Sinesi",
     "pt": "Missão Sinesi",
     "de": "Sinesi-Mission"
+  },
+  "extensions_open": {
+    "fr": "Extensions…",
+    "en": "Extensions…",
+    "es": "Extensiones…",
+    "it": "Estensioni…",
+    "pt": "Extensões…",
+    "de": "Erweiterungen…"
+  },
+  "extensions_title": {
+    "fr": "Extensions du projet",
+    "en": "Project extensions",
+    "es": "Extensiones del proyecto",
+    "it": "Estensioni del progetto",
+    "pt": "Extensões do projeto",
+    "de": "Projekterweiterungen"
+  },
+  "extension_template": {
+    "fr": "Créer à partir d’un modèle",
+    "en": "Create from a template",
+    "es": "Crear a partir de una plantilla",
+    "it": "Crea da un modello",
+    "pt": "Criar a partir de um modelo",
+    "de": "Aus Vorlage erstellen"
+  },
+  "extension_client": {
+    "fr": "Client TCP personnalisé",
+    "en": "Custom TCP client",
+    "es": "Cliente TCP personalizado",
+    "it": "Client TCP personalizzato",
+    "pt": "Cliente TCP personalizado",
+    "de": "Eigener TCP-Client"
+  },
+  "extension_server": {
+    "fr": "Serveur echo personnalisé",
+    "en": "Custom echo server",
+    "es": "Servidor echo personalizado",
+    "it": "Server echo personalizzato",
+    "pt": "Servidor echo personalizado",
+    "de": "Eigener Echo-Server"
+  },
+  "extension_page": {
+    "fr": "Page HTTP dynamique",
+    "en": "Dynamic HTTP page",
+    "es": "Página HTTP dinámica",
+    "it": "Pagina HTTP dinamica",
+    "pt": "Página HTTP dinâmica",
+    "de": "Dynamische HTTP-Seite"
+  },
+  "extension_edit": {
+    "fr": "Modifier le code source",
+    "en": "Edit source code",
+    "es": "Editar el código fuente",
+    "it": "Modifica il codice sorgente",
+    "pt": "Editar o código-fonte",
+    "de": "Quellcode bearbeiten"
+  },
+  "extension_name": {
+    "fr": "Nom du logiciel",
+    "en": "Software name",
+    "es": "Nombre del programa",
+    "it": "Nome del programma",
+    "pt": "Nome do programa",
+    "de": "Programmname"
+  },
+  "extension_route": {
+    "fr": "Chemin HTTP",
+    "en": "HTTP path",
+    "es": "Ruta HTTP",
+    "it": "Percorso HTTP",
+    "pt": "Caminho HTTP",
+    "de": "HTTP-Pfad"
+  },
+  "extension_files": {
+    "fr": "Lire les fichiers virtuels",
+    "en": "Read virtual files",
+    "es": "Leer archivos virtuales",
+    "it": "Leggi file virtuali",
+    "pt": "Ler ficheiros virtuais",
+    "de": "Virtuelle Dateien lesen"
+  },
+  "extension_events": {
+    "fr": "Émettre des événements",
+    "en": "Emit events",
+    "es": "Emitir eventos",
+    "it": "Emetti eventi",
+    "pt": "Emitir eventos",
+    "de": "Ereignisse ausgeben"
+  },
+  "extension_entry": {
+    "fr": "Ce fichier est le point d’entrée",
+    "en": "This file is the entry point",
+    "es": "Este archivo es el punto de entrada",
+    "it": "Questo file è il punto di ingresso",
+    "pt": "Este ficheiro é o ponto de entrada",
+    "de": "Diese Datei ist der Einstiegspunkt"
+  },
+  "extension_set_entry": {
+    "fr": "Définir comme point d’entrée",
+    "en": "Set as entry point",
+    "es": "Usar como punto de entrada",
+    "it": "Imposta come punto di ingresso",
+    "pt": "Definir como ponto de entrada",
+    "de": "Als Einstiegspunkt festlegen"
+  },
+  "extension_remove_source": {
+    "fr": "Retirer ce fichier",
+    "en": "Remove this file",
+    "es": "Quitar este archivo",
+    "it": "Rimuovi questo file",
+    "pt": "Remover este ficheiro",
+    "de": "Diese Datei entfernen"
+  },
+  "extension_source": {
+    "fr": "Code source",
+    "en": "Source code",
+    "es": "Código fuente",
+    "it": "Codice sorgente",
+    "pt": "Código-fonte",
+    "de": "Quellcode"
+  },
+  "extension_add_source": {
+    "fr": "Ajouter un fichier",
+    "en": "Add a file",
+    "es": "Añadir un archivo",
+    "it": "Aggiungi un file",
+    "pt": "Adicionar um ficheiro",
+    "de": "Datei hinzufügen"
+  },
+  "extension_publish": {
+    "fr": "Compiler et ajouter au projet",
+    "en": "Compile and add to project",
+    "es": "Compilar y añadir al proyecto",
+    "it": "Compila e aggiungi al progetto",
+    "pt": "Compilar e adicionar ao projeto",
+    "de": "Kompilieren und zum Projekt hinzufügen"
+  },
+  "extension_edit_hint": {
+    "fr": "Seule une version compilée rejoint le projet et son catalogue de logiciels.",
+    "en": "Only a compiled version is added to the project and its software catalog.",
+    "es": "Solo una versión compilada se añade al proyecto y a su catálogo de programas.",
+    "it": "Solo una versione compilata viene aggiunta al progetto e al catalogo dei programmi.",
+    "pt": "Apenas uma versão compilada é adicionada ao projeto e ao catálogo de programas.",
+    "de": "Nur eine kompilierte Version wird zum Projekt und seiner Programmliste hinzugefügt."
+  },
+  "extension_activate": {
+    "fr": "Activer",
+    "en": "Enable",
+    "es": "Activar",
+    "it": "Attiva",
+    "pt": "Ativar",
+    "de": "Aktivieren"
+  },
+  "extension_enabled": {
+    "fr": "Activée",
+    "en": "Enabled",
+    "es": "Activada",
+    "it": "Attivata",
+    "pt": "Ativada",
+    "de": "Aktiviert"
+  },
+  "extension_disabled": {
+    "fr": "Désactivée",
+    "en": "Disabled",
+    "es": "Desactivada",
+    "it": "Disattivata",
+    "pt": "Desativada",
+    "de": "Deaktiviert"
+  },
+  "extension_deactivate": {
+    "fr": "Désactiver",
+    "en": "Disable",
+    "es": "Desactivar",
+    "it": "Disattiva",
+    "pt": "Desativar",
+    "de": "Deaktivieren"
+  },
+  "extension.inactive": {
+    "fr": "Activez cette extension dans la liste Logiciels du Bureau.",
+    "en": "Enable this extension in the Software list of the Desktop.",
+    "es": "Activa esta extensión en la lista Programas del Escritorio.",
+    "it": "Attiva questa estensione nell’elenco Programmi del Desktop.",
+    "pt": "Ative esta extensão na lista Programas do Ambiente de trabalho.",
+    "de": "Aktivieren Sie diese Erweiterung in der Programmliste der Arbeitsoberfläche."
+  },
+  "extension.syntax": {
+    "fr": "Instruction ou argument invalide.",
+    "en": "Invalid instruction or argument.",
+    "es": "Instrucción o argumento no válido.",
+    "it": "Istruzione o argomento non valido.",
+    "pt": "Instrução ou argumento inválido.",
+    "de": "Ungültige Anweisung oder ungültiges Argument."
+  },
+  "extension.invalid_manifest": {
+    "fr": "Métadonnées de l’extension invalides.",
+    "en": "Invalid extension metadata.",
+    "es": "Metadatos de la extensión no válidos.",
+    "it": "Metadati dell’estensione non validi.",
+    "pt": "Metadados da extensão inválidos.",
+    "de": "Ungültige Metadaten der Erweiterung."
+  },
+  "extension.unsupported_version": {
+    "fr": "Version d’extension incompatible.",
+    "en": "Incompatible extension version.",
+    "es": "Versión de extensión incompatible.",
+    "it": "Versione dell’estensione incompatibile.",
+    "pt": "Versão da extensão incompatível.",
+    "de": "Inkompatible Erweiterungsversion."
+  },
+  "extension.unsupported_format": {
+    "fr": "Format d’extension incompatible.",
+    "en": "Incompatible extension format.",
+    "es": "Formato de extensión incompatible.",
+    "it": "Formato dell’estensione incompatibile.",
+    "pt": "Formato da extensão incompatível.",
+    "de": "Inkompatibles Erweiterungsformat."
+  },
+  "extension.capability_denied": {
+    "fr": "Autorisation non accordée : cochez-la dans l’extension.",
+    "en": "Permission not granted: tick it in the extension.",
+    "es": "Permiso no concedido: márcalo en la extensión.",
+    "it": "Permesso non concesso: selezionalo nell’estensione.",
+    "pt": "Permissão não concedida: assinale-a na extensão.",
+    "de": "Berechtigung nicht erteilt: in der Erweiterung ankreuzen."
+  },
+  "extension.quota": {
+    "fr": "Limite d’instructions ou de mémoire dépassée.",
+    "en": "Instruction or memory budget exceeded.",
+    "es": "Se ha superado el límite de instrucciones o memoria.",
+    "it": "Limite di istruzioni o memoria superato.",
+    "pt": "Limite de instruções ou de memória excedido.",
+    "de": "Anweisungs- oder Speicherlimit überschritten."
+  },
+  "extension.file_unavailable": {
+    "fr": "Fichier virtuel introuvable.",
+    "en": "Virtual file unavailable.",
+    "es": "Archivo virtual no disponible.",
+    "it": "File virtuale non disponibile.",
+    "pt": "Ficheiro virtual indisponível.",
+    "de": "Virtuelle Datei nicht verfügbar."
+  },
+  "extension.in_use": {
+    "fr": "Désinstallez l’extension des équipements avant cette modification.",
+    "en": "Uninstall the extension from the devices before making this change.",
+    "es": "Desinstala la extensión de los dispositivos antes de hacer este cambio.",
+    "it": "Disinstalla l’estensione dai dispositivi prima di questa modifica.",
+    "pt": "Desinstale a extensão dos dispositivos antes de fazer esta alteração.",
+    "de": "Deinstallieren Sie die Erweiterung vor dieser Änderung von den Geräten."
+  },
+  "extension_file_name": {
+    "fr": "Nom du fichier",
+    "en": "File name",
+    "es": "Nombre del archivo",
+    "it": "Nome del file",
+    "pt": "Nome do ficheiro",
+    "de": "Dateiname"
+  },
+  "extension_virtual_tcp": {
+    "fr": "TCP simulé",
+    "en": "Simulated TCP",
+    "es": "TCP simulado",
+    "it": "TCP simulato",
+    "pt": "TCP simulado",
+    "de": "Simuliertes TCP"
+  },
+  "extension_virtual_http": {
+    "fr": "HTTP simulé",
+    "en": "Simulated HTTP",
+    "es": "HTTP simulado",
+    "it": "HTTP simulato",
+    "pt": "HTTP simulado",
+    "de": "Simuliertes HTTP"
+  },
+  "document_saving": {
+    "fr": "Enregistrement du projet…",
+    "en": "Saving project…",
+    "es": "Guardando el proyecto…",
+    "it": "Salvataggio del progetto…",
+    "pt": "A guardar o projeto…",
+    "de": "Projekt wird gespeichert…"
+  },
+  "collab.open": {
+    "fr": "Travailler à plusieurs",
+    "en": "Work together",
+    "es": "Trabajar en equipo",
+    "it": "Lavora insieme",
+    "pt": "Trabalhar em equipa",
+    "de": "Zusammenarbeiten"
+  },
+  "collab.host": {
+    "fr": "Héberger",
+    "en": "Host",
+    "es": "Alojar",
+    "it": "Ospita",
+    "pt": "Alojar",
+    "de": "Sitzung starten"
+  },
+  "collab.join": {
+    "fr": "Rejoindre",
+    "en": "Join",
+    "es": "Unirse",
+    "it": "Partecipa",
+    "pt": "Participar",
+    "de": "Beitreten"
+  },
+  "collab.host_role": {
+    "fr": "Vous hébergez la session",
+    "en": "You are hosting the session",
+    "es": "Eres el anfitrión de la sesión",
+    "it": "Stai ospitando la sessione",
+    "pt": "Está a alojar a sessão",
+    "de": "Sie leiten die Sitzung"
+  },
+  "collab.participant_role": {
+    "fr": "Vous participez à la session",
+    "en": "You joined the session",
+    "es": "Participas en la sesión",
+    "it": "Partecipi alla sessione",
+    "pt": "Está a participar na sessão",
+    "de": "Sie nehmen an der Sitzung teil"
+  },
+  "collab.address": {
+    "fr": "Adresse privée et port",
+    "en": "Private address and port",
+    "es": "Dirección privada y puerto",
+    "it": "Indirizzo privato e porta",
+    "pt": "Endereço privado e porta",
+    "de": "Private Adresse und Port"
+  },
+  "collab.pseudonym": {
+    "fr": "Pseudonyme de session",
+    "en": "Session nickname",
+    "es": "Alias de sesión",
+    "it": "Pseudonimo della sessione",
+    "pt": "Pseudónimo da sessão",
+    "de": "Sitzungsname"
+  },
+  "collab.code": {
+    "fr": "Code temporaire",
+    "en": "Temporary code",
+    "es": "Código temporal",
+    "it": "Codice temporaneo",
+    "pt": "Código temporário",
+    "de": "Temporärer Code"
+  },
+  "collab.local_notice": {
+    "fr": "Réseau local, sans chiffrement. Choisissez un pseudonyme sans nom ni prénom.",
+    "en": "Local network without encryption. Choose a nickname without your real name.",
+    "es": "Red local sin cifrado. Usa un alias sin tu nombre real.",
+    "it": "Rete locale senza cifratura. Scegli un pseudonimo senza il tuo vero nome.",
+    "pt": "Rede local sem cifragem. Use um pseudónimo sem o seu nome real.",
+    "de": "Lokales Netz ohne Verschlüsselung. Wählen Sie einen Namen ohne Vor- oder Nachnamen."
+  },
+  "collab.default_name": {
+    "fr": "Poste",
+    "en": "Desk",
+    "es": "Puesto",
+    "it": "Postazione",
+    "pt": "Posto",
+    "de": "Platz"
+  },
+  "collab.exclude": {
+    "fr": "Exclure",
+    "en": "Remove participant",
+    "es": "Expulsar",
+    "it": "Rimuovi partecipante",
+    "pt": "Remover participante",
+    "de": "Teilnehmer entfernen"
+  },
+  "collab.save_copy": {
+    "fr": "Enregistrer une copie",
+    "en": "Save a copy",
+    "es": "Guardar una copia",
+    "it": "Salva una copia",
+    "pt": "Guardar uma cópia",
+    "de": "Kopie speichern"
+  },
+  "collab.close": {
+    "fr": "Fermer la session",
+    "en": "Close session",
+    "es": "Cerrar sesión",
+    "it": "Chiudi sessione",
+    "pt": "Fechar sessão",
+    "de": "Sitzung schließen"
+  },
+  "collab.leave": {
+    "fr": "Quitter la session",
+    "en": "Leave session",
+    "es": "Salir de la sesión",
+    "it": "Abbandona sessione",
+    "pt": "Sair da sessão",
+    "de": "Sitzung verlassen"
+  },
+  "collab.closed": {
+    "fr": "La session est fermée.",
+    "en": "The session is closed.",
+    "es": "La sesión está cerrada.",
+    "it": "La sessione è chiusa.",
+    "pt": "A sessão está fechada.",
+    "de": "Die Sitzung wurde geschlossen."
+  },
+  "collab.review": {
+    "fr": "Revoir sur la version actuelle",
+    "en": "Review the current version",
+    "es": "Revisar la versión actual",
+    "it": "Rivedi la versione attuale",
+    "pt": "Rever a versão atual",
+    "de": "Aktuelle Version prüfen"
+  },
+  "collab.revision": {
+    "fr": "Synchronisé · révision {revision}",
+    "en": "Synced · revision {revision}",
+    "es": "Sincronizado · revisión {revision}",
+    "it": "Sincronizzato · revisione {revision}",
+    "pt": "Sincronizado · revisão {revision}",
+    "de": "Synchronisiert · Revision {revision}"
+  },
+  "collab.lease_label": {
+    "fr": "En cours · {name}",
+    "en": "Editing · {name}",
+    "es": "Editando · {name}",
+    "it": "In modifica · {name}",
+    "pt": "A editar · {name}",
+    "de": "Bearbeitung · {name}"
+  },
+  "collab.read_only": {
+    "fr": "Configuration en lecture seule. La session doit vous attribuer le bail de ce poste.",
+    "en": "Read-only configuration until the session grants you access to edit this device.",
+    "es": "Configuración de solo lectura hasta que la sesión te conceda permiso para editar este equipo.",
+    "it": "Configurazione in sola lettura finché la sessione non consente di modificare il dispositivo.",
+    "pt": "Configuração só de leitura até a sessão autorizar a edição deste equipamento.",
+    "de": "Schreibgeschützt, bis die Sitzung dieses Gerät zur Bearbeitung freigibt."
+  },
+  "collab.waiting": {
+    "fr": "En attente de synchronisation.",
+    "en": "Waiting for synchronization.",
+    "es": "Esperando la sincronización.",
+    "it": "In attesa di sincronizzazione.",
+    "pt": "A aguardar sincronização.",
+    "de": "Synchronisierung läuft."
+  },
+  "collab.offline": {
+    "fr": "Hors ligne · copie à enregistrer",
+    "en": "Offline · save a copy",
+    "es": "Sin conexión · guarda una copia",
+    "it": "Offline · salva una copia",
+    "pt": "Offline · guarde uma cópia",
+    "de": "Offline · Kopie speichern"
+  },
+  "collab.unconfirmed_edit": {
+    "fr": "La dernière modification attendait encore une confirmation.",
+    "en": "The last change was still awaiting confirmation.",
+    "es": "El último cambio seguía pendiente de confirmación.",
+    "it": "L’ultima modifica era ancora in attesa di conferma.",
+    "pt": "A última alteração ainda aguardava confirmação.",
+    "de": "Die letzte Änderung wurde noch nicht bestätigt."
+  },
+  "collab.save_copy_first": {
+    "fr": "Enregistrez une copie pour reprendre l’édition.",
+    "en": "Save a copy to resume editing.",
+    "es": "Guarda una copia para seguir editando.",
+    "it": "Salva una copia per riprendere la modifica.",
+    "pt": "Guarde uma cópia para continuar a editar.",
+    "de": "Speichern Sie eine Kopie, um weiterzuarbeiten."
+  },
+  "collab.save_first": {
+    "fr": "Enregistrez le projet ouvert avant de rejoindre la session.",
+    "en": "Save your open project before joining the session.",
+    "es": "Guarda el proyecto abierto antes de unirte.",
+    "it": "Salva il progetto aperto prima di partecipare.",
+    "pt": "Guarde o projeto aberto antes de participar.",
+    "de": "Speichern Sie das geöffnete Projekt vor dem Beitritt."
+  },
+  "collab.invalid_address": {
+    "fr": "Saisissez une adresse IP privée suivie du port.",
+    "en": "Enter a private IP address and port.",
+    "es": "Introduce una dirección IP privada y el puerto.",
+    "it": "Inserisci un indirizzo IP privato e la porta.",
+    "pt": "Introduza um endereço IP privado e a porta.",
+    "de": "Geben Sie eine private IP-Adresse mit Port ein."
+  },
+  "collab.invalid_code": {
+    "fr": "Le code temporaire doit contenir huit caractères valides.",
+    "en": "Enter the eight-character session code.",
+    "es": "Introduce el código de sesión de ocho caracteres.",
+    "it": "Inserisci il codice di sessione di otto caratteri.",
+    "pt": "Introduza o código de sessão de oito caracteres.",
+    "de": "Geben Sie den achtstelligen Sitzungscode ein."
+  },
+  "collab.invalid_message": {
+    "fr": "La session ne reconnaît pas cette demande.",
+    "en": "The session does not recognize this request.",
+    "es": "La sesión no reconoce esta solicitud.",
+    "it": "La sessione non riconosce la richiesta.",
+    "pt": "A sessão não reconhece este pedido.",
+    "de": "Die Sitzung erkennt diese Anfrage nicht."
+  },
+  "collab.conflict": {
+    "fr": "Une modification concurrente touche les mêmes éléments.",
+    "en": "A concurrent change affected the same items.",
+    "es": "Un cambio simultáneo afectó a los mismos elementos.",
+    "it": "Una modifica simultanea ha interessato gli stessi elementi.",
+    "pt": "Uma alteração simultânea afetou os mesmos elementos.",
+    "de": "Eine gleichzeitige Änderung betrifft dieselben Elemente."
+  },
+  "collab.lease_held": {
+    "fr": "Ce poste requiert un bail de configuration disponible.",
+    "en": "This device requires an available editing lease.",
+    "es": "Este equipo necesita un permiso de edición disponible.",
+    "it": "Per modificare il dispositivo serve un permesso disponibile.",
+    "pt": "Este equipamento necessita de uma autorização de edição disponível.",
+    "de": "Für dieses Gerät ist eine freie Bearbeitungsfreigabe erforderlich."
+  },
+  "collab.desync": {
+    "fr": "La session doit renvoyer son dernier instantané.",
+    "en": "The session needs to resend its latest snapshot.",
+    "es": "La sesión debe reenviar su última copia.",
+    "it": "La sessione deve reinviare l’ultima copia.",
+    "pt": "A sessão tem de voltar a enviar a última cópia.",
+    "de": "Die Sitzung muss den aktuellen Stand erneut senden."
+  },
+  "collab.history_owned": {
+    "fr": "L’historique récent appartient à un autre participant ou est vide.",
+    "en": "Recent history belongs to another participant or is empty.",
+    "es": "El historial reciente está vacío o pertenece a otra persona.",
+    "it": "La cronologia recente è vuota o appartiene a un’altra persona.",
+    "pt": "O histórico recente está vazio ou pertence a outro participante.",
+    "de": "Der aktuelle Verlauf ist leer oder gehört einem anderen Teilnehmer."
+  },
+  "collab.incompatible_version": {
+    "fr": "La version du projet ou de la session est incompatible.",
+    "en": "The project or session version is incompatible.",
+    "es": "La versión del proyecto o de la sesión es incompatible.",
+    "it": "La versione del progetto o della sessione non è compatibile.",
+    "pt": "A versão do projeto ou da sessão é incompatível.",
+    "de": "Die Projekt- oder Sitzungsversion ist inkompatibel."
+  },
+  "collab.incompatible_revision": {
+    "fr": "La révision demandée est indisponible.",
+    "en": "The requested revision is unavailable.",
+    "es": "La revisión solicitada no está disponible.",
+    "it": "La revisione richiesta non è disponibile.",
+    "pt": "A revisão pedida não está disponível.",
+    "de": "Die angeforderte Revision ist nicht verfügbar."
+  },
+  "collab.auth_failed": {
+    "fr": "Le code de session ne correspond pas.",
+    "en": "The session code does not match.",
+    "es": "El código de sesión no coincide.",
+    "it": "Il codice di sessione non corrisponde.",
+    "pt": "O código de sessão não corresponde.",
+    "de": "Der Sitzungscode stimmt nicht überein."
+  },
+  "collab.auth_locked": {
+    "fr": "Trop d’essais. Patientez 30 secondes.",
+    "en": "Too many attempts. Wait 30 seconds.",
+    "es": "Demasiados intentos. Espera 30 segundos.",
+    "it": "Troppi tentativi. Attendi 30 secondi.",
+    "pt": "Demasiadas tentativas. Aguarde 30 segundos.",
+    "de": "Zu viele Versuche. Warten Sie 30 Sekunden."
+  },
+  "collab.auth_timeout": {
+    "fr": "La jonction a dépassé le délai autorisé.",
+    "en": "Joining the session timed out.",
+    "es": "Se agotó el tiempo para unirse.",
+    "it": "Tempo scaduto per accedere alla sessione.",
+    "pt": "O tempo para participar terminou.",
+    "de": "Das Zeitlimit für den Beitritt wurde erreicht."
+  },
+  "collab.address_not_private": {
+    "fr": "Cette adresse est hors du réseau local autorisé.",
+    "en": "This address is outside the allowed local network.",
+    "es": "Esta dirección está fuera de la red local permitida.",
+    "it": "L’indirizzo non è nella rete locale consentita.",
+    "pt": "Este endereço está fora da rede local permitida.",
+    "de": "Diese Adresse liegt außerhalb des zulässigen lokalen Netzes."
+  },
+  "collab.session_full": {
+    "fr": "La session a atteint la limite de huit participants.",
+    "en": "The session has reached its eight-participant limit.",
+    "es": "La sesión ha alcanzado el límite de ocho participantes.",
+    "it": "La sessione ha raggiunto il limite di otto partecipanti.",
+    "pt": "A sessão atingiu o limite de oito participantes.",
+    "de": "Die Sitzung hat das Limit von acht Teilnehmern erreicht."
+  },
+  "collab.queue_full": {
+    "fr": "La file de la session est pleine.",
+    "en": "The session queue is full.",
+    "es": "La cola de la sesión está llena.",
+    "it": "La coda della sessione è piena.",
+    "pt": "A fila da sessão está cheia.",
+    "de": "Die Warteschlange der Sitzung ist voll."
+  },
+  "collab.message_too_large": {
+    "fr": "La demande dépasse la taille autorisée.",
+    "en": "The request exceeds the allowed size.",
+    "es": "La solicitud supera el tamaño permitido.",
+    "it": "La richiesta supera la dimensione consentita.",
+    "pt": "O pedido excede o tamanho permitido.",
+    "de": "Die Anfrage überschreitet die zulässige Größe."
+  },
+  "collab.host_lost": {
+    "fr": "La connexion à l’hôte a été perdue.",
+    "en": "The connection to the host was lost.",
+    "es": "Se perdió la conexión con el anfitrión.",
+    "it": "Connessione con l’host interrotta.",
+    "pt": "Perdeu-se a ligação ao anfitrião.",
+    "de": "Die Verbindung zur Sitzungsleitung wurde unterbrochen."
+  },
+  "collab.endpoint_unavailable": {
+    "fr": "Impossible d’accéder à cette adresse et à ce port.",
+    "en": "Unable to reach this address and port.",
+    "es": "No se puede acceder a esta dirección y puerto.",
+    "it": "Indirizzo e porta non raggiungibili.",
+    "pt": "Não foi possível aceder a este endereço e porta.",
+    "de": "Adresse und Port sind nicht erreichbar."
+  },
+  "collab.excluded": {
+    "fr": "L’hôte vous a retiré de la session.",
+    "en": "The host removed you from the session.",
+    "es": "El anfitrión te ha retirado de la sesión.",
+    "it": "L’host ti ha rimosso dalla sessione.",
+    "pt": "O anfitrião removeu-o da sessão.",
+    "de": "Die Sitzungsleitung hat Sie entfernt."
+  },
+  "collab.unsupported_edit": {
+    "fr": "Cette opération se fait en dehors d’une session partagée.",
+    "en": "Use this operation outside a shared session.",
+    "es": "Realiza esta operación fuera de una sesión compartida.",
+    "it": "Esegui l’operazione fuori da una sessione condivisa.",
+    "pt": "Faça esta operação fora de uma sessão partilhada.",
+    "de": "Führen Sie diese Aktion außerhalb einer gemeinsamen Sitzung aus."
+  },
+  "collab.session_command_limit": {
+    "fr": "La session a atteint sa limite de commandes. Enregistrez le projet et ouvrez une nouvelle session.",
+    "en": "The session reached its command limit. Save the project and start a new session.",
+    "es": "La sesión alcanzó el límite de comandos. Guarda el proyecto e inicia otra sesión.",
+    "it": "La sessione ha raggiunto il limite di comandi. Salva il progetto e apri una nuova sessione.",
+    "pt": "A sessão atingiu o limite de comandos. Guarde o projeto e abra uma nova sessão.",
+    "de": "Das Befehlslimit wurde erreicht. Speichern Sie das Projekt und starten Sie eine neue Sitzung."
+  },
+  "collab.command_id_reused": {
+    "fr": "Cet identifiant correspond à une autre demande.",
+    "en": "This identifier belongs to a different request.",
+    "es": "Este identificador corresponde a otra solicitud.",
+    "it": "L’identificativo corrisponde a un’altra richiesta.",
+    "pt": "Este identificador corresponde a outro pedido.",
+    "de": "Diese Kennung gehört zu einer anderen Anfrage."
+  },
+  "collab.not_joined": {
+    "fr": "Rejoignez la session pour envoyer une modification.",
+    "en": "Join the session to submit a change.",
+    "es": "Únete a la sesión para enviar un cambio.",
+    "it": "Partecipa alla sessione per inviare una modifica.",
+    "pt": "Participe na sessão para enviar uma alteração.",
+    "de": "Treten Sie der Sitzung bei, um eine Änderung zu senden."
+  },
+  "collab.io_error": {
+    "fr": "La connexion locale a échoué.",
+    "en": "The local connection failed.",
+    "es": "Falló la conexión local.",
+    "it": "La connessione locale non è riuscita.",
+    "pt": "A ligação local falhou.",
+    "de": "Die lokale Verbindung ist fehlgeschlagen."
+  },
+  "collab.worker_failed": {
+    "fr": "Impossible de démarrer la session locale.",
+    "en": "Unable to start the local session.",
+    "es": "No se pudo iniciar la sesión local.",
+    "it": "Impossibile avviare la sessione locale.",
+    "pt": "Não foi possível iniciar a sessão local.",
+    "de": "Die lokale Sitzung konnte nicht gestartet werden."
+  },
+  "collab.entropy_unavailable": {
+    "fr": "Le système n’a pas pu produire un code de session temporaire.",
+    "en": "The system could not generate a temporary session code.",
+    "es": "El sistema no pudo generar un código de sesión temporal.",
+    "it": "Il sistema non ha potuto generare un codice temporaneo.",
+    "pt": "O sistema não conseguiu gerar um código de sessão temporário.",
+    "de": "Das System konnte keinen temporären Sitzungscode erzeugen."
+  },
+  "collab.conflict_author": {
+    "fr": "Modification concurrente de {name}",
+    "en": "Concurrent change by {name}",
+    "es": "Cambio simultáneo de {name}",
+    "it": "Modifica simultanea di {name}",
+    "pt": "Alteração simultânea de {name}",
+    "de": "Gleichzeitige Änderung von {name}"
+  },
+  "browser.project_owned": {
+    "fr": "Ce projet est déjà ouvert dans un autre onglet.",
+    "en": "This project is already open in another tab.",
+    "es": "Este proyecto ya está abierto en otra pestaña.",
+    "it": "Questo progetto è già aperto in un’altra scheda.",
+    "pt": "Este projeto já está aberto noutro separador.",
+    "de": "Dieses Projekt ist bereits in einem anderen Tab geöffnet."
+  },
+  "browser.storage_unavailable": {
+    "fr": "Le navigateur a refusé le stockage local. Vous pouvez télécharger une copie.",
+    "en": "The browser denied local storage. You can download a copy.",
+    "es": "El navegador denegó el almacenamiento local. Puedes descargar una copia.",
+    "it": "Il browser ha negato la memoria locale. Puoi scaricare una copia.",
+    "pt": "O navegador recusou o armazenamento local. Pode descarregar uma cópia.",
+    "de": "Der Browser hat den lokalen Speicher verweigert. Sie können eine Kopie herunterladen."
+  },
+  "browser.storage_quota": {
+    "fr": "Le stockage du navigateur est plein. Téléchargez une copie pour garder vos modifications.",
+    "en": "Browser storage is full. Download a copy to keep your changes.",
+    "es": "El almacenamiento del navegador está lleno. Descarga una copia para conservar los cambios.",
+    "it": "La memoria del browser è piena. Scarica una copia per conservare le modifiche.",
+    "pt": "O armazenamento do navegador está cheio. Descarregue uma cópia para guardar as alterações.",
+    "de": "Der Browserspeicher ist voll. Laden Sie eine Kopie herunter, um Ihre Änderungen zu behalten."
+  },
+  "browser.saved_project_missing": {
+    "fr": "Le projet enregistré a disparu du stockage local. Ouvrez une copie si vous en avez une.",
+    "en": "The saved project is missing from local storage. Open a copy if you have one.",
+    "es": "El proyecto guardado no está en el almacenamiento local. Abre una copia si la tienes.",
+    "it": "Il progetto salvato non è più nella memoria locale. Apri una copia, se disponibile.",
+    "pt": "O projeto guardado desapareceu do armazenamento local. Abra uma cópia se a tiver.",
+    "de": "Das gespeicherte Projekt fehlt im lokalen Speicher. Öffnen Sie eine vorhandene Kopie."
+  },
+  "browser.native_only": {
+    "fr": "Cette action est disponible dans l’application de bureau.",
+    "en": "This action is available in the desktop app.",
+    "es": "Esta acción está disponible en la aplicación de escritorio.",
+    "it": "Questa azione è disponibile nell’applicazione desktop.",
+    "pt": "Esta ação está disponível na aplicação de computador.",
+    "de": "Diese Aktion ist in der Desktopanwendung verfügbar."
+  },
+  "browser.draft_recovered": {
+    "fr": "Brouillon de la dernière session récupéré.",
+    "en": "Draft recovered from the last session.",
+    "es": "Borrador de la última sesión recuperado.",
+    "it": "Bozza dell’ultima sessione recuperata.",
+    "pt": "Rascunho da última sessão recuperado.",
+    "de": "Entwurf aus der letzten Sitzung wiederhergestellt."
   }
 }

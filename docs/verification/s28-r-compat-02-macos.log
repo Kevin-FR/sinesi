@@ -1,0 +1,37 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+rustc 1.95.0 (59807616e 2026-04-14)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/editor.rs (target/debug/deps/editor-2649fc7c6c57f49a)
+
+running 10 tests
+test home_router_has_persistent_lan_wan_roles_and_no_profile_downgrade ... ok
+test group_delete_undo_restores_everything_and_history_branches ... ok
+test invalid_commands_are_transactional_and_identity_survives_configuration ... ok
+test imported_missing_layout_and_mac_collisions_are_recovered_without_reusing_identity ... ok
+test presentation_is_reversible_and_runtime_merge_preserves_local_topology_values ... ok
+test palette_round_trip_and_free_port_connection ... ok
+test router_interfaces_swap_without_changing_identity_and_resize_is_transactional ... ok
+test switching_configuration_promotes_and_follows_switch_identity_through_edits ... ok
+test ipv6_configuration_promotes_the_project_and_preserves_transactionality ... ok
+test undo_of_first_vlan_edit_restores_version_nine_file_bytes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+aa0f7aad7fd5ecff9bbab32990ecb116118f0f588269064fcc8c5855b573f796  artifacts/packages/j8-macos-final/Sinesi-0.1.0-macos-arm64.zip
+0e42b0db0f7b2e3bbaa39ae0f522eb520b0685560a0701e0533adcfbd1297799  artifacts/packages/s13-r-compat-macos/Sinesi-0.1.0-macos-arm64.zip
+reference avant (v9) — statut 0 — valid: Réseau documenté — DNS et HTTP
+reference vlan (v10) — statut 1 — project.invalid_json: unknown field `switching`, expected one of `schema_version`, `semantic_profile`, `project_id`, `name`, `devices`, `links`, `layout`, `annotations`, `resources`, `extensions`, `lan` at line 387 column 13
+reference annule (v9) — statut 0 — valid: Réseau documenté — DNS et HTTP
+reference sans-vlan (v10) — statut 1 — project.unsupported_version: project.unsupported_version
+current avant (v9) — statut 0 — valid: Réseau documenté — DNS et HTTP
+current vlan (v10) — statut 0 — valid: Réseau documenté — DNS et HTTP
+current annule (v9) — statut 0 — valid: Réseau documenté — DNS et HTTP
+current sans-vlan (v10) — statut 0 — valid: Réseau documenté — DNS et HTTP
+88c9a55efc6af2167e09214a346b338dbbce148c163bf233c85608aae5c5d0e3  /tmp/sinesi-r-compat-02.kO2U4c/annule.sinesi
+88c9a55efc6af2167e09214a346b338dbbce148c163bf233c85608aae5c5d0e3  /tmp/sinesi-r-compat-02.kO2U4c/avant.sinesi
+e15fe682d7ffd0882b907a69ac5663d419b10e6098f3d937da2329dc7f02121c  /tmp/sinesi-r-compat-02.kO2U4c/sans-vlan.sinesi
+a5cabee17442183d075e0747f33c6fd846f1a3492df29b3e3f8813e1cad15110  /tmp/sinesi-r-compat-02.kO2U4c/vlan.sinesi
+e86bd404d13a19f9220480b66eaefebd848145982d888ada73d0cfd8a3725086  crates/sns-topology/tests/editor.rs
+OK — 1610 source files, revision e5a61191540d6badf9be9b2ae98899a91254e13dc120ad4c638f1023dd438349

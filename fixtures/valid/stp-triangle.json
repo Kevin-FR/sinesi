@@ -1,0 +1,253 @@
+{
+  "schema_version": 10,
+  "semantic_profile": "sns-educational-advanced-v1",
+  "project_id": "stp-triangle",
+  "name": "stp-triangle",
+  "devices": [
+    {
+      "id": "host-a",
+      "kind": "workstation",
+      "label": "A",
+      "interfaces": [
+        {
+          "id": "host-a-p0",
+          "mac": "02:00:00:00:00:01",
+          "medium": "ethernet",
+          "ipv4": {
+            "mode": "static",
+            "address": "192.168.1.2",
+            "prefix_length": 24
+          }
+        }
+      ],
+      "network": {
+        "default_gateway": null,
+        "dns_server": null
+      },
+      "applications": [],
+      "files": []
+    },
+    {
+      "id": "host-b",
+      "kind": "notebook",
+      "label": "B",
+      "interfaces": [
+        {
+          "id": "host-b-p0",
+          "mac": "02:00:00:00:01:01",
+          "medium": "ethernet",
+          "ipv4": {
+            "mode": "static",
+            "address": "192.168.1.3",
+            "prefix_length": 24
+          }
+        }
+      ],
+      "network": {
+        "default_gateway": null,
+        "dns_server": null
+      },
+      "applications": [],
+      "files": []
+    },
+    {
+      "id": "switch-a",
+      "kind": "switch",
+      "label": "SWA",
+      "interfaces": [
+        {
+          "id": "switch-a-p0",
+          "mac": "02:00:aa:00:01:00",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-a-p1",
+          "mac": "02:00:aa:00:01:01",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-a-p2",
+          "mac": "02:00:aa:00:01:02",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-a-p3",
+          "mac": "02:00:aa:00:01:03",
+          "medium": "ethernet",
+          "ipv4": null
+        }
+      ],
+      "network": {
+        "default_gateway": null,
+        "dns_server": null
+      },
+      "applications": [],
+      "files": []
+    },
+    {
+      "id": "switch-b",
+      "kind": "switch",
+      "label": "SWB",
+      "interfaces": [
+        {
+          "id": "switch-b-p0",
+          "mac": "02:00:aa:00:02:00",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-b-p1",
+          "mac": "02:00:aa:00:02:01",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-b-p2",
+          "mac": "02:00:aa:00:02:02",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-b-p3",
+          "mac": "02:00:aa:00:02:03",
+          "medium": "ethernet",
+          "ipv4": null
+        }
+      ],
+      "network": {
+        "default_gateway": null,
+        "dns_server": null
+      },
+      "applications": [],
+      "files": []
+    },
+    {
+      "id": "switch-c",
+      "kind": "switch",
+      "label": "SWC",
+      "interfaces": [
+        {
+          "id": "switch-c-p0",
+          "mac": "02:00:aa:00:03:00",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-c-p1",
+          "mac": "02:00:aa:00:03:01",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-c-p2",
+          "mac": "02:00:aa:00:03:02",
+          "medium": "ethernet",
+          "ipv4": null
+        },
+        {
+          "id": "switch-c-p3",
+          "mac": "02:00:aa:00:03:03",
+          "medium": "ethernet",
+          "ipv4": null
+        }
+      ],
+      "network": {
+        "default_gateway": null,
+        "dns_server": null
+      },
+      "applications": [],
+      "files": []
+    }
+  ],
+  "links": [
+    {
+      "id": "cable-host-a",
+      "endpoints": [
+        "host-a-p0",
+        "switch-a-p0"
+      ],
+      "latency_us": "1000",
+      "jitter_us": "0"
+    },
+    {
+      "id": "cable-host-b",
+      "endpoints": [
+        "host-b-p0",
+        "switch-c-p0"
+      ],
+      "latency_us": "1000",
+      "jitter_us": "0"
+    },
+    {
+      "id": "triangle-ab",
+      "endpoints": [
+        "switch-a-p1",
+        "switch-b-p1"
+      ],
+      "latency_us": "1000",
+      "jitter_us": "0"
+    },
+    {
+      "id": "triangle-bc",
+      "endpoints": [
+        "switch-b-p2",
+        "switch-c-p1"
+      ],
+      "latency_us": "1000",
+      "jitter_us": "0"
+    },
+    {
+      "id": "triangle-ca",
+      "endpoints": [
+        "switch-c-p2",
+        "switch-a-p2"
+      ],
+      "latency_us": "1000",
+      "jitter_us": "0"
+    }
+  ],
+  "layout": {
+    "devices": [
+      {
+        "device_id": "host-a",
+        "x": 100,
+        "y": 100
+      },
+      {
+        "device_id": "host-b",
+        "x": 500,
+        "y": 340
+      },
+      {
+        "device_id": "switch-a",
+        "x": 220,
+        "y": 100
+      },
+      {
+        "device_id": "switch-b",
+        "x": 150,
+        "y": 340
+      },
+      {
+        "device_id": "switch-c",
+        "x": 390,
+        "y": 340
+      }
+    ]
+  },
+  "annotations": [],
+  "resources": [],
+  "extensions": [],
+  "switching": {
+    "stp": {
+      "timers": {
+        "hello_s": 1,
+        "max_age_s": 6,
+        "forward_delay_s": 4
+      }
+    }
+  }
+}

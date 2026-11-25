@@ -103,7 +103,7 @@ pub fn layer_parts(e: &TraceEvent) -> [Option<Value>; 4] {
             if ip
                 .get("protocol")
                 .and_then(Value::as_str)
-                .is_some_and(|p| p.starts_with("ipv4"))
+                .is_some_and(|p| p.starts_with("ipv4") || p == "ipv6")
             {
                 parts[1] = Some(ip.clone());
                 if let Some(packet) = ip.get("packet") {

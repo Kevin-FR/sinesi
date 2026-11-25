@@ -1,0 +1,11 @@
+OK — signed arm64 bundle, launcher and .sinesi document declaration
+OK — 12 startup combinations, portable save, ping, checkpoint, replay and PNG in /private/tmp/sinesi-s13-native.SEa8mY/headless/exercise
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/- réseau de classe.sinesi: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/replayed.jsonl: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/network-icons.png: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/checkpoint.json: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/import.json: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/recording.json: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/original.jsonl: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/network-diagram.png: OK
+/private/tmp/sinesi-s13-native.SEa8mY/headless/exercise/- réseau de classe.sinesi: OK

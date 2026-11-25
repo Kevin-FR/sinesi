@@ -68,6 +68,8 @@ impl Default for FirewallRule {
 #[serde(deny_unknown_fields)]
 pub struct FirewallConfig {
     pub enabled: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stateful: bool,
     pub default_policy: Verdict,
     pub syn_only: bool,
     pub filter_udp: bool,
@@ -78,6 +80,7 @@ impl Default for FirewallConfig {
     fn default() -> Self {
         Self {
             enabled: true,
+            stateful: false,
             default_policy: Verdict::Drop,
             syn_only: true,
             filter_udp: true,
@@ -195,9 +198,21 @@ pub enum SecurityCommand {
     ConfigureFirewall { config: FirewallConfig },
     ConfigureGateway { config: GatewayConfig },
     PurgeNat,
+    PurgeConntrack,
 }
 pub fn private_profile(project: &mut Project) {
-    if project.schema_version < 6 {
+    if project.schema_version < J9_PROJECT_VERSION
+        && project.devices.iter().any(|device| {
+            device
+                .network
+                .firewall
+                .as_ref()
+                .is_some_and(|config| config.stateful)
+        })
+    {
+        project.schema_version = J9_PROJECT_VERSION;
+        project.semantic_profile = J9_PROJECT_PROFILE.into();
+    } else if project.schema_version < 6 {
         project.schema_version = 6;
         project.semantic_profile = "sns-educational-private-v1".into();
     }

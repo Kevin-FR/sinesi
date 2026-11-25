@@ -12,7 +12,13 @@ fn builtin_missions_and_reports_follow_their_contracts() {
     let reports = schema(include_bytes!(
         "../../../contracts/mission-report.schema.json"
     ));
-    for file in ["forgotten-cable", "forgotten-gateway", "broken-directory"] {
+    for file in [
+        "forgotten-cable",
+        "forgotten-gateway",
+        "broken-directory",
+        "absent-ipv6-neighbor",
+        "standby-stp-port",
+    ] {
         let path = format!("{}/missions/{file}.json", env!("CARGO_MANIFEST_DIR"));
         let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         assert!(missions.is_valid(&value), "{file}");

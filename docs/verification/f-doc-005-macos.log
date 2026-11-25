@@ -1,0 +1,10 @@
+$ cargo test -p sns-ui-egui --lib --locked --offline
+test workbench::file_export::tests::document_exports_offer_png_and_pdf_but_no_svg ... ok
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.55s
+$ cargo clippy -p sns-ui-egui --all-targets --locked --offline -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
+$ cargo check -p sns-ui-egui --target wasm32-unknown-unknown --locked --offline
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.21s
+$ cargo xtask layers
+
+OK

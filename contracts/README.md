@@ -2,6 +2,11 @@
 
 Les fichiers JSON Schema Draft 2020-12 de ce dossier sont l’autorité portable des données effectivement présentes dans J0. Ils sont autonomes et ne téléchargent aucune référence externe. Leur identifiant `https://sinesi.dev/contracts/…` est un espace de noms, pas un service requis.
 
+Pour J9, [collab-message.schema.json](collab-message.schema.json) décrit les
+messages d’édition, baux et instantanés de la session locale. Le
+[profil portable](../docs/agnostique/COLLABORATION_J9.md) fixe les règles
+de révision et les bornes. Le format du projet reste indépendant de la session.
+
 | Schéma | Fixture | Portée actuelle |
 | --- | --- | --- |
 | [project.schema.json](project.schema.json) | [project.json](../fixtures/valid/project.json) | Équipements/interfaces, liaisons, disposition et données persistantes |
@@ -138,3 +143,38 @@ Le [schéma du diagnostic](diagnostic.schema.json) décrit l’instantané JSON 
 Ses entrées correspondent aux lignes du journal technique de lancement.
 Le [contrat portable](../docs/agnostique/DIAGNOSTIC_J7.md) précise les limites et
 les protections de destination.
+
+## Extensions J8
+
+[extension](extension.schema.json) définit le manifeste 1 avec la
+[fixture écho](../fixtures/valid/extension.json).
+[extension-command](extension-command.schema.json) définit les commandes
+d’installation et d’activation dans l’enveloppe API 1.
+[extension-event](extension-event.schema.json) définit les faits 11.
+Les schémas courants de scénario, journal et checkpoint admettent ces
+commandes. Les sources et métadonnées utilisent les ressources du format
+projet existant. Les budgets en octets et les références croisées sont
+validés par le modèle et le compilateur selon le
+[profil J8](../docs/agnostique/EXTENSIONS_J8.md).
+
+## Adressage IPv6 J9
+
+Le [projet J9](project-j9.schema.json) fixe le profil 10 et ajoute l’objet
+facultatif `ipv6` sur l’interface. Les schémas de scénario, journal,
+checkpoint et session réutilisent ce profil. Les profils 1 à 9 refusent
+le nouveau champ et conservent leurs repères. Voir le [profil portable
+IPv6](../docs/agnostique/IPV6_J9.md), la [fixture LAN](../fixtures/valid/ipv6-lan.json)
+et le [cas de préfixe hors borne](../fixtures/invalid/ipv6-prefix.json).
+
+Les [commandes IPv6](ipv6-command.schema.json) emploient l’API 1 et le
+[schéma d’événements IPv6](ipv6-event.schema.json) décrit les faits 12
+et la trame structurée. Le [scénario de recette](../fixtures/valid/ipv6-scenario.json)
+est prévu pour le runner réseau 2 et la reprise en cours de résolution.
+
+## Commutation J9
+
+Le profil 10 accepte aussi le champ facultatif `switching`. Les règles
+sur les ports, VID, coûts et temporisations figurent dans le
+[profil de commutation](../docs/agnostique/COMMUTATION_J9.md). Le
+[contrat d’événements](switching-event.schema.json) couvre les faits VLAN
+version 12, y compris l’étiquette d’une trame et le désaccord de VLAN natif.

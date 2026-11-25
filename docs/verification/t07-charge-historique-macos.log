@@ -1,0 +1,25 @@
+
+running 1 test
+{"devices":100,"engine_ms":5890.9295,"links":150,"mode":"historical","pending_events":840,"processed_events":10000,"termination":"event_budget","trace_facts":27093,"trace_sha256":"3d722b4bffb613ba89301811553306fb21814fd7f6b8c6e73b3d279a1d22a339","ui_method":"egui CPU layout + accessibility, 1320x880, 100 frames; excludes GPU/presentation","ui_topology_p95_ms":0.596,"ui_trace_facts":10000,"ui_trace_p95_ms":0.9207500000000001}
+test workbench::measurements::reference_load_100_nodes_150_links_10000_events ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 6.21s
+
+        6.77 real         6.18 user         0.03 sys
+           131497984  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+                8261  page reclaims
+                   0  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                   0  voluntary context switches
+                  80  involuntary context switches
+        100402646130  instructions retired
+         21567080511  cycles elapsed
+           117146224  peak memory footprint
