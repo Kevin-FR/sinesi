@@ -1,5 +1,9 @@
 name: Sinesi packages
 on:
+  push:
+    paths:
+      - '.github/workflows/packages.yml'
+      - 'packaging/**'
   workflow_dispatch:
     inputs:
       macos_association:
