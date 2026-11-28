@@ -847,6 +847,9 @@ mod tests {
             harness.step();
             let state = harness.state();
             if condition(state) {
+                // The window opened by an event needs another frame to expose
+                // its controls in AccessKit.
+                harness.step();
                 return;
             }
             let collaboration = &state.collaboration;
