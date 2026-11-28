@@ -27,9 +27,11 @@ l’Explorateur reste dans S09.
 
 Sous Xcode 16.4, `lipo -verify_arch` lit les arguments restants comme des
 architectures. Le chemin du binaire doit précéder cette option.
-`packaging/build.py` applique cet ordre. Sur le Mac local, la vérification
-`xcrun lipo <binaire> -verify_arch arm64` passe pour les deux binaires.
-[Journal Xcode 16.4](https://github.com/Kevin-FR/sinesi/actions/runs/46160877441/job/141027682924)
+Le fabricant et le script de contrôle appliquent cet ordre. Sur le Mac
+local, le ZIP issu des binaires de développement passe les douze
+démarrages automatisés, les contrôles de signature et le retrait.
+[Fabrication sous Xcode 16.4](https://github.com/Kevin-FR/sinesi/actions/runs/46160877441/job/141027682924) ·
+[Contrôle sous Xcode 16.4](https://github.com/Kevin-FR/sinesi/actions/runs/46162115437/job/141031504424)
 
 ## Recettes portant sur le document
 

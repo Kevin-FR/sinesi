@@ -13,7 +13,7 @@ plist="$app/Contents/Info.plist"
 codesign --verify --deep --strict "$app"
 arch=$(uname -m)
 for name in sinesi-launcher sns-desktop sinesi; do
-    xcrun lipo -verify_arch "$arch" "$app/Contents/MacOS/$name"
+    xcrun lipo "$app/Contents/MacOS/$name" -verify_arch "$arch"
 done
 python3 - "$plist" <<'PY'
 import plistlib

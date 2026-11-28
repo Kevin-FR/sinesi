@@ -3649,6 +3649,18 @@
             "docs/verification/S13-LIVRAISON-J7.md",
             ".github/workflows/packages.yml"
           ]
+        },
+        {
+          "recipe": "S13 — fabrication et retrait du ZIP macOS, liste d’architectures lipo en dernier",
+          "command": "python3 packaging/build.py --bin-dir target/debug --output [répertoire isolé]; sh -n packaging/smoke-macos.sh; sh packaging/smoke-macos.sh [ZIP et répertoire isolé]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), bundle de développement signé ad hoc. Contrôle de signature, douze démarrages automatisés, déclaration .sinesi et empreintes après retrait.",
+          "revision": "sha256:d6c550d1d6cba42c1bbf74f74d9e262aa075101c9769a02db849a70d392ae375",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "packaging/build.py",
+            "packaging/smoke-macos.sh"
+          ]
         }
       ],
       "actual_paths": [
@@ -4747,6 +4759,18 @@
           "artifacts": [
             "docs/verification/J7-CI-WINDOWS-UTF8.md",
             "crates/sns-bridge/tests/bridge.rs"
+          ]
+        },
+        {
+          "recipe": "S13 — fabrication et retrait du ZIP macOS, liste d’architectures lipo en dernier",
+          "command": "python3 packaging/build.py --bin-dir target/debug --output [répertoire isolé]; sh -n packaging/smoke-macos.sh; sh packaging/smoke-macos.sh [ZIP et répertoire isolé]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), bundle de développement signé ad hoc. Contrôle de signature, douze démarrages automatisés, déclaration .sinesi et empreintes après retrait.",
+          "revision": "sha256:d6c550d1d6cba42c1bbf74f74d9e262aa075101c9769a02db849a70d392ae375",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            "packaging/build.py",
+            "packaging/smoke-macos.sh"
           ]
         }
       ],
