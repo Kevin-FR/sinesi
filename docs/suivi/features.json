@@ -11234,7 +11234,7 @@
           "command": "cargo test -p sns-collab -p sns-bridge --locked --offline && cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
           "result": "pass",
           "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
-          "revision": "sha256:28371c49895c79b72203a418991cb94e5021a6a24e13c4e066755732f2e65743",
+          "revision": "sha256:b482f4f396e83990f9cbf5fc86d54e9a729c2b49cd342016c867408aa179d3ec",
           "artifacts": [
             "docs/verification/J9-COLLABORATION-CLASSE.md",
             "crates/sns-collab/tests/session.rs",

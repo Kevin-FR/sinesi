@@ -149,8 +149,9 @@ les protections de destination.
 
 ## Extensions J8
 
-[extension](extension.schema.json) définit les manifestes 1 et 2 avec la
-[fixture écho](../fixtures/valid/extension.json).
+[extension](extension.schema.json) définit les manifestes 1, 2 et 3. La
+[fixture écho](../fixtures/valid/extension.json) couvre l’API 1. Le profil
+projet 11 donne accès aux transformations jouets sous capacité `transform`.
 [extension-command](extension-command.schema.json) définit les commandes
 d’installation et d’activation dans l’enveloppe API 1.
 [extension-event](extension-event.schema.json) définit les faits 11.

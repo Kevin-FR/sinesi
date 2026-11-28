@@ -87,6 +87,13 @@ impl ProtectedTransport {
     }
 }
 
+pub(super) fn write_record(stream: &mut TcpStream, bytes: &[u8]) -> Result<(), Failure> {
+    stream
+        .write_all(&(bytes.len() as u32).to_be_bytes())
+        .and_then(|()| stream.write_all(bytes))
+        .map_err(|_| "collab.host_lost")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,11 +151,4 @@ mod tests {
             Err("collab.message_too_large")
         );
     }
-}
-
-pub(super) fn write_record(stream: &mut TcpStream, bytes: &[u8]) -> Result<(), Failure> {
-    stream
-        .write_all(&(bytes.len() as u32).to_be_bytes())
-        .and_then(|()| stream.write_all(bytes))
-        .map_err(|_| "collab.host_lost")
 }

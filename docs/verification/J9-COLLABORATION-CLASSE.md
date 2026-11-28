@@ -45,6 +45,13 @@ par bouton, l’acquittement, la fin de flux et le délai entre publications.
 cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline
 ```
 
+Le nouveau scénario a aussi produit un rendu GPU avec `--features ui-snapshots`
+et `SNS_CLASSROOM_PROOF` pointant vers un fichier PNG temporaire. La revue a
+conduit à désactiver les commandes d’édition et Tester dans la vue de suivi,
+et à faire suivre la fin du journal de diffusion. Les quatre tests du
+harnais ont repassé après ces ajustements. La seconde capture a été arrêtée
+pendant l’attente du verrou partagé avec les vérifications globales.
+
 Les recettes avec deux machines, le pare-feu et la fenêtre native interviennent
 après le développement. Le rôle d’observateur permet de suivre le projet et le
 flux du professeur. L’hôte seul pilote le moteur de la simulation diffusée.
