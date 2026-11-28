@@ -3625,6 +3625,17 @@
             "packaging/smoke-macos.sh",
             "packaging/macos/SmokeKeyboard.swift"
           ]
+        },
+        {
+          "recipe": "S13 — paquets Debian et Windows sur GitHub Actions, installation automatisée et retrait",
+          "command": "cargo build --release --locked --offline -p sns-desktop -p sns-cli; cargo test --release -p sns-ui-egui --test lan enlarged_keyboard_only_project_roundtrip --locked --offline; python3 packaging/build.py --output artifacts/packages; sh packaging/smoke-deb.sh [paquet]; packaging/smoke-windows.ps1 -Package [installateur] -WorkDirectory artifacts/package-smoke -Keyboard:$false",
+          "result": "pass",
+          "environment": "GitHub Actions, conteneur Rust 1.95 sur Debian 12 amd64 et runner windows-2025 x64 MSVC avec Inno Setup 6.7.4. Ouverture par association programmée et retrait sur Windows. Les démarches Explorer et clavier S09/S10 restent à qualifier.",
+          "revision": "ee685395f4106f4b5c1184bdb0819247355d1825",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            ".github/workflows/packages.yml"
+          ]
         }
       ],
       "actual_paths": [
@@ -4701,6 +4712,17 @@
             "docs/verification/J7-CI-WINDOWS-UTF8.md",
             ".gitattributes",
             "fixtures/valid/trace.jsonl"
+          ]
+        },
+        {
+          "recipe": "S13 — paquets Debian et Windows sur GitHub Actions, installation automatisée et retrait",
+          "command": "cargo build --release --locked --offline -p sns-desktop -p sns-cli; cargo test --release -p sns-ui-egui --test lan enlarged_keyboard_only_project_roundtrip --locked --offline; python3 packaging/build.py --output artifacts/packages; sh packaging/smoke-deb.sh [paquet]; packaging/smoke-windows.ps1 -Package [installateur] -WorkDirectory artifacts/package-smoke -Keyboard:$false",
+          "result": "pass",
+          "environment": "GitHub Actions, conteneur Rust 1.95 sur Debian 12 amd64 et runner windows-2025 x64 MSVC avec Inno Setup 6.7.4. Ouverture par association programmée et retrait sur Windows. Les démarches Explorer et clavier S09/S10 restent à qualifier.",
+          "revision": "ee685395f4106f4b5c1184bdb0819247355d1825",
+          "artifacts": [
+            "docs/verification/S13-LIVRAISON-J7.md",
+            ".github/workflows/packages.yml"
           ]
         }
       ],

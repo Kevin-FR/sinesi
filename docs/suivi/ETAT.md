@@ -26,7 +26,11 @@ pas une exigence; [leur chronologie antérieure](ETAT-HISTORIQUE-2026-11-08.md) 
 | S08 et S36 · Kit et transport | `packaging/build.py` calcule les empreintes sur les membres du ZIP. `python3 -m unittest discover -s packaging -p test_build.py -v` passe la régression du fichier remplacé. Les cinq essais de transport passent en boucle locale macOS, puis sur le PE du 25 novembre sous CrossOver. Les scénarios S08 passent dans le CLI Windows sous CrossOver. [Preuves et portée](../verification/WINDOWS-DEUX-PC.md) |
 | F-UX-004 · Relecture | Le récit conserve le focus du bouton aux extrémités. Le harnais teste Tab et Entrée dans six langues et deux vues, puis le retour au direct avec une nouvelle destination. [Relecture et preuves](../verification/J8-RELECTURE-TRAJET.md) |
 | J7 · CI Windows | Les lectures et écritures Python précisent UTF-8. Les treize contrôles Python passent sous CP1252 simulé, et le checkout avec CRLF conserve les 25 empreintes d’actifs et la trace canonique. [.gitattributes](../../.gitattributes) · [Commandes et preuves](../verification/J7-CI-WINDOWS-UTF8.md) |
-| J7 · Fabrication des paquets | Le workflow se déclenche lors d’un changement des scripts de fabrication ou du workflow lui-même. Il conserve ses options de lancement manuel pour les parcours interactifs. [Workflow des paquets](../../.github/workflows/packages.yml) |
+| J7 · Fabrication des paquets | Le workflow se déclenche à chaque changement de la fabrication. Son premier passage livre Debian amd64 et Windows x64 avec vérifications automatiques. Le fabricant macOS place le chemin avant `lipo -verify_arch` pour Xcode 16.4. [Bilan et journaux](../verification/S13-LIVRAISON-J7.md#fabrication-automatisée-du-28-novembre) |
+
+`cargo xtask ui` passe 131 tests sur macOS 27.2.1 arm64, dont les comparaisons
+Metal, avec deux cas ignorés. Les six recettes locales du corpus Filius
+passent avec `cargo test -p sns-filius-import --test import --locked --offline -- --ignored`.
 
 **Recette en conditions réelles.** S09/S10 couvrent l’Explorateur Windows,
 le clavier à 150 %, le ping, la sauvegarde et le retrait. S08 couvre

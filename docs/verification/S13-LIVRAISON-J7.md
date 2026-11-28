@@ -13,6 +13,24 @@ empreintes et la portée des journaux. Les changements depuis ces paquets
 touchent les chemins de sélection et de sauvegarde. Une recette menée sur un
 paquet reste attachée à son empreinte.
 
+## Fabrication automatisée du 28 novembre
+
+Sur la révision `ee685395f410`, GitHub Actions fabrique le paquet Debian
+amd64 et l’installateur Windows x64 MSVC. Les jobs installent et retirent le
+paquet dans leur environnement de test. Sous Windows, les douze profils de
+démarrage passent, le shell ouvre le projet par son association et le retrait
+préserve les onze fichiers de recette. Les deux paquets sont joints au run.
+La suite clavier Windows interactive reste dans S10. La recette depuis
+l’Explorateur reste dans S09.
+[Debian amd64](https://github.com/Kevin-FR/sinesi/actions/runs/46160877441/job/141027682704) ·
+[Windows x64](https://github.com/Kevin-FR/sinesi/actions/runs/46160877441/job/141027682999)
+
+Sous Xcode 16.4, `lipo -verify_arch` lit les arguments restants comme des
+architectures. Le chemin du binaire doit précéder cette option.
+`packaging/build.py` applique cet ordre. Sur le Mac local, la vérification
+`xcrun lipo <binaire> -verify_arch arm64` passe pour les deux binaires.
+[Journal Xcode 16.4](https://github.com/Kevin-FR/sinesi/actions/runs/46160877441/job/141027682924)
+
 ## Recettes portant sur le document
 
 - R-IMPORT rapproche 18 exemples et deux fixtures des propriétés reconnues

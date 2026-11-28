@@ -72,7 +72,7 @@ def macos(bin_dir, stage, destination, version, arch):
     contents = app / "Contents"
     executables = contents / "MacOS"
     for name in ("sns-desktop", "sinesi"):
-        run("xcrun", "lipo", "-verify_arch", arch, bin_dir / name)
+        run("xcrun", "lipo", bin_dir / name, "-verify_arch", arch)
         copy(bin_dir / name, executables / name, executable=True)
     for source, name in [(ROOT / "LICENSE", "LICENSE"), (ROOT / "assets/fonts/OFL.txt", "Noto-OFL.txt")]:
         copy(source, contents / "Resources" / name)
