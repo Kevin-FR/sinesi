@@ -226,7 +226,16 @@ fn an_unapplied_annotation_draft_is_recovered_without_applying_it() {
         recovered.state().project().annotations[1].text,
         "Brouillon non appliqué"
     );
+    let applied = recovered.state().project().clone();
+    recovered.state_mut().request_autosave();
+    storage(&mut recovered);
+    assert!(recovered.state().session_saved());
     drop(recovered);
     let records = scan(&root).unwrap();
-    assert!(!records.recoveries.is_empty());
+    assert!(
+        records
+            .recoveries
+            .iter()
+            .any(|entry| entry.record.project == applied)
+    );
 }

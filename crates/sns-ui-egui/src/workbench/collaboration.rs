@@ -831,17 +831,48 @@ mod tests {
             .build_ui_state(|ui, state| state.show(ui), app)
     }
 
+    #[track_caller]
     fn wait(harness: &mut Harness<'_, Workbench>, condition: impl Fn(&Workbench) -> bool) {
+        wait_for(harness, "collaboration event", condition);
+    }
+
+    #[track_caller]
+    fn wait_for(
+        harness: &mut Harness<'_, Workbench>,
+        phase: &str,
+        condition: impl Fn(&Workbench) -> bool,
+    ) {
         let limit = Instant::now() + Duration::from_secs(5);
-        while !condition(harness.state()) {
+        loop {
             harness.step();
+            let state = harness.state();
+            if condition(state) {
+                return;
+            }
+            let collaboration = &state.collaboration;
             assert!(
                 Instant::now() < limit,
-                "timed out waiting for a collaboration event"
+                "{phase}: language={:?}, diagram={}, role={:?}, actor={:?}, revision={:?}, \
+                 online={}, worker_pending={}, request={:?}, rejection={:?}, problem={:?}",
+                state.language,
+                state.art.diagram,
+                collaboration.role,
+                collaboration.actor,
+                state.collaboration_revision(),
+                collaboration.session.is_some() && !collaboration.offline,
+                state.worker.pending_commands(),
+                collaboration
+                    .pending
+                    .as_ref()
+                    .map(|request| (&request.command_id, request.base_revision)),
+                collaboration
+                    .rejection
+                    .as_ref()
+                    .map(|rejection| (&rejection.code, &rejection.command_id)),
+                collaboration.problem,
             );
             std::thread::sleep(Duration::from_millis(2));
         }
-        harness.step();
     }
 
     fn pair(
@@ -855,9 +886,15 @@ mod tests {
             .host_collaboration("127.0.0.1:0".parse().unwrap(), "Desk A".into())
             .unwrap();
         let mut first = harness(first);
-        wait(&mut first, |workbench| {
-            workbench.collaboration_revision() == Some(0)
-        });
+        wait_for(
+            &mut first,
+            "host publishes its initial snapshot",
+            |workbench| {
+                workbench.collaboration_revision() == Some(0)
+                    && workbench.collaboration_endpoint().is_some()
+                    && !workbench.worker.pending_commands()
+            },
+        );
         let (address, code) = first.state().collaboration_endpoint().unwrap();
         let mut second = Workbench::new().unwrap();
         second.choose_language(language);
@@ -866,9 +903,15 @@ mod tests {
             .join_collaboration(address, code.clone(), "Desk B".into())
             .unwrap();
         let mut second = harness(second);
-        wait(&mut second, |workbench| {
-            workbench.collaboration_revision() == Some(0)
-        });
+        wait_for(
+            &mut second,
+            "guest installs its initial snapshot and worker",
+            |workbench| {
+                workbench.collaboration_revision() == Some(0)
+                    && workbench.collaboration.actor.is_some()
+                    && !workbench.worker.pending_commands()
+            },
+        );
         (first, second)
     }
 
@@ -1003,13 +1046,27 @@ mod tests {
             for diagram in [false, true] {
                 let (mut first, mut second) = pair(language, diagram);
                 first.state_mut().select(device_id.clone(), false);
-                wait(&mut first, |workbench| {
-                    workbench.collaboration_has_lease(&device_id)
+                wait_for(&mut first, "host obtains the device lease", |workbench| {
+                    workbench.collaboration_revision() == Some(0)
+                        && workbench.collaboration_has_lease(&device_id)
+                        && workbench.collaboration_lease_label(&device_id) == Some("Desk A")
                 });
                 second.state_mut().select(device_id.clone(), false);
-                wait(&mut second, |workbench| {
-                    workbench.collaboration_lease_label(&device_id) == Some("Desk A")
-                });
+                wait_for(
+                    &mut second,
+                    "guest receives the read-only lease decision",
+                    |workbench| {
+                        workbench.collaboration_lease_label(&device_id) == Some("Desk A")
+                            && workbench
+                                .collaboration
+                                .rejection
+                                .as_ref()
+                                .is_some_and(|rejected| {
+                                    rejected.code == "collab.lease_held"
+                                        && rejected.entities.contains(&device_id)
+                                })
+                    },
+                );
                 assert!(!second.state().collaboration_has_lease(&device_id));
                 second.get_by_label(language.text("collab.read_only"));
                 let badge = language
@@ -1017,30 +1074,48 @@ mod tests {
                     .unwrap();
                 second.get_by_label(badge.as_str());
 
-                second
-                    .state_mut()
-                    .commit_edit(Edit::Move(vec![Position {
-                        device_id: device_id.clone(),
-                        x: 80.,
-                        y: 270.,
-                    }]))
-                    .unwrap();
-                wait(&mut second, |workbench| {
-                    workbench.collaboration_revision() == Some(1)
-                });
                 let (mut device, lan) = first.state().draft.clone().unwrap();
                 device.label = "Travail courant".into();
+                let movement = Position {
+                    device_id: device_id.clone(),
+                    x: 80.,
+                    y: 270.,
+                };
+                second
+                    .state_mut()
+                    .commit_edit(Edit::Move(vec![movement.clone()]))
+                    .unwrap();
+                // Let the worker accept the guest's move, but keep the host's
+                // workbench on its original draft until it submits that draft.
+                wait_for(
+                    &mut second,
+                    "guest move is acknowledged at revision 1",
+                    |workbench| {
+                        workbench.collaboration_revision() == Some(1)
+                            && workbench.collaboration.pending.is_none()
+                            && workbench.project().layout.devices.contains(&movement)
+                    },
+                );
+                assert_eq!(first.state().collaboration_revision(), Some(0));
                 first
                     .state_mut()
                     .commit_edit(Edit::Configure(Box::new(device), lan))
                     .unwrap();
-                wait(&mut first, |workbench| {
-                    workbench
-                        .collaboration
-                        .rejection
-                        .as_ref()
-                        .is_some_and(|r| r.code == "collab.conflict")
-                });
+                let request = first.state().collaboration.pending.as_ref().unwrap();
+                assert_eq!(request.base_revision, Decimal(0));
+                let obsolete = request.command_id.clone();
+                wait_for(
+                    &mut first,
+                    "host receives the stale configuration conflict",
+                    |workbench| {
+                        workbench.collaboration_revision() == Some(1)
+                            && workbench.collaboration.pending.is_none()
+                            && workbench.collaboration.rejection.as_ref().is_some_and(|r| {
+                                r.code == "collab.conflict"
+                                    && r.command_id.as_ref() == Some(&obsolete)
+                            })
+                    },
+                );
                 assert_eq!(first.state().collaboration_revision(), Some(1));
                 assert_eq!(
                     first
@@ -1081,21 +1156,39 @@ mod tests {
                         .is_focused()
                 );
                 first.key_press(egui::Key::Enter);
-                first.step();
-                assert!(first.state().collaboration.rejection.is_none());
+                wait_for(
+                    &mut first,
+                    "keyboard review returns to the current device",
+                    |workbench| {
+                        workbench.collaboration.rejection.is_none()
+                            && workbench.collaboration_has_lease(&device_id)
+                            && workbench
+                                .draft
+                                .as_ref()
+                                .is_some_and(|(draft, _)| draft.id == device_id)
+                    },
+                );
                 let (mut device, lan) = first.state().draft.clone().unwrap();
                 device.label = "Travail repris".into();
                 first
                     .state_mut()
                     .commit_edit(Edit::Configure(Box::new(device), lan))
                     .unwrap();
-                wait(&mut first, |workbench| {
-                    workbench.collaboration_revision() == Some(2)
-                });
-                wait(&mut second, |workbench| {
-                    workbench.collaboration_revision() == Some(2)
-                });
+                wait_for(
+                    &mut first,
+                    "host retry is acknowledged at revision 2",
+                    |workbench| {
+                        workbench.collaboration_revision() == Some(2)
+                            && workbench.collaboration.pending.is_none()
+                    },
+                );
+                wait_for(
+                    &mut second,
+                    "guest receives the retried configuration",
+                    |workbench| workbench.collaboration_revision() == Some(2),
+                );
                 assert_eq!(first.state().project(), second.state().project());
+                assert!(first.state().project().layout.devices.contains(&movement));
                 assert_eq!(
                     first.state().project().device(&device_id).unwrap().label,
                     "Travail repris"

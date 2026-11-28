@@ -40,6 +40,13 @@ Les traces de cinq scénarios J9 sont identiques sur le CLI, Node et Chromium.
 Les versions historiques et les archives Filius font l’objet du contrôle de
 compatibilité R-COMPAT-01. [Identité des traces et commandes](../verification/J9-WEB-INSTALLABLE.md#identité-des-traces-de-simulation)
 
+La fabrication et les contrôles automatisés des paquets Windows x64,
+macOS arm64 et Linux amd64 réussissent dans GitHub Actions, sur le code
+de `d00409a`. Les harnais de reprise et de collaboration attendent désormais
+la fin de l’autosauvegarde et les réponses du séquenceur avant d’examiner
+le document ou d’envoyer une transaction concurrente.
+[Paquets natifs et journaux de construction](https://github.com/Kevin-FR/sinesi/actions/runs/46173019611)
+
 La qualification en conditions réelles suit le développement. Elle couvre
 notamment les parcours natifs de livraison et la collaboration sur deux postes
 du même réseau. Les essais automatisés de transport tournent en boucle locale.

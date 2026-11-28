@@ -29,6 +29,13 @@ référence a été régénérée avec le seul test
 `keyboard_classroom_mission_trace_and_export_restore_focus_at_150_percent`
 et les deux rendus ont été inspectés.
 
+Les tests ciblés `png_controls_and_background_exports_preserve_six_languages_two_views_and_document`
+et `pdf_buttons_and_background_export_preserve_six_languages_views_and_frozen_document`
+ont régénéré les 24 références actives de la même fenêtre. La comparaison
+pixel à pixel dans les six langues et les deux vues situe les écarts dans
+la fenêtre d’export et son ombre. Les captures historiques des rapports
+de validation conservent leur rôle de preuves des versions précédentes.
+
 Le [parcours Chromium](J9-WEB-INSTALLABLE.md) déclenche les trois téléchargements
 depuis la [fenêtre d’export](j9-svg-export-chromium.png) pendant la mission hors
 ligne. Le SVG fait 20 246 octets. Le fichier téléchargé a été rasterisé et
