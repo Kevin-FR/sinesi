@@ -9,6 +9,13 @@ F-PROJ-005 et F-EXT-003 / RS-PROJECTS-J7, RS-EXTENSIONS-J8. Comparaison effectu�
 
 Pour un cours sur la réponse client/serveur, utiliser le [scénario écho et page HTTP](../../fixtures/valid/extension-scenario.json). Dans les deux projets importés, le rapport relève `import.inactive_extension` et le test de corpus contrôle l’absence d’exécution. La comparaison porte sur le [contrat d’extensions J8](../agnostique/EXTENSIONS_J8.md).
 
+## Suite du 28 novembre 2026
+
+L’atelier propose désormais **Serveur de cumul TCP** et **Serveur de
+diffusion TCP**. Les sources de ces modèles sont écrites pour Sinesi
+et leur intégration est explicite. Le rapport d’import continue de
+signaler les pièces historiques inactives. [Recette S14](S14-EXTENSIONS-TCP.md)
+
 ## Exécution du scénario de substitution
 
 macOS 27.2 arm64. CLI local SHA-256 `b4700267a28d89e01d2305f474d6987a359e30bca295da22c85f289f01230444`.

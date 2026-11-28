@@ -1,0 +1,76 @@
+Sinesi — Essai sur deux PC Windows x64
+
+Préparation
+
+1. Extraire le même ZIP sur chaque PC, dans un dossier inscriptible.
+2. Ouvrir Lancer-Sinesi.cmd sur chacun. Les préférences et la récupération
+   de cet essai sont écrites dans Profil-recette, à côté du lanceur.
+3. Garder les projets fournis comme originaux. Enregistrer les résultats
+   sous des noms distincts avec Enregistrer sous…
+
+Collaboration sur le réseau local (S36)
+
+1. Raccorder les deux PC au même réseau local de confiance. Sur le PC 1,
+   relever avec ipconfig l’adresse IPv4 de l’interface Wi-Fi ou Ethernet
+   réellement utilisée. Exemple d’adresse à saisir : 192.168.1.20:9456.
+2. Sur le PC 1, ouvrir Atelier-deux-PC.sinesi, puis Construire →
+   Travailler à plusieurs. Saisir l’adresse du PC 1 suivie de :9456,
+   le pseudonyme PC 1, puis cliquer sur Héberger. Si Windows demande
+   une autorisation, permettre Sinesi sur le profil réseau privé utilisé.
+3. Sur le PC 2, ouvrir un atelier disponible et aller dans Construire →
+   Travailler à plusieurs. Saisir la même adresse, le pseudonyme PC 2 et
+   le code temporaire affiché sur le PC 1. Cliquer sur Rejoindre.
+   Le code reste entre les participants. Laisser le port sur le réseau local.
+4. Vérifier les deux pseudonymes et la même révision. Sélectionner Poste A
+   sur le PC 1 et vérifier la lecture seule sur le PC 2. Sélectionner un
+   autre équipement sur le PC 1. Sur le PC 2, sélectionner Poste A, modifier
+   son nom, cliquer sur Appliquer et vérifier la synchronisation.
+5. Depuis le PC 2, avec le bail de Poste A, ouvrir Tester → Bureau. Installer
+   l’Éditeur de texte si nécessaire, créer /atelier.txt dans le poste simulé
+   et revenir à Construire. Attendre la même révision sur
+   les deux écrans. Relancer la simulation et modifier le fichier. Pendant
+   cette simulation, déplacer Poste A depuis le PC 1. Au retour à Construire
+   sur le PC 2, noter le conflit et le contenu conservé. Choisir Revoir sur
+   la version actuelle, reprendre la modification et attendre la convergence.
+6. Enregistrer une copie distincte sur chaque PC. Fermer la session sur
+   le PC 1, sauvegarder aussi la copie hors ligne du PC 2 et rouvrir les
+   trois copies. Comparer appareils, liaisons, contenu et empreintes.
+
+En cas de problème de jonction, vérifier l’adresse, le profil et le
+port depuis PowerShell sur le PC 2, pendant que le PC 1 héberge :
+
+    Test-NetConnection -ComputerName 192.168.1.20 -Port 9456
+
+Remplacer l’adresse de l’exemple par l’adresse du PC 1.
+
+Transfert du projet d’extension (S08)
+
+1. Sur le PC 1, ouvrir Echo-de-la-classe.sinesi et enregistrer une copie.
+   Transférer cette copie au PC 2 et comparer son SHA-256 avant de l’ouvrir.
+2. Sur le PC 2, ouvrir la copie. Dans Tester → Bureau → Portable B,
+   relever l’état Inactif d’Écho de la classe. Ouvrir le logiciel et
+   vérifier que Démarrer le service sur 7777 exige une activation.
+3. Activer le logiciel sur Portable B et démarrer le service. Sur Poste A,
+   ouvrir Client TCP et se connecter à 192.168.1.3 sur le port 7777.
+   Reprendre la simulation et attendre ESTABLISHED. Envoyer Bonjour et
+   reprendre de nouveau si nécessaire. Le client doit recevoir Bonjour!
+   et Échanges LAN doit afficher extension.event.
+4. Enregistrer la copie pendant que le service écoute. Fermer puis rouvrir
+   la copie. Vérifier de nouveau Inactif et le refus de démarrer.
+   Le port 7777 appartient au réseau simulé, dans le projet ouvert.
+
+Vérification et résultats
+
+Dans PowerShell, à la racine du kit extrait, contrôler les empreintes :
+
+    Get-Content .\SHA256SUMS | ForEach-Object {
+        $sha, $fichier = $_ -split '  ', 2
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $fichier).Hash -ne $sha) {
+            throw "Empreinte incorrecte : $fichier"
+        }
+    }
+
+Pour chaque PC, relever la version de Windows, l’architecture, l’empreinte
+du kit, la révision et les captures ou extraits de trace. Le kit contient
+des exécutables portables de recette. Le parcours d’installation et
+d’association Windows est qualifié séparément.

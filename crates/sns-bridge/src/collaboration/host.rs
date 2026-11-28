@@ -409,6 +409,11 @@ fn peer_loop(
     input: &mpsc::SyncSender<(u64, Incoming)>,
     outgoing: mpsc::Receiver<Outgoing>,
 ) -> Result<(), Failure> {
+    // Winsock can inherit the listener's nonblocking mode. Peer I/O relies on
+    // the connection's read and write timeouts, including during snapshots.
+    stream
+        .set_nonblocking(false)
+        .map_err(|_| "collab.io_error")?;
     let mut connection = Connection::new(stream)?;
     connection.server_authenticate(code)?;
     connection.send(&Frame::Ready(profile))?;

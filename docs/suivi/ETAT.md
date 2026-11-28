@@ -1,6 +1,6 @@
 # État de reprise — Sinesi
 
-## Situation courante — 22 novembre 2026
+## Situation courante — 28 novembre 2026
 
 **J0 à J6 sont qualifiés localement. J7 reste ouvert pour la livraison native.
 La refonte élève RS-UX-J8 a ses preuves de harnais sur les trois systèmes et de
@@ -9,13 +9,65 @@ RS-EXTENSIONS-J8.** FR EN ES IT PT DE et les vues Icônes/Schéma sont conservé
 
 | Registre de référence | État |
 | --- | --- |
-| [184 exigences](features.json) | **181 verified**, 1 implemented, 2 in_progress |
-| [56 lots Rust](../rust/taches.json) | **50 verified**, 5 in_progress, 1 deferred |
-| J7 | **20 exigences vérifiées sur 22**, 1 implémentée à qualifier, 1 en cours |
-| Lots en cours | RS-PLATFORM-J7, RS-QUALITY-J7, RS-EXTENSIONS-J8, RS-SWITCHING-J9, RS-COLLAB-J9 |
+| [184 exigences](features.json) | **181 verified**, 3 implemented |
+| [56 lots Rust](../rust/taches.json) | **51 verified**, 4 in_progress, 1 deferred |
+| J7 | **20 exigences vérifiées sur 22**, 2 implémentées à qualifier |
+| Lots en cours de qualification | RS-PLATFORM-J7, RS-QUALITY-J7, RS-EXTENSIONS-J8, RS-COLLAB-J9 |
 
 Les registres et leurs preuves sont l’autorité. Les résumés historiques ne ferment
 pas une exigence; [leur chronologie antérieure](ETAT-HISTORIQUE-2026-11-08.md) est conservée.
+
+## Préparation de la recette finale — 28 novembre 2026
+
+| Tranche | Réalisation et vérification |
+| --- | --- |
+| S14 · Portage J8 | L’atelier, l’interpréteur et le transport simulé intègrent les modèles de cumul par connexion et de diffusion TCP. La validation cible la compilation, l’atelier, deux clients, le quota, le projet durable, le checkpoint et le rejeu CLI. [Détail des fichiers et commandes](../verification/S14-EXTENSIONS-TCP.md) |
+| S28 · Compatibilité Filius | R-COMPAT-03 passe sur le JAR officiel. Trois essais par topologie confirment la circulation répétée uniquement sur le triangle fermé. F-L2-004 consigne cet écart de référence, F-ADV-002 et RS-SWITCHING-J9 sont vérifiées. [Harnais et journal](../verification/S28-R-COMPAT-03-FILIUS.md) |
+| S08 et S36 · Kit et transport | `packaging/build.py` calcule les empreintes sur les membres du ZIP. `python3 -m unittest discover -s packaging -p test_build.py -v` passe la régression du fichier remplacé. Les cinq essais de transport passent en boucle locale macOS, puis sur le PE du 25 novembre sous CrossOver. Les scénarios S08 passent dans le CLI Windows sous CrossOver. [Preuves et portée](../verification/WINDOWS-DEUX-PC.md) |
+| F-UX-004 · Relecture | Le récit conserve le focus du bouton aux extrémités. Le harnais teste Tab et Entrée dans six langues et deux vues, puis le retour au direct avec une nouvelle destination. [Relecture et preuves](../verification/J8-RELECTURE-TRAJET.md) |
+| J7 · CI Windows | Les lectures et écritures Python précisent UTF-8. Les treize contrôles Python passent sous CP1252 simulé, et le checkout avec CRLF conserve les 25 empreintes d’actifs et la trace canonique. [.gitattributes](../../.gitattributes) · [Commandes et preuves](../verification/J7-CI-WINDOWS-UTF8.md) |
+
+**Recette en conditions réelles.** S09/S10 couvrent l’Explorateur Windows,
+le clavier à 150 %, le ping, la sauvegarde et le retrait. S08 couvre
+l’activation et la réouverture du projet d’extension reçu sur un second
+poste. S36 couvre la collaboration et la réouverture de deux copies sur
+le réseau local. Ces preuves restent nécessaires aux portes J7, J8 et
+au lot de collaboration J9. [Matrice de livraison](../verification/S13-LIVRAISON-J7.md) ·
+[Réception S08](../verification/R-EXT-TRANSFERT-MACOS.md) ·
+[Collaboration S36](../verification/S36-RECETTE-DEUX-MACS.md)
+
+Le périmètre des cinq évolutions J9 engagées reste celui de D-023.
+Le lot d’études optionnelles rassemble les propositions au-delà de ce
+périmètre. [D-023](../rust/decisions/D-023-execution-sprints-j9.md)
+
+## S08 et S36 · Kit de recette sur deux PC Windows x64 — 25 novembre 2026
+
+Le ZIP portable réunit les exécutables Windows x64, les projets d’écho
+et de collaboration, un lanceur avec profil de recette et les empreintes.
+La marche à suivre couvre la réception du projet sur le PC 2 et une session
+collaborative hébergée par le PC 1. Le correctif du mode bloquant de la
+socket acceptée fait passer le cas proche de 8 Mio sous CrossOver.
+Le chargement des deux projets et l’écho sont vérifiés en mode sans
+fenêtre. La prochaine action est de jouer les deux parcours dans les
+fenêtres natives des PC Windows. [Construction, commandes et résultats](../verification/WINDOWS-DEUX-PC.md)
+
+## F-UX-004 et S08 · Relecture du trajet et répétition du transfert — 25 novembre 2026
+
+Dans **Tester → Topologie**, les paquets animés rendent leur sens visible.
+Le récit permet de revoir les étapes au clavier, avec l’instant virtuel et
+l’équipement concerné. La relecture garde le même ensemble d’étapes pendant
+que le direct continue. Le panneau, le canevas, l’animation et le catalogue
+des traductions sont concernés. Sur macOS, `cargo xtask ui` passe 130 tests
+avec 2 ignorés. Clippy, la compilation wasm32, `cargo xtask check` et le
+contrôle documentaire réussissent. [Vérification et captures](../verification/J8-RELECTURE-TRAJET.md)
+
+La répétition de **S08** sur le Mac de préparation a ouvert la copie de
+l’archive signée, obtenu `Bonjour!` et `extension.event`, puis confirmé
+le refus de démarrer sans activation après sauvegarde et réouverture.
+Les empreintes des originaux concordent. Ce résultat qualifie le parcours
+sur le Mac de préparation. La réception sur une seconde machine fait
+l’objet des recettes de transfert macOS et Windows.
+[Procédure et preuve native](../verification/R-EXT-TRANSFERT-MACOS.md)
 
 ## F-DOC-005 · Export SVG retiré — 24 novembre 2026
 
@@ -33,10 +85,8 @@ layers`, puis `docs.py render` et `check`. [Rapport et
 journal](../verification/F-DOC-005-EXPORT-SVG.md). Aucune capture : le texte
 des fenêtres d'export ne change pas.
 
-**Prochaine action.** Les lots encore ouverts attendent une machine ou un
-outil absent de ce poste : S08 et S36 un second Mac, S09 et S10 Windows,
-R-COMPAT-03 un environnement Java pour exécuter Filius 2.14. F-CFG-007,
-F-NFR-007 et F-ADV-005 en dépendent.
+Les réserves de livraison et de compatibilité recensées le 24 novembre
+ont leur état à jour dans la préparation de la recette finale ci-dessus.
 
 ## Plan des prochains sprints — 21 novembre 2026
 
@@ -66,7 +116,7 @@ renvois F/RS, les entrées de chaque sprint et l’absence de cycle entre sprint
 | S05 | Trois états de la mission DNS sont reproduits dans l’atelier et le CLI sur les mêmes projet et trace. Le profil relu conserve trois étoiles. [Rapport](../verification/S05-MISSION-DNS.md) |
 | S06 | L’image importée est reçue dans le navigateur simulé. Le CSV et le JSONL concordent sur 1 436 faits. Le schéma et les 38 pages du rapport sont inspectés. [Rapport](../verification/S06-RAPPORT-EXERCICE-WEB.md) |
 | S07 | Le remplacement d’un document écarte un retour d’import périmé. La récupération préserve le fichier utilisateur et le checkpoint reproduit son suffixe. [Rapport](../verification/S07-REPRISE-DOCUMENT-EXECUTION.md) |
-| S08 en attente | Les deux empreintes de l’archive de transfert concordent après extraction sur le Mac de préparation. La recette de réception attend le second Mac. [Recette](../verification/R-EXT-TRANSFERT-MACOS.md) |
+| S08 en attente | Sur le Mac de préparation, le bundle signé renvoie `Bonjour!` et l’extension redevient inactive après sauvegarde et réouverture. La recette de réception attend le second Mac. [Recette](../verification/R-EXT-TRANSFERT-MACOS.md) |
 | S09 et S10 hors périmètre | L’Explorateur et le parcours Windows natif restent à qualifier. Les essais Linux existants sont repris par S11. [Matrice](../verification/S11-MATRICE-LIVRAISON.md) |
 | S11 | Les journaux Finder, clavier et Debian sont rapprochés des paquets. Les empreintes publiées sont confirmées. [Matrice](../verification/S11-MATRICE-LIVRAISON.md) |
 | S12 | Les recettes réseau historiques passent dans la suite moteur et pont sur macOS. Le pont utilise deux instances locales et une activation explicite. [Recettes et journal](../verification/S12-RECETTES-RESEAU-MACOS.md) |
@@ -80,7 +130,7 @@ renvois F/RS, les entrées de chaque sprint et l’absence de cycle entre sprint
 | S20, T06 | La fiche, le terminal, la trace et le cache NDP concordent en douze combinaisons langue/vue. Le récit ouvre au clavier le fait du voisin absent. `cargo xtask ui` passe 122 tests (2 ignorés). [Preuves](../verification/S20-OBSERVATION-IPV6.md) |
 | S21 | La mission du voisin absent vérifie la réparation puis les pings IPv6 et IPv4. Les corrections de l’atelier et du CLI ont les mêmes octets aux deux étapes. F-ADV-001 et RS-IPV6-J9 sont vérifiés. [Correction](../verification/S21-MISSION-IPV6.md) |
 | S22 à S24 | Le contrat protège les projets historiques. Les tests moteur et contrats couvrent les accès, le trunk, le routage via deux ports et les VLAN natifs discordants. Le journal et le checkpoint de référence gardent leurs octets. [Traces et essais](../verification/S22-S24-VLAN.md) |
-| S25 à S28 | L’atelier, le modèle et les preuves couvrent les ports VLAN, le blocage STP, la reconvergence et la mission. Le rapport rapproche l’état du port du fait moteur. La suite graphique passe 124 tests (2 ignorés). F-ADV-002 est vérifiée. La validation dynamique de Filius R-COMPAT-03 reste en réserve. [Recettes et rapport](../verification/S25-S28-COMMUTATION.md) |
+| S25 à S28 | L’atelier, le modèle et les preuves couvrent les ports VLAN, le blocage STP, la reconvergence et la mission. Le rapport rapproche l’état du port du fait moteur. La suite graphique passe 124 tests (2 ignorés). F-ADV-002 est vérifiée. [Recettes et rapport](../verification/S25-S28-COMMUTATION.md) |
 | T07 | Les p95 CPU du rendu et de la trace restent sous 100 ms dans le harnais. Trois cadences produisent la même trace. Le coût moteur de la charge VLAN progresse d’environ 78 %. [Mesures](../verification/T07-CHARGE-COMMUTATION.md) |
 | S29 | Le lot A fixe la clé, l’ordre NAT, les phases, les délais virtuels et les bornes du suivi. La fixture de transition comporte douze cas. [Profil](../agnostique/PARE_FEU_ETATS_J9.md) |
 | S30, S31, T08 | Le cours rejoue les mêmes verdicts du premier paquet au refus après expiration. Le moteur passe 17 essais sous interdiction des sockets hôte. Les 20 contrats et les 125 essais graphiques passent (2 ignorés dans la suite graphique). F-ADV-003 et RS-CONNTRACK-J9 sont vérifiés pour le lot A. [Preuves et trace](../verification/S29-S31-PARE-FEU.md) |
@@ -94,7 +144,7 @@ La fiche, le terminal et le récit IPv6 ont leurs preuves dans
 `crates/sns-ui-egui/tests/student.rs`. La mission est dans
 `crates/sns-missions/missions/`. La commutation s’appuie sur `switching.rs`
 dans le modèle et les protocoles, le schéma de projet et le contrat d’événements
-version 12. Le lot RS-SWITCHING-J9 garde la réserve historique R-COMPAT-03.
+version 12.
 Les essais Windows et Linux restent hors du périmètre. S08 requiert un second
 Mac. Le contrôle local des empreintes du ZIP et du projet de transfert réussit.
 La CI du socle avant le moteur IPv6 passe 351 tests (processus du pont inclus), 9 ignorés et quatre preuves PNG. [Journal](../verification/sprints-ci-macos.log)
@@ -108,8 +158,8 @@ des copies après retrait. [CI](../verification/sprints-ci-r-compat-macos.log) �
 [Suite graphique](../verification/sprints-ui-finale-macos.log) ·
 [Paquet de contrôle](../verification/S13-LIVRAISON-J7.md)
 
-S08 et S36 restent en attente d’un second Mac. S09/S10 et la réserve
-Filius documentée en S28 maintiennent leurs portes ouvertes.
+S08 et S36 restent en attente d’un second poste. S09 et S10 maintiennent
+la porte de livraison native ouverte.
 
 ### S28 · Compatibilité des checkpoints d’extensions
 
@@ -120,8 +170,8 @@ historique lorsqu’il tient dans la limite. Les deux variantes retrouvent
 le même suffixe, dont les expirations ARP. Les 247 sorties comparées dans
 les projets, scénarios, missions et imports sont identiques à l’octet.
 `cargo test -p sns-extension-host --test limits -p sns-engine --test checkpoint -p sns-project --test contracts -p sns-cli --test extensions --locked --offline`
-exerce la reprise, la forme compacte et les contrats sur macOS arm64. La réserve de comparaison
-dynamique R-COMPAT-03 reste ouverte. [Détails et preuves](../verification/S25-S28-COMMUTATION.md#r-compat-01--comparaison-du-corpus-historique)
+exerce la reprise, la forme compacte et les contrats sur macOS arm64.
+[Détails et preuves](../verification/S25-S28-COMMUTATION.md#r-compat-01--comparaison-du-corpus-historique)
 
 R-COMPAT-02 passe avec les deux CLI empaquetés. Le lecteur J8 refuse la
 version 10 et relit la version 9 obtenue après annulation de la première

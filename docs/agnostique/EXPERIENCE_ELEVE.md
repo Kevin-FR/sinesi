@@ -48,6 +48,7 @@ de connexion qu’auparavant.
 En mode Tester, chaque trame émise dans la trace est dessinée comme une pastille qui
 parcourt son câble, de l’émetteur vers l’autre extrémité. Couleurs : demande d’écho
 orange, réponse bleue, résolution d’adresse violette, autre trafic turquoise. Les
+pastilles ont un chevron et une courte traînée qui rendent le sens visible. Les
 départs sont espacés pour qu’un trajet en plusieurs sauts se lise dans l’ordre; à
 grande vitesse, les départs trop en retard sont omis au lieu de s’accumuler.
 L’animation ne crée, ne retarde ni ne modifie aucun fait de simulation.
@@ -58,6 +59,11 @@ réception, réponse avec son délai. Les échecs sont expliqués : absence de p
 ou de route, personne ne répond à la demande d’adresse, délai dépassé, TTL épuisé.
 Les étapes portent la couleur de leur nature (envoi, résolution, réussite, échec).
 Le niveau Expert ajoute le type d’événement et les interfaces.
+
+**Revoir les étapes** permet de parcourir au clavier les 40 dernières étapes
+disponibles à l’ouverture du récit. L’étape courante affiche sa position, le
+temps virtuel du fait et met en évidence l’équipement concerné sur le canevas.
+Les nouveaux faits continuent d’arriver et sont visibles en revenant au direct.
 
 ## Terminal lisible (F-UX-005)
 
@@ -101,6 +107,6 @@ n’interrompt pas une simulation en cours.
 | R-UX-003 | Construire, Tester et Annoter correspondent aux trois espaces existants, au clic comme par F2/F3/F4, et chaque espace affiche sa consigne dans les six langues. |
 | R-UX-004 | Les captures de référence couvrent les six langues et les vues Icônes/Schéma pour la nouvelle barre. |
 | R-UX-005 | Ajouter un ordinateur depuis la palette puis le relier au commutateur en deux clics : les trois messages d’étape apparaissent dans les six langues et les deux vues, et le lien est créé. |
-| R-UX-006 | Un ping routé à travers deux routeurs anime des paquets et raconte l’envoi, le passage du routeur, la réception et la réponse avec son délai; sans passerelle, l’échec est expliqué; la trace n’est pas modifiée; six langues et deux vues. |
+| R-UX-006 | Un ping routé à travers deux routeurs anime des paquets et raconte l’envoi, le passage du routeur, la réception et la réponse avec son délai; sans passerelle, l’échec est expliqué. La relecture au clavier conserve les étapes affichées pendant l’arrivée de nouveaux faits. Elle permet de revenir au direct et préserve la trace et le temps virtuel. Couvrir les six langues et les deux vues. |
 | R-UX-007 | Au niveau Élève, `ipconfig`, `arp` (vide puis rempli après un ping) et `ping` s’affichent en phrases dans les six langues; au niveau Expert, la même session affiche la sortie structurée; `route` et `ls` sont couverts sur des sorties de forme réelle. |
 | R-UX-008 | Dans la fiche de A sans passerelle : aides visibles; avis « vide », puis « hors du réseau 192.168.10.0/24 », « invalide » et « correcte » pendant la saisie; rien n’est appliqué avant Appliquer; au niveau Expert les aides disparaissent et l’avis reste. |

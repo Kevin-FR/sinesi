@@ -1,0 +1,68 @@
+2026-11-25 · F-UX-004 · R-UX-006
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+arm64
+rustc 1.95.0 (59807616e 2026-04-14)
+$ cargo test -p sns-ui-egui --test student --locked --offline
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.60s
+$ UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test lan --test student --locked --offline --no-fail-fast
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.57s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.91s
+$ cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.64s
+$ cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline
+    Checking sns-web v0.1.0 (/Users/kevin/Web/SNS/apps/sns-web)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 15s
+$ python3 scripts/check_i18n.py
+OK — 1138 keys, six languages, literal diagnostics and templates checked.
+$ cargo xtask ui
+test result: ok. 35 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 17.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.29s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.56s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.17s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.72s
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.20s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.93s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.81s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.75s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 16.23s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.75s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.90s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+$ python3 scripts/docs.py render
+$ python3 scripts/docs.py check
+OK — 184 exigences, 56 tâches, 1061 fichiers source; preuves, dépendances, jalons, couverture et séparation vérifiés.
+$ cargo xtask check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.14s
+     Running `target/debug/xtask check`
++ cargo fmt --all --check
++ python3 scripts/check_layers.py
+OK — 24 workspace packages: explicit production edges, headless and wasm isolation, inherited manifests checked (all features, target/build edges).
++ python3 scripts/test_layers.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.169s
+
+OK
++ python3 scripts/check_i18n.py
+OK — 1138 keys, six languages, literal diagnostics and templates checked.
++ python3 scripts/check_network_assets.py
+OK — 20 embedded SVG assets, provenance and offline rendering checked.
++ python3 scripts/check_fonts.py
+OK — four pinned OFL fonts, regular/bold weights and six-language Latin coverage; no download required.
++ python3 scripts/test_docs.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.015s
+
+OK
++ python3 scripts/test_filius_inspection.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK
++ python3 scripts/docs.py check
+OK — 184 exigences, 56 tâches, 1061 fichiers source; preuves, dépendances, jalons, couverture et séparation vérifiés.

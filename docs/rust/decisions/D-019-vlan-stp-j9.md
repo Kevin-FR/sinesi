@@ -51,12 +51,10 @@ Pourtant, le chemin appelé ne le garantit pas :
 - la liste n’est jamais vidée, pas même par `starten()` (qui ne réinitialise que
   la SAT).
 
-Il faut s’attendre à ce qu’une boucle de commutateurs entretienne une diffusion
-dans le référentiel, avec une mémoire croissante. Cette lecture reste à
-confirmer par une manipulation du binaire 2.14 (voir R-COMPAT-03). La preuve
-historique citée par F-L2-004 dans le catalogue (ligne 97 de `SwitchFirmware`)
-désigne la déclaration, pas l’effet. Il faudra documenter l’écart dans le
-registre si la manipulation le confirme. Ce document ne le modifie pas.
+La [recette R-COMPAT-03](../../verification/S28-R-COMPAT-03-FILIUS.md) confirme
+sur Filius 2.14.0 qu'une diffusion entretient des circulations dans le triangle
+fermé pendant la fenêtre observée. Le témoin ouvert reçoit une seule copie.
+F-L2-004 consigne l’écart et conserve la preuve de prévention propre à Sinesi.
 
 Aucun projet `.fls` ne peut donc contenir de configuration VLAN/STP; l’import
 historique n’est pas concerné.
@@ -205,7 +203,7 @@ Tous les nouveaux schémas sont autonomes; les schémas existants restent inchan
 | R-STP-04 | Même graine et mêmes entrées, pas à pas puis deux vitesses : hash de trace canonique identique. Dix cycles arrêt/démarrage ne laissent aucune BPDU fantôme. |
 | R-COMPAT-01 | Corpus : fixtures `contracts/`, exemples intégrés, missions et import des 18 exemples Filius. Résultats identiques à l’octet pour le projet réenregistré, le hash de trace et les checkpoints, avant et après le lot. |
 | R-COMPAT-02 | Un projet version 10 est refusé par un lecteur version 9. Annuler la première configuration VLAN rend la version 9. |
-| R-COMPAT-03 | Manipulation documentée de Filius 2.14 sur un triangle de commutateurs, pour confirmer ou infirmer la lecture du chemin appelé (ci-dessus). |
+| R-COMPAT-03 | [Manipulation de Filius 2.14 sur un triangle](../../verification/S28-R-COMPAT-03-FILIUS.md) et comparaison avec la chaîne ouverte. |
 | R-UI-VLAN | `cargo xtask ui` : scène VLAN/STP en Élève et Expert, vues Icônes/Schéma, six langues. Revue des nouvelles références; les références existantes sont inchangées. Contrôle clavier et nom accessible des marqueurs. |
 
 La [matrice de fidélité](../../agnostique/FIDELITE.md) recevra une section
@@ -243,7 +241,7 @@ Chaque tranche relance R-COMPAT-01. F-ADV-002 ne passe `verified` qu’après T3
 | Promesse implicite de conformité 802.1Q/802.1D | Matrice de fidélité explicite, aucune revendication de conformité |
 | Surcharge cognitive collège/lycée | Configuration Expert seulement, visuel Élève limité à la lecture |
 | Interactions avec pannes J7, sans fil, pont entre instances | Cas listés en recette T3; sans fil et pont non étiquetés dans ce lot |
-| Preuve historique F-L2-004 fragile | R-COMPAT-03, puis écart consigné dans le registre si confirmé |
+| Effet historique de la protection F-L2-004 | R-COMPAT-03 confirme l’écart consigné dans le registre |
 
 ## Questions ouvertes
 

@@ -79,6 +79,9 @@ impl Workbench {
     pub(super) fn canvas(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
         let journey_device = self.journey_event().map(|e| e.device_id.clone());
+        let (steps, reviewed) = self.story_steps();
+        let reviewed_device =
+            reviewed.map(|i| self.trace()[steps[i].event_index].device_id.clone());
         ui.horizontal(|ui| {
             if ui
                 .add(egui::Slider::new(&mut self.zoom, 0.25..=3.).text(language.text("zoom")))
@@ -170,12 +173,16 @@ impl Workbench {
         painter.rect_filled(
             rect,
             8.,
-            if self.art.diagram {
-                Color32::from_rgb(246, 249, 251)
-            } else {
-                Color32::from_rgb(20, 28, 38)
+            match (self.art.diagram, reviewed.is_some()) {
+                (true, true) => Color32::from_rgb(248, 245, 237),
+                (false, true) => Color32::from_rgb(24, 35, 47),
+                (true, false) => Color32::from_rgb(246, 249, 251),
+                (false, false) => Color32::from_rgb(20, 28, 38),
             },
         );
+        if reviewed.is_some() {
+            paint_review_grid(&painter, rect, self.art.diagram);
+        }
         self.paint_annotations(ui, rect);
         let annotation_background = self
             .project()
@@ -184,6 +191,7 @@ impl Workbench {
             .any(|a| a.style.as_ref().is_some_and(|s| s.fill_color[3] > 0));
         let mut segments = Vec::new();
         for link in &self.project().links {
+            let live_activity = reviewed.is_none() && self.active_links.contains_key(&link.id);
             let a = self
                 .project()
                 .device_for_interface(&link.endpoints[0])
@@ -194,9 +202,7 @@ impl Workbench {
                 .and_then(|d| point(&d.id));
             if let (Some(a), Some(b)) = (a, b) {
                 if annotation_background {
-                    let width = if self.selected.contains(&link.id)
-                        || self.active_links.contains_key(&link.id)
-                    {
+                    let width = if self.selected.contains(&link.id) || live_activity {
                         6.
                     } else {
                         4.
@@ -206,9 +212,7 @@ impl Workbench {
                 painter.line_segment(
                     [a, b],
                     Stroke::new(
-                        if self.selected.contains(&link.id)
-                            || self.active_links.contains_key(&link.id)
-                        {
+                        if self.selected.contains(&link.id) || live_activity {
                             4.
                         } else {
                             2.
@@ -226,7 +230,7 @@ impl Workbench {
                             } else {
                                 Color32::from_rgb(210, 140, 30)
                             }
-                        } else if self.active_links.contains_key(&link.id) {
+                        } else if live_activity {
                             if self.art.diagram {
                                 Color32::from_rgb(210, 100, 0)
                             } else {
@@ -358,11 +362,22 @@ impl Workbench {
                 ),
                 egui::StrokeKind::Inside,
             );
-            if journey_device.as_ref() == Some(&d.id) {
+            let focused_step = if reviewed_device.as_ref() == Some(&d.id) {
+                Some(if self.art.diagram {
+                    Color32::from_rgb(11, 107, 89)
+                } else {
+                    Color32::from_rgb(143, 220, 200)
+                })
+            } else if reviewed.is_none() && journey_device.as_ref() == Some(&d.id) {
+                Some(Color32::from_rgb(245, 160, 45))
+            } else {
+                None
+            };
+            if let Some(color) = focused_step {
                 painter.rect_stroke(
                     node.expand(4.),
                     7.,
-                    Stroke::new(3., Color32::from_rgb(245, 160, 45)),
+                    Stroke::new(3., color),
                     egui::StrokeKind::Outside,
                 );
             }
@@ -576,11 +591,44 @@ impl Workbench {
                 y: world.y,
             });
         }
-        self.paint_flights(ui, rect, point);
+        if reviewed.is_none() {
+            self.paint_flights(ui, rect, point);
+        }
         self.cable_banner(ui, rect);
         if story_height > 0. {
-            self.story_panel(ui, story_height);
+            self.story_panel(ui, story_height, &steps, reviewed);
         }
+    }
+}
+
+fn paint_review_grid(painter: &egui::Painter, rect: Rect, diagram: bool) {
+    let stroke = Stroke::new(
+        1.,
+        if diagram {
+            Color32::from_rgb(233, 226, 211)
+        } else {
+            Color32::from_rgb(35, 47, 60)
+        },
+    );
+    let grid = rect.shrink(8.);
+    if grid.width() <= 0. || grid.height() <= 0. {
+        return;
+    }
+    let mut x = (grid.left() / 32.).ceil() * 32.;
+    while x < grid.right() {
+        painter.line_segment(
+            [Pos2::new(x, grid.top()), Pos2::new(x, grid.bottom())],
+            stroke,
+        );
+        x += 32.;
+    }
+    let mut y = (grid.top() / 32.).ceil() * 32.;
+    while y < grid.bottom() {
+        painter.line_segment(
+            [Pos2::new(grid.left(), y), Pos2::new(grid.right(), y)],
+            stroke,
+        );
+        y += 32.;
     }
 }
 

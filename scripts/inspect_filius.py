@@ -8,7 +8,7 @@ import stat
 import xml.etree.ElementTree as ET
 import zipfile
 ROOT = Path(__file__).resolve().parents[1]
-KNOWN = set(json.loads((ROOT / 'contracts/filius-known-classes.json').read_text())['classes'])
+KNOWN = set(json.loads((ROOT / 'contracts/filius-known-classes.json').read_text(encoding='utf-8'))['classes'])
 MAX_ENTRY = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
 

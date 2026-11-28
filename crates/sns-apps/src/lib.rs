@@ -81,6 +81,8 @@ pub struct HostView {
 struct AppState {
     #[serde(skip_serializing_if = "Option::is_none")]
     extension: Option<sns_extension_host::Program>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    extension_accumulators: BTreeMap<Id, i32>,
     p2p: P2pView,
     mail: MailView,
     browser: BrowserView,
@@ -97,6 +99,7 @@ impl Default for AppState {
     fn default() -> Self {
         Self {
             extension: None,
+            extension_accumulators: BTreeMap::new(),
             p2p: P2pView::default(),
             mail: MailView::default(),
             browser: BrowserView::default(),
@@ -587,6 +590,7 @@ impl Runtime {
                 self.cancel_web(device, application);
                 let state = self.state(device, application)?;
                 state.extension = None;
+                state.extension_accumulators.clear();
                 state.running = false;
                 socket(
                     &mut out,
@@ -765,6 +769,7 @@ impl Runtime {
                 self.cancel_web(device, application);
                 let state = self.state(device, application)?;
                 state.running = false;
+                state.extension_accumulators.clear();
                 state.job = None;
                 socket(
                     &mut out,
@@ -1053,11 +1058,11 @@ impl Runtime {
                 .and_then(|d| d.applications.iter().find(|a| a.id == notice.owner));
             let software = metadata.and_then(|a| Software::parse(&a.kind));
             let custom = metadata.is_some_and(|a| a.config.contains_key(EXTENSION_CONFIG_KEY));
-            match notice.kind {
+            match &notice.kind {
                 SocketNoticeKind::Data { .. } if custom && state.extension.is_none() => {}
                 SocketNoticeKind::Data { data_base64 } => {
                     let bytes = STANDARD
-                        .decode(&data_base64)
+                        .decode(data_base64)
                         .map_err(|_| diag("validation.invalid_base64", "socket_notice"))?;
                     let captured = if custom {
                         &bytes[bytes.len().saturating_sub(MAX_RECEIVED_BYTES)..]
@@ -1085,51 +1090,29 @@ impl Runtime {
                         json!({"application":notice.owner,"socket":notice.socket,"data_base64":data_base64}),
                     );
                     if software == Some(Software::TcpServer) && state.running {
-                        let data_base64 = if custom {
-                            let Some(bytes) = host.invoke(
-                                &notice.device,
-                                &notice.owner,
-                                &notice.correlation,
-                                &bytes,
-                                &mut out,
-                            ) else {
-                                continue;
-                            };
-                            if bytes.is_empty() {
-                                continue;
-                            }
-                            // The transport refuses a reply beyond the session's send buffer;
-                            // that refusal would stall virtual time, so the extension stops here.
-                            if bytes.len() > net.transport.send_room(&notice.device, &notice.socket)
-                            {
-                                host.stop(
-                                    &notice.device,
-                                    &notice.owner,
-                                    &notice.correlation,
-                                    "extension.quota",
-                                    &mut out,
-                                );
-                                continue;
-                            }
-                            STANDARD.encode(bytes)
+                        if custom {
+                            host.reply_tcp(net, &notice, &bytes, &mut out);
                         } else {
-                            data_base64
-                        };
-                        socket(
-                            &mut out,
-                            &notice.device,
-                            &notice.correlation,
-                            SocketCommand::Send {
-                                socket: notice.socket,
-                                data_base64,
-                            },
-                        );
+                            socket(
+                                &mut out,
+                                &notice.device,
+                                &notice.correlation,
+                                SocketCommand::Send {
+                                    socket: notice.socket,
+                                    data_base64: data_base64.clone(),
+                                },
+                            );
+                        }
                     }
                 }
                 SocketNoticeKind::Connected | SocketNoticeKind::Accepted => {
                     push(state, message("app_connected", &[]))
                 }
+                SocketNoticeKind::PeerClosed => {
+                    state.extension_accumulators.remove(&notice.socket);
+                }
                 SocketNoticeKind::Closed { reason } => {
+                    state.extension_accumulators.remove(&notice.socket);
                     if software == Some(Software::TcpClient) || notice.socket == notice.owner {
                         state.running = false;
                     }
@@ -1139,7 +1122,7 @@ impl Runtime {
                         push(
                             state,
                             Line::Error {
-                                diagnostic: diag(&reason, notice.socket.as_str()),
+                                diagnostic: diag(reason, notice.socket.as_str()),
                             },
                         );
                     }

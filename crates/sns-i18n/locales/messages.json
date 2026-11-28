@@ -7775,6 +7775,54 @@
     "pt": "Envia um ping: cada etapa do percurso aparecerá aqui.",
     "de": "Sende einen Ping: Jeder Schritt der Reise erscheint hier."
   },
+  "story_review": {
+    "fr": "Revoir les étapes",
+    "en": "Review steps",
+    "es": "Revisar los pasos",
+    "it": "Rivedi le tappe",
+    "pt": "Rever os passos",
+    "de": "Schritte ansehen"
+  },
+  "story_live": {
+    "fr": "Revenir au direct",
+    "en": "Back to live",
+    "es": "Volver al directo",
+    "it": "Torna alla diretta",
+    "pt": "Voltar ao direto",
+    "de": "Zurück zur Live-Ansicht"
+  },
+  "story_previous": {
+    "fr": "Précédente",
+    "en": "Previous",
+    "es": "Anterior",
+    "it": "Precedente",
+    "pt": "Anterior",
+    "de": "Zurück"
+  },
+  "story_next": {
+    "fr": "Suivante",
+    "en": "Next",
+    "es": "Siguiente",
+    "it": "Successiva",
+    "pt": "Seguinte",
+    "de": "Weiter"
+  },
+  "story_progress": {
+    "fr": "Étape {current} sur {total}",
+    "en": "Step {current} of {total}",
+    "es": "Paso {current} de {total}",
+    "it": "Tappa {current} di {total}",
+    "pt": "Passo {current} de {total}",
+    "de": "Schritt {current} von {total}"
+  },
+  "story_simulated_at": {
+    "fr": "Temps simulé · {time} µs",
+    "en": "Simulated time · {time} µs",
+    "es": "Tiempo simulado · {time} µs",
+    "it": "Tempo simulato · {time} µs",
+    "pt": "Tempo simulado · {time} µs",
+    "de": "Simulierte Zeit · {time} µs"
+  },
   "story_ping_sent": {
     "fr": "{device} envoie une demande d’écho (ping) à {target}.",
     "en": "{device} sends an echo request (ping) to {target}.",
@@ -8358,6 +8406,38 @@
     "it": "Server echo personalizzato",
     "pt": "Servidor echo personalizado",
     "de": "Eigener Echo-Server"
+  },
+  "extension_tcp_server": {
+    "fr": "Serveur TCP personnalisé",
+    "en": "Custom TCP server",
+    "es": "Servidor TCP personalizado",
+    "it": "Server TCP personalizzato",
+    "pt": "Servidor TCP personalizado",
+    "de": "Eigener TCP-Server"
+  },
+  "extension_accumulator": {
+    "fr": "Serveur de cumul TCP",
+    "en": "TCP accumulator server",
+    "es": "Servidor acumulador TCP",
+    "it": "Server di accumulo TCP",
+    "pt": "Servidor acumulador TCP",
+    "de": "TCP-Summenserver"
+  },
+  "extension_accumulator_invalid": {
+    "fr": "Saisie invalide",
+    "en": "Invalid input",
+    "es": "Entrada no válida",
+    "it": "Input non valido",
+    "pt": "Entrada inválida",
+    "de": "Ungültige Eingabe"
+  },
+  "extension_broadcast": {
+    "fr": "Serveur de diffusion TCP",
+    "en": "TCP broadcast server",
+    "es": "Servidor de difusión TCP",
+    "it": "Server di distribuzione TCP",
+    "pt": "Servidor de difusão TCP",
+    "de": "TCP-Verteilserver"
   },
   "extension_page": {
     "fr": "Page HTTP dynamique",

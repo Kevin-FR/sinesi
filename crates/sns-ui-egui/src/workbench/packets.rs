@@ -100,7 +100,7 @@ impl Workbench {
             return;
         }
         let painter = ui.painter_at(rect);
-        let radius = (9. * self.zoom).clamp(5., 12.);
+        let radius = (8. * self.zoom).clamp(6., 11.);
         for flight in &self.packets.flights {
             let t = ((now - flight.start) / DURATION) as f32;
             if !(0. ..=1.).contains(&t) {
@@ -109,9 +109,24 @@ impl Workbench {
             let (Some(a), Some(b)) = (point(&flight.from), point(&flight.to)) else {
                 continue;
             };
-            let at = a + (b - a) * t;
-            painter.circle_filled(at, radius * 1.8, flight.color.gamma_multiply(0.25));
-            painter.circle(at, radius, flight.color, Stroke::new(2., Color32::WHITE));
+            let direction = (b - a).normalized();
+            let normal = Vec2::new(-direction.y, direction.x);
+            let at = a.lerp(b, t);
+            let tail = a.lerp(b, (t - 0.20).max(0.));
+            painter.line_segment(
+                [tail, at],
+                Stroke::new(radius, flight.color.gamma_multiply(0.45)),
+            );
+            painter.circle(at, radius, flight.color, Stroke::new(1.5, Color32::WHITE));
+            if a != b {
+                let base = at - direction * (radius * 0.25);
+                let tip = at + direction * (radius * 0.32);
+                let side = normal * (radius * 0.30);
+                painter.add(egui::Shape::line(
+                    vec![base + side, tip, base - side],
+                    Stroke::new(1.5, Color32::WHITE),
+                ));
+            }
         }
         ui.ctx().request_repaint();
     }

@@ -173,6 +173,7 @@ impl Workbench {
                             self.path = None;
                             self.fit = true;
                             self.observed_trace = 0;
+                            self.story_review = None;
                             self.active_links.clear();
                             self.manual_loss = preserve_manual_loss;
                             self.runtime_ui.preserve_manual_loss = preserve_manual_loss;

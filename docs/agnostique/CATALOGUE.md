@@ -382,12 +382,14 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 ### F-L2-004 — Prévention pédagogique des boucles
 
-- Origine : `filius`; état du référentiel : `present`.
-- Exigence : Borner les circulations et signaler les trames répétées comme dans la protection simplifiée de Filius.
+- Origine : `filius`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Borner les circulations et expliquer les abandons de trames répétées. Dans Filius 2.14.0, la protection prévue laisse circuler les copies d’une diffusion sur le triangle de commutateurs.
 - Recette : Une boucle de switches ne fait pas croître indéfiniment la file; l’abandon est expliqué.
 - Composant : `link`; jalon : `J1`; état : `verified`.
 - Prérequis fonctionnels : F-EQU-002, F-EQU-006.
 - Preuve : [_archive/filius-master/src/main/java/filius/software/system/SwitchFirmware.java](../../_archive/filius-master/src/main/java/filius/software/system/SwitchFirmware.java#L97), ligne 97, `private LinkedList<EthernetFrame> durchgelaufeneFrames`.
+- Preuve : [_archive/filius-master/src/main/java/filius/software/netzzugangsschicht/SwitchPortBeobachter.java](../../_archive/filius-master/src/main/java/filius/software/netzzugangsschicht/SwitchPortBeobachter.java#L81), ligne 81, `holeDurchgelaufeneFrames().contains(etp)`.
+- Preuve : [_archive/filius-master/src/main/java/filius/hardware/SimplexVerbindung.java](../../_archive/filius-master/src/main/java/filius/hardware/SimplexVerbindung.java#L95), ligne 95, `SerializationUtils.clone(frame)`.
 
 <a id="f-l2-005"></a>
 
@@ -2004,7 +2006,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Cibler Windows, Linux et macOS avec recettes de packaging et de rendu par plateforme.
 - Recette : Le parcours réseau minimal et la sauvegarde fonctionnent sur les trois systèmes via une matrice de validation.
-- Composant : `quality`; jalon : `J7`; état : `in_progress`.
+- Composant : `quality`; jalon : `J7`; état : `implemented`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-nfr-008"></a>
@@ -2079,7 +2081,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Étudier l’édition partagée et les sessions de simulation synchronisées.
 - Recette : Deux éditeurs convergent sur les identités, la révision et l’empreinte canonique. Un conflit expose les entités en cause et laisse réviser l’intention. Le transport local requiert une activation explicite et vérifie protocole, profil et code de session. Les files, instantanés et baux respectent leurs bornes. Deux machines autorisées réouvrent les copies après une session et une modification issue de la simulation locale. Les fichiers de projet excluent les métadonnées de session.
-- Composant : `future`; jalon : `J9`; état : `in_progress`.
+- Composant : `future`; jalon : `J9`; état : `implemented`.
 - Prérequis fonctionnels : aucun.
 
 <a id="f-adv-006"></a>
@@ -2133,7 +2135,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Animer les paquets sur les câbles à partir de la trace et raconter chaque étape en langage courant, détail technique au niveau Expert.
-- Recette : Un ping routé montre l’aller, le retour et un récit cohérent avec la trace; un échec sans passerelle est expliqué.
+- Recette : Un ping routé montre l’aller, le retour et un récit cohérent avec la trace; un échec sans passerelle est expliqué. Au clavier, revoir les étapes avec leur temps virtuel et l’équipement concerné, puis revenir au direct. La relecture garde ses étapes pendant l’arrivée de nouveaux faits.
 - Composant : `presentation`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 

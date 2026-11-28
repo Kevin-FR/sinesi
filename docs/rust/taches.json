@@ -4690,6 +4690,18 @@
             "packaging/smoke-macos.sh",
             "packaging/macos/SmokeKeyboard.swift"
           ]
+        },
+        {
+          "recipe": "J7 — contrôles UTF-8 sous CP1252 et empreintes d’un checkout CRLF",
+          "command": "PYTHONIOENCODING=cp1252 python3 [13 contrôles de cargo xtask ci avec encodage implicite simulé]; git -c core.autocrlf=true checkout-index [actifs et trace de référence]; target/debug/sinesi run fixtures/valid/scenario.json --seed 42 --trace [sortie temporaire]; cmp [trace et checkout]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Python 3.14.4, erreur CP1252 reproduite. Les 13 étapes Python, 25 empreintes d’actifs et comparaison canonique de la trace passent. Validation locale ciblée.",
+          "revision": "sha256:2b1bdfb3d285267cc87d6c34f44d1060a6b9adab9ceb951f12fc4dd0059761a6",
+          "artifacts": [
+            "docs/verification/J7-CI-WINDOWS-UTF8.md",
+            ".gitattributes",
+            "fixtures/valid/trace.jsonl"
+          ]
         }
       ],
       "actual_paths": [
@@ -4793,7 +4805,16 @@
         "docs/verification/s13-paquet-courant-macos.log",
         "docs/verification/s13-paquet-compat-macos.log",
         "docs/verification/s28-r-compat-01-source.json",
-        "docs/verification/s13-clavier-natif-macos.log"
+        "docs/verification/s13-clavier-natif-macos.log",
+        ".gitattributes",
+        "scripts/check_fonts.py",
+        "scripts/check_i18n.py",
+        "scripts/check_layers.py",
+        "scripts/check_network_assets.py",
+        "scripts/check_png_exports.py",
+        "scripts/docs.py",
+        "scripts/inspect_filius.py",
+        "docs/verification/J7-CI-WINDOWS-UTF8.md"
       ]
     },
     {
@@ -5214,7 +5235,7 @@
         "crates/sns-extension-host",
         "crates/sns-ui-egui/src/extensions"
       ],
-      "approach": "Hôte pédagogique borné et contrat versionné (D-017). Atelier Expert et catalogue réutilisent les transactions d’édition, d’installation et d’activation du moteur. Les modèles TCP et HTTP utilisent VFS et trace par capacités déclarées.",
+      "approach": "Hôte pédagogique borné et contrat versionné (D-017). Atelier Expert et catalogue réutilisent les transactions d’édition, d’installation et d’activation du moteur. Les modèles TCP et HTTP utilisent VFS et trace par capacités déclarées. L’API 2 porte les exercices de cumul par connexion et de diffusion bornée dans le TCP simulé (D-024).",
       "verification": [
         {
           "recipe": "R-EXT locale — modèles, intégration et catalogue",
@@ -5312,6 +5333,57 @@
             "docs/verification/j8-extensions-diagnostic-before-labels.png",
             "crates/sns-ui-egui/tests/extensions.rs",
             "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
+        },
+        {
+          "recipe": "S08 / R-EXT — ouverture, écho et réouverture dans la fenêtre native sur le Mac de préparation",
+          "command": "ditto -x -k ; shasum -a 256 -c SHA256SUMS ; codesign --verify --deep --strict Sinesi.app ; open -n -a <bundle extrait> <copie du projet> ; recette R-EXT pilotée par AX ; shasum -a 256 -c SHA256SUMS",
+          "result": "pass",
+          "environment": "Mac de préparation, macOS 27.2 (26B123) arm64, fenêtre native et préférences temporaires. Réception sur le deuxième Mac en attente.",
+          "revision": "SHA-256 du colis de transfert : be721a28902791949b9bd45dc139c8e6161e2c692fee8e0e036066e0be5efed5",
+          "artifacts": [
+            "docs/verification/R-EXT-TRANSFERT-MACOS.md",
+            "docs/verification/s08-repetition-macos.log",
+            "docs/verification/s08-reouverture-catalogue-macos.png"
+          ]
+        },
+        {
+          "recipe": "S08 / R-EXT — kit Windows x64 et exécution sans fenêtre du projet d’extension",
+          "command": "cargo build --release --locked --offline --target x86_64-pc-windows-gnu -p sns-desktop -p sns-cli ; packaging/build.py --windows-portable-kit ; unzip -t ; shasum -a 256 -c SHA256SUMS ; sinesi.exe validate et run, sns-desktop.exe --check-config sous CrossOver",
+          "result": "pass",
+          "environment": "Construction Debian 12 arm64, Rust 1.95.0 et MinGW. PE Windows x64 exécutés sans fenêtre sous CrossOver 26.1.0. Réception native sur le second PC en attente.",
+          "revision": "ZIP Windows x64 SHA-256 : 3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "docs/verification/windows-deux-pc.log",
+            "packaging/build.py",
+            "packaging/windows/Lancer-Sinesi.cmd",
+            "packaging/windows/LISEZ-MOI-DEUX-PC.txt"
+          ]
+        },
+        {
+          "recipe": "S08 / S36 — intégrité du kit portable, transport local et scénarios d’activation",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable-kit [entrées du rapport]; cargo test -p sns-bridge --test collaboration --locked --offline; sinesi.exe validate; sns-desktop.exe --check-config; sinesi.exe run [trois scénarios S08 sous CrossOver]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Boucle locale macOS, PE Windows x64 du 25 novembre sous CrossOver 26.1.0, réassemblage temporaire. Les recettes sur deux machines restent à effectuer.",
+          "revision": "sha256:7af78a282508fff2c43e9602a6d29291c20e869588a4cee8168a70bb8476287c",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "packaging/test_build.py"
+          ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
           ]
         }
       ],
@@ -5422,7 +5494,20 @@
         "fixtures/valid/extension.json",
         "xtask/src/main.rs",
         "docs/verification/S04-EXTENSIONS-HISTORIQUES.md",
-        "docs/verification/T04-S14-PARITE-J8.md"
+        "docs/verification/T04-S14-PARITE-J8.md",
+        "docs/verification/s08-repetition-macos.log",
+        "docs/verification/s08-reouverture-catalogue-macos.png",
+        "docs/verification/WINDOWS-DEUX-PC.md",
+        "docs/verification/windows-deux-pc.log",
+        "packaging/build.py",
+        "packaging/windows/Lancer-Sinesi.cmd",
+        "packaging/windows/LISEZ-MOI-DEUX-PC.txt",
+        "docs/rust/SPRINTS.md",
+        "packaging/test_build.py",
+        "docs/verification/S14-EXTENSIONS-TCP.md",
+        "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+        "crates/sns-engine/tests/checkpoint.rs",
+        "docs/rust/decisions/D-024-portage-extensions-tcp.md"
       ]
     },
     {
@@ -5680,6 +5765,32 @@
             "docs/verification/t03-rapport-page-6.png",
             "docs/verification/s32-s40-source-macos.json"
           ]
+        },
+        {
+          "recipe": "R-UX-006 — sens des paquets et relecture du trajet au clavier",
+          "command": "cargo test -p sns-ui-egui --test student --locked --offline ; cargo xtask ui ; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings ; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0, harnais egui 0.37.0/wgpu Metal. Six langues et deux vues. Compilation navigateur.",
+          "revision": "f8692f9 + sha256:b54cf4025cde7061db6a363e3e95819a93e68cea44c6c6cf730f60ef95042a5d des fichiers Rust, du test et du catalogue modifiés",
+          "artifacts": [
+            "docs/verification/J8-RELECTURE-TRAJET.md",
+            "docs/verification/j8-relecture-differences.txt",
+            "docs/verification/j8-relecture-trajet-macos.log",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-story-review-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j8-story-review-diagram-fr.png"
+          ]
+        },
+        {
+          "recipe": "J8 / F-UX-004 — focus clavier aux deux bornes du trajet et nouveau fait en direct",
+          "command": "cargo test -p sns-ui-egui --test student --locked --offline packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway; env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --features ui-snapshots --test student --locked --offline packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Deux exécutions ciblées, douze combinaisons, dont 38 comparaisons PNG. La capture française Icônes tolère un pixel d’anticrénelage sous macOS.",
+          "revision": "sha256:5c0b9cf61a2ddfe823abea099bb34f42ba01c9a52e67c4db42984b7e4c99321f",
+          "artifacts": [
+            "docs/verification/J8-RELECTURE-TRAJET.md",
+            "crates/sns-ui-egui/tests/student.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -5756,7 +5867,115 @@
         "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-trace-fr.png",
         "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
         "docs/verification/t03-rapport-page-6.png",
-        "docs/verification/s32-s40-source-macos.json"
+        "docs/verification/s32-s40-source-macos.json",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j6-nat-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-cloud-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-observation-global-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-runtime-restored-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-mission-complete-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-packet-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-no-gateway-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-success-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-stp-blocked-icons-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-review-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j8-story-review-diagram-fr.png",
+        "docs/verification/J8-RELECTURE-TRAJET.md",
+        "docs/verification/j8-relecture-differences.txt",
+        "docs/verification/j8-relecture-trajet-macos.log",
+        "docs/suivi/ETAT.md"
       ]
     },
     {
@@ -5961,7 +6180,7 @@
       "id": "RS-SWITCHING-J9",
       "title": "Commutation par VLAN et prévention des boucles",
       "milestone": "J9",
-      "status": "in_progress",
+      "status": "verified",
       "size": "XL",
       "features": [
         "F-ADV-002"
@@ -6074,6 +6293,18 @@
             "docs/verification/s28-r-compat-02-macos.log",
             "crates/sns-topology/tests/editor.rs"
           ]
+        },
+        {
+          "recipe": "S28 / R-COMPAT-03 — diffusion ARP unique sur chaîne et triangle de commutateurs Filius 2.14.0",
+          "command": "gtimeout 10s \"$jdk\" -Djava.awt.headless=true -Duser.home=\"$stage/home\" -Xmx128m --class-path 'filius.jar:lib/*' \"$proof\" \"$topology\" (montage vérifié et trois répétitions par topologie dans le rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Microsoft OpenJDK 17.0.21.1+2, GNU coreutils 9.11. JAR officiel Filius 2.14.0 dans une JVM isolée. Six essais et reproduction complète du bloc de recette.",
+          "revision": "sha256:b51c3c0476c446918f8f915f1ecdc6c9bec944c682f8c7dc1a9c2a2fd7a48258",
+          "artifacts": [
+            "docs/verification/S28-R-COMPAT-03-FILIUS.md",
+            "docs/verification/FiliusTriangle.java",
+            "docs/verification/s28-r-compat-03-filius-macos.log"
+          ]
         }
       ],
       "actual_paths": [
@@ -6184,7 +6415,11 @@
         "crates/sns-engine/tests/checkpoint.rs",
         "crates/sns-apps/src/lib.rs",
         "docs/verification/sprints-ci-r-compat-macos.log",
-        "docs/verification/s28-r-compat-02-macos.log"
+        "docs/verification/s28-r-compat-02-macos.log",
+        "docs/rust/decisions/D-019-vlan-stp-j9.md",
+        "docs/verification/FiliusTriangle.java",
+        "docs/verification/S28-R-COMPAT-03-FILIUS.md",
+        "docs/verification/s28-r-compat-03-filius-macos.log"
       ]
     },
     {
@@ -6579,6 +6814,30 @@
             "docs/verification/s36-source-macos.json",
             "crates/sns-ui-egui/src/workbench/collaboration.rs"
           ]
+        },
+        {
+          "recipe": "S36 / R-COLLAB — sockets acceptées et instantané proche de 8 Mio sur la cible Windows",
+          "command": "cargo test --release --locked --offline --target x86_64-pc-windows-gnu -p sns-bridge --test collaboration --no-run ; binaire PE sous CrossOver en série puis en parallèle ; cargo test -p sns-bridge --test collaboration --locked --offline ; cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
+          "result": "pass",
+          "environment": "PE Windows x64 sous CrossOver 26.1.0 en boucle locale. Suite de transport et harnais atelier sur macOS 27.2 arm64. Fenêtres natives des deux PC à qualifier.",
+          "revision": "ZIP Windows x64 SHA-256 : 3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "docs/verification/windows-deux-pc.log",
+            "crates/sns-bridge/src/collaboration/host.rs",
+            "crates/sns-bridge/tests/collaboration.rs"
+          ]
+        },
+        {
+          "recipe": "S08 / S36 — intégrité du kit portable, transport local et scénarios d’activation",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable-kit [entrées du rapport]; cargo test -p sns-bridge --test collaboration --locked --offline; sinesi.exe validate; sns-desktop.exe --check-config; sinesi.exe run [trois scénarios S08 sous CrossOver]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Boucle locale macOS, PE Windows x64 du 25 novembre sous CrossOver 26.1.0, réassemblage temporaire. Les recettes sur deux machines restent à effectuer.",
+          "revision": "sha256:7af78a282508fff2c43e9602a6d29291c20e869588a4cee8168a70bb8476287c",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "packaging/test_build.py"
+          ]
         }
       ],
       "actual_paths": [
@@ -6621,9 +6880,18 @@
         "docs/verification/t09-concurrence-macos.log",
         "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-diagram-fr.png",
         "crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-icons-de.png",
-        "docs/verification/s32-s40-source-macos.json"
+        "docs/verification/s32-s40-source-macos.json",
+        "docs/verification/WINDOWS-DEUX-PC.md",
+        "docs/verification/windows-deux-pc.log",
+        "packaging/build.py",
+        "packaging/windows/Lancer-Sinesi.cmd",
+        "packaging/windows/LISEZ-MOI-DEUX-PC.txt",
+        "docs/rust/SPRINTS.md",
+        "docs/suivi/ETAT.md",
+        "packaging/test_build.py",
+        "xtask/src/main.rs"
       ]
     }
   ],
-  "date": "2026-11-21"
+  "date": "2026-11-25"
 }

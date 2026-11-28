@@ -1,0 +1,51 @@
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+arm64
+openjdk version "17.0.21.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Microsoft-16142588 (build 17.0.21.1+2-LTS)
+OpenJDK 64-Bit Server VM Microsoft-16142588 (build 17.0.21.1+2-LTS, mixed mode, sharing)
+timeout (GNU coreutils) 9.11
+9b691f995821810428f6f430a2badf7dffea9e7281ef55b42641894749294b9e  filius-2.14.0.zip
+b51c3c0476c446918f8f915f1ecdc6c9bec944c682f8c7dc1a9c2a2fd7a48258  filius.jar
+f62a02db54516e248eec2d530f60aea4bf90c403b7491162563140d24274389f  msjdk.tar.gz
+a28b89c2ed90e3260d4dd3ed1b68801a1a3e7ed45195c763ee3c35891c8d024f  FiliusTriangle.java
+No errors detected in compressed data of filius-2.14.0.zip.
+application.version=2.14.0
+application.buildDate=29.08.2026
+
+Essai 1
+ouvert : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=0, reception sonde=1
+  +1200 ms : retour emetteur=0, reception sonde=1
+  PASS (contenu ARP identique et objets distincts)
+
+Essai 1
+ferme : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=4, reception sonde=5
+  +1200 ms : retour emetteur=16, reception sonde=18
+  PASS (contenu ARP identique et objets distincts)
+
+Essai 2
+ouvert : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=0, reception sonde=1
+  +1200 ms : retour emetteur=0, reception sonde=1
+  PASS (contenu ARP identique et objets distincts)
+
+Essai 2
+ferme : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=4, reception sonde=4
+  +1200 ms : retour emetteur=15, reception sonde=16
+  PASS (contenu ARP identique et objets distincts)
+
+Essai 3
+ouvert : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=0, reception sonde=1
+  +1200 ms : retour emetteur=0, reception sonde=1
+  PASS (contenu ARP identique et objets distincts)
+
+Essai 3
+ferme : 1 requete ARP (numero 1), delai par lien 50 ms
+  1er releve : retour emetteur=4, reception sonde=5
+  +1200 ms : retour emetteur=16, reception sonde=17
+  PASS (contenu ARP identique et objets distincts)

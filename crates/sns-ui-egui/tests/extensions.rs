@@ -143,3 +143,41 @@ fn checkpoint_from_another_project_refreshes_the_extension_catalogue() {
     click(&mut h, l.text("extensions_open"));
     h.get_by_label("Écho de la classe");
 }
+
+#[test]
+fn author_publishes_and_reopens_both_session_server_templates() {
+    let l = Language::Fr;
+    let mut h = harness(l);
+    h.run();
+    click(&mut h, l.text("level_expert"));
+    click(&mut h, l.text("extensions_open"));
+    #[cfg(feature = "ui-snapshots")]
+    h.snapshot("j8-extensions-templates-fr");
+    for key in ["extension_accumulator", "extension_broadcast"] {
+        let label = l.text(key);
+        click(&mut h, label);
+        click(&mut h, l.text("extension_publish"));
+        h.get_by_label(&format!("{} · {label}", l.text("extension_edit")));
+    }
+    let project = h.state().project();
+    assert_eq!(project.extensions.len(), 2);
+    for extension in &project.extensions {
+        assert_eq!(extension.api_version, 2);
+        assert!(!extension.enabled);
+        assert!(
+            sns_extension_host::Manifest::read(project, extension)
+                .unwrap()
+                .compile()
+                .is_ok()
+        );
+    }
+    click(
+        &mut h,
+        &format!(
+            "{} · {}",
+            l.text("extension_edit"),
+            l.text("extension_accumulator")
+        ),
+    );
+    h.get_by_label(l.text("extension_tcp_server"));
+}

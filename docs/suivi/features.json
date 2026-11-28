@@ -2,7 +2,7 @@
   "schema_version": 1,
   "sprint_plan": "docs/rust/SPRINTS.md",
   "reference": "Filius 2.14.0 — archive locale",
-  "date": "2026-11-21",
+  "date": "2026-11-28",
   "status_vocabulary": [
     "not_started",
     "in_progress",
@@ -1421,8 +1421,8 @@
       "domain": "L2",
       "title": "Prévention pédagogique des boucles",
       "origin": "filius",
-      "baseline": "present",
-      "requirement": "Borner les circulations et signaler les trames répétées comme dans la protection simplifiée de Filius.",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Borner les circulations et expliquer les abandons de trames répétées. Dans Filius 2.14.0, la protection prévue laisse circuler les copies d’une diffusion sur le triangle de commutateurs.",
       "acceptance": [
         "Une boucle de switches ne fait pas croître indéfiniment la file; l’abandon est expliqué."
       ],
@@ -1439,6 +1439,18 @@
           "line": 97,
           "anchor": "private LinkedList<EthernetFrame> durchgelaufeneFrames",
           "snippet": "private LinkedList<EthernetFrame> durchgelaufeneFrames = new LinkedList<EthernetFrame>();"
+        },
+        {
+          "path": "_archive/filius-master/src/main/java/filius/software/netzzugangsschicht/SwitchPortBeobachter.java",
+          "line": 81,
+          "anchor": "holeDurchgelaufeneFrames().contains(etp)",
+          "snippet": "if (!switchFirmware.holeDurchgelaufeneFrames().contains(etp)) {"
+        },
+        {
+          "path": "_archive/filius-master/src/main/java/filius/hardware/SimplexVerbindung.java",
+          "line": 95,
+          "anchor": "SerializationUtils.clone(frame)",
+          "snippet": "anschluss2.holeEingangsPuffer().add(SerializationUtils.clone(frame));"
         }
       ],
       "verification": [
@@ -1459,6 +1471,18 @@
             "crates/sns-engine/tests/lan.rs",
             "crates/sns-topology/tests/editor.rs",
             "crates/sns-ui-egui/tests/lan.rs"
+          ]
+        },
+        {
+          "recipe": "S28 / R-COMPAT-03 — diffusion ARP unique sur chaîne et triangle de commutateurs Filius 2.14.0",
+          "command": "gtimeout 10s \"$jdk\" -Djava.awt.headless=true -Duser.home=\"$stage/home\" -Xmx128m --class-path 'filius.jar:lib/*' \"$proof\" \"$topology\" (montage vérifié et trois répétitions par topologie dans le rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Microsoft OpenJDK 17.0.21.1+2, GNU coreutils 9.11. JAR officiel Filius 2.14.0 dans une JVM isolée. Six essais et reproduction complète du bloc de recette.",
+          "revision": "sha256:b51c3c0476c446918f8f915f1ecdc6c9bec944c682f8c7dc1a9c2a2fd7a48258",
+          "artifacts": [
+            "docs/verification/S28-R-COMPAT-03-FILIUS.md",
+            "docs/verification/FiliusTriangle.java",
+            "docs/verification/s28-r-compat-03-filius-macos.log"
           ]
         }
       ]
@@ -7090,6 +7114,20 @@
             "crates/sns-ui-egui/tests/extensions.rs",
             "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
           ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
+          ]
         }
       ]
     },
@@ -7130,6 +7168,20 @@
             "crates/sns-ui-egui/tests/extensions.rs",
             "crates/sns-topology/tests/extensions.rs",
             "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
+          ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
           ]
         }
       ]
@@ -7192,6 +7244,57 @@
             "docs/verification/J8-EXTENSIONS.md",
             "docs/verification/R-EXT-TRANSFERT-MACOS.md"
           ]
+        },
+        {
+          "recipe": "S08 / R-EXT — ouverture, écho et réouverture dans la fenêtre native sur le Mac de préparation",
+          "command": "ditto -x -k ; shasum -a 256 -c SHA256SUMS ; codesign --verify --deep --strict Sinesi.app ; open -n -a <bundle extrait> <copie du projet> ; recette R-EXT pilotée par AX ; shasum -a 256 -c SHA256SUMS",
+          "result": "pass",
+          "environment": "Mac de préparation, macOS 27.2 (26B123) arm64, fenêtre native et préférences temporaires. Réception sur le deuxième Mac en attente.",
+          "revision": "SHA-256 du colis de transfert : be721a28902791949b9bd45dc139c8e6161e2c692fee8e0e036066e0be5efed5",
+          "artifacts": [
+            "docs/verification/R-EXT-TRANSFERT-MACOS.md",
+            "docs/verification/s08-repetition-macos.log",
+            "docs/verification/s08-reouverture-catalogue-macos.png"
+          ]
+        },
+        {
+          "recipe": "S08 / R-EXT — kit Windows x64 et exécution sans fenêtre du projet d’extension",
+          "command": "cargo build --release --locked --offline --target x86_64-pc-windows-gnu -p sns-desktop -p sns-cli ; packaging/build.py --windows-portable-kit ; unzip -t ; shasum -a 256 -c SHA256SUMS ; sinesi.exe validate et run, sns-desktop.exe --check-config sous CrossOver",
+          "result": "pass",
+          "environment": "Construction Debian 12 arm64, Rust 1.95.0 et MinGW. PE Windows x64 exécutés sans fenêtre sous CrossOver 26.1.0. Réception native sur le second PC en attente.",
+          "revision": "ZIP Windows x64 SHA-256 : 3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "docs/verification/windows-deux-pc.log",
+            "packaging/build.py",
+            "packaging/windows/Lancer-Sinesi.cmd",
+            "packaging/windows/LISEZ-MOI-DEUX-PC.txt"
+          ]
+        },
+        {
+          "recipe": "S08 / S36 — intégrité du kit portable, transport local et scénarios d’activation",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable-kit [entrées du rapport]; cargo test -p sns-bridge --test collaboration --locked --offline; sinesi.exe validate; sns-desktop.exe --check-config; sinesi.exe run [trois scénarios S08 sous CrossOver]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Boucle locale macOS, PE Windows x64 du 25 novembre sous CrossOver 26.1.0, réassemblage temporaire. Les recettes sur deux machines restent à effectuer.",
+          "revision": "sha256:7af78a282508fff2c43e9602a6d29291c20e869588a4cee8168a70bb8476287c",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "packaging/test_build.py"
+          ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
+          ]
         }
       ]
     },
@@ -7231,6 +7334,20 @@
             "docs/verification/J8-EXTENSIONS.md",
             "crates/sns-cli/tests/extensions.rs",
             "fixtures/valid/extension-scenario.json"
+          ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
           ]
         }
       ]
@@ -7325,6 +7442,57 @@
           "artifacts": [
             "docs/verification/J8-EXTENSIONS.md",
             "crates/sns-topology/tests/extensions.rs"
+          ]
+        },
+        {
+          "recipe": "S08 / R-EXT — ouverture, écho et réouverture dans la fenêtre native sur le Mac de préparation",
+          "command": "ditto -x -k ; shasum -a 256 -c SHA256SUMS ; codesign --verify --deep --strict Sinesi.app ; open -n -a <bundle extrait> <copie du projet> ; recette R-EXT pilotée par AX ; shasum -a 256 -c SHA256SUMS",
+          "result": "pass",
+          "environment": "Mac de préparation, macOS 27.2 (26B123) arm64, fenêtre native et préférences temporaires. Réception sur le deuxième Mac en attente.",
+          "revision": "SHA-256 du colis de transfert : be721a28902791949b9bd45dc139c8e6161e2c692fee8e0e036066e0be5efed5",
+          "artifacts": [
+            "docs/verification/R-EXT-TRANSFERT-MACOS.md",
+            "docs/verification/s08-repetition-macos.log",
+            "docs/verification/s08-reouverture-catalogue-macos.png"
+          ]
+        },
+        {
+          "recipe": "S08 / R-EXT — kit Windows x64 et exécution sans fenêtre du projet d’extension",
+          "command": "cargo build --release --locked --offline --target x86_64-pc-windows-gnu -p sns-desktop -p sns-cli ; packaging/build.py --windows-portable-kit ; unzip -t ; shasum -a 256 -c SHA256SUMS ; sinesi.exe validate et run, sns-desktop.exe --check-config sous CrossOver",
+          "result": "pass",
+          "environment": "Construction Debian 12 arm64, Rust 1.95.0 et MinGW. PE Windows x64 exécutés sans fenêtre sous CrossOver 26.1.0. Réception native sur le second PC en attente.",
+          "revision": "ZIP Windows x64 SHA-256 : 3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "docs/verification/windows-deux-pc.log",
+            "packaging/build.py",
+            "packaging/windows/Lancer-Sinesi.cmd",
+            "packaging/windows/LISEZ-MOI-DEUX-PC.txt"
+          ]
+        },
+        {
+          "recipe": "S08 / S36 — intégrité du kit portable, transport local et scénarios d’activation",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable-kit [entrées du rapport]; cargo test -p sns-bridge --test collaboration --locked --offline; sinesi.exe validate; sns-desktop.exe --check-config; sinesi.exe run [trois scénarios S08 sous CrossOver]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Boucle locale macOS, PE Windows x64 du 25 novembre sous CrossOver 26.1.0, réassemblage temporaire. Les recettes sur deux machines restent à effectuer.",
+          "revision": "sha256:7af78a282508fff2c43e9602a6d29291c20e869588a4cee8168a70bb8476287c",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "packaging/test_build.py"
+          ]
+        },
+        {
+          "recipe": "S14 — portage du cumul TCP et de la diffusion, reprise, rejeu et modèles d’atelier",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions -p sns-ui-egui --test extensions -p sns-cli --test extensions -p sns-engine --test checkpoint --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test extensions --locked --offline author_publishes_and_reopens_both_session_server_templates; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Tests moteur et CLI, harnais atelier, compilation wasm32 et contrôle du checkpoint historique.",
+          "revision": "sha256:2ad4dcbd6d923fdf8e7102007a2b6ed76c28076b48780ed83bdf3064033d63bc",
+          "artifacts": [
+            "docs/verification/S14-EXTENSIONS-TCP.md",
+            "crates/sns-topology/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/extensions.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
+            "crates/sns-engine/tests/checkpoint.rs"
           ]
         }
       ]
@@ -9035,7 +9203,7 @@
       "component": "quality",
       "milestone": "J7",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "implemented",
       "evidence": [],
       "verification": [
         {
@@ -9263,6 +9431,18 @@
             "docs/verification/s28-r-compat-01-source.json",
             "packaging/smoke-macos.sh",
             "packaging/macos/SmokeKeyboard.swift"
+          ]
+        },
+        {
+          "recipe": "J7 — contrôles UTF-8 sous CP1252 et empreintes d’un checkout CRLF",
+          "command": "PYTHONIOENCODING=cp1252 python3 [13 contrôles de cargo xtask ci avec encodage implicite simulé]; git -c core.autocrlf=true checkout-index [actifs et trace de référence]; target/debug/sinesi run fixtures/valid/scenario.json --seed 42 --trace [sortie temporaire]; cmp [trace et checkout]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Python 3.14.4, erreur CP1252 reproduite. Les 13 étapes Python, 25 empreintes d’actifs et comparaison canonique de la trace passent. Validation locale ciblée.",
+          "revision": "sha256:2b1bdfb3d285267cc87d6c34f44d1060a6b9adab9ceb951f12fc4dd0059761a6",
+          "artifacts": [
+            "docs/verification/J7-CI-WINDOWS-UTF8.md",
+            ".gitattributes",
+            "fixtures/valid/trace.jsonl"
           ]
         }
       ]
@@ -9615,6 +9795,18 @@
             "docs/verification/s28-r-compat-02-macos.log",
             "crates/sns-topology/tests/editor.rs"
           ]
+        },
+        {
+          "recipe": "S28 / R-COMPAT-03 — diffusion ARP unique sur chaîne et triangle de commutateurs Filius 2.14.0",
+          "command": "gtimeout 10s \"$jdk\" -Djava.awt.headless=true -Duser.home=\"$stage/home\" -Xmx128m --class-path 'filius.jar:lib/*' \"$proof\" \"$topology\" (montage vérifié et trois répétitions par topologie dans le rapport)",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Microsoft OpenJDK 17.0.21.1+2, GNU coreutils 9.11. JAR officiel Filius 2.14.0 dans une JVM isolée. Six essais et reproduction complète du bloc de recette.",
+          "revision": "sha256:b51c3c0476c446918f8f915f1ecdc6c9bec944c682f8c7dc1a9c2a2fd7a48258",
+          "artifacts": [
+            "docs/verification/S28-R-COMPAT-03-FILIUS.md",
+            "docs/verification/FiliusTriangle.java",
+            "docs/verification/s28-r-compat-03-filius-macos.log"
+          ]
         }
       ]
     },
@@ -9786,7 +9978,7 @@
       "component": "future",
       "milestone": "J9",
       "depends_on": [],
-      "status": "in_progress",
+      "status": "implemented",
       "evidence": [],
       "verification": [
         {
@@ -9831,6 +10023,30 @@
             "docs/verification/s36-simulation-collaborative-macos.log",
             "docs/verification/s36-source-macos.json",
             "crates/sns-ui-egui/src/workbench/collaboration.rs"
+          ]
+        },
+        {
+          "recipe": "S36 / R-COLLAB — sockets acceptées et instantané proche de 8 Mio sur la cible Windows",
+          "command": "cargo test --release --locked --offline --target x86_64-pc-windows-gnu -p sns-bridge --test collaboration --no-run ; binaire PE sous CrossOver en série puis en parallèle ; cargo test -p sns-bridge --test collaboration --locked --offline ; cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
+          "result": "pass",
+          "environment": "PE Windows x64 sous CrossOver 26.1.0 en boucle locale. Suite de transport et harnais atelier sur macOS 27.2 arm64. Fenêtres natives des deux PC à qualifier.",
+          "revision": "ZIP Windows x64 SHA-256 : 3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "docs/verification/windows-deux-pc.log",
+            "crates/sns-bridge/src/collaboration/host.rs",
+            "crates/sns-bridge/tests/collaboration.rs"
+          ]
+        },
+        {
+          "recipe": "S08 / S36 — intégrité du kit portable, transport local et scénarios d’activation",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable-kit [entrées du rapport]; cargo test -p sns-bridge --test collaboration --locked --offline; sinesi.exe validate; sns-desktop.exe --check-config; sinesi.exe run [trois scénarios S08 sous CrossOver]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Boucle locale macOS, PE Windows x64 du 25 novembre sous CrossOver 26.1.0, réassemblage temporaire. Les recettes sur deux machines restent à effectuer.",
+          "revision": "sha256:7af78a282508fff2c43e9602a6d29291c20e869588a4cee8168a70bb8476287c",
+          "artifacts": [
+            "docs/verification/WINDOWS-DEUX-PC.md",
+            "packaging/test_build.py"
           ]
         }
       ]
@@ -10435,7 +10651,8 @@
       "baseline": "absent_du_referentiel",
       "requirement": "Animer les paquets sur les câbles à partir de la trace et raconter chaque étape en langage courant, détail technique au niveau Expert.",
       "acceptance": [
-        "Un ping routé montre l’aller, le retour et un récit cohérent avec la trace; un échec sans passerelle est expliqué."
+        "Un ping routé montre l’aller, le retour et un récit cohérent avec la trace; un échec sans passerelle est expliqué.",
+        "Au clavier, revoir les étapes avec leur temps virtuel et l’équipement concerné, puis revenir au direct. La relecture garde ses étapes pendant l’arrivée de nouveaux faits."
       ],
       "component": "presentation",
       "milestone": "J8",
@@ -10503,6 +10720,32 @@
             "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-icons-fr.png",
             "crates/sns-ui-egui/tests/snapshots/j9-ipv6-neighbor-absent-diagram-de.png",
             "docs/verification/s20-s24-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "R-UX-006 — sens des paquets et relecture du trajet au clavier",
+          "command": "cargo test -p sns-ui-egui --test student --locked --offline ; cargo xtask ui ; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings ; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2 (26B123) arm64, Rust 1.95.0, harnais egui 0.37.0/wgpu Metal. Six langues et deux vues. Compilation navigateur.",
+          "revision": "f8692f9 + sha256:b54cf4025cde7061db6a363e3e95819a93e68cea44c6c6cf730f60ef95042a5d des fichiers Rust, du test et du catalogue modifiés",
+          "artifacts": [
+            "docs/verification/J8-RELECTURE-TRAJET.md",
+            "docs/verification/j8-relecture-differences.txt",
+            "docs/verification/j8-relecture-trajet-macos.log",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j8-story-review-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j8-story-review-diagram-fr.png"
+          ]
+        },
+        {
+          "recipe": "J8 / F-UX-004 — focus clavier aux deux bornes du trajet et nouveau fait en direct",
+          "command": "cargo test -p sns-ui-egui --test student --locked --offline packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway; env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --features ui-snapshots --test student --locked --offline packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0, Metal. Deux exécutions ciblées, douze combinaisons, dont 38 comparaisons PNG. La capture française Icônes tolère un pixel d’anticrénelage sous macOS.",
+          "revision": "sha256:5c0b9cf61a2ddfe823abea099bb34f42ba01c9a52e67c4db42984b7e4c99321f",
+          "artifacts": [
+            "docs/verification/J8-RELECTURE-TRAJET.md",
+            "crates/sns-ui-egui/tests/student.rs"
           ]
         }
       ]

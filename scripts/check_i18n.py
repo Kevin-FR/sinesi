@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-messages = json.loads((root / 'crates/sns-i18n/locales/messages.json').read_text())
+messages = json.loads((root / 'crates/sns-i18n/locales/messages.json').read_text(encoding='utf-8'))
 langs = {'fr', 'en', 'es', 'it', 'pt', 'de'}
 for key, entries in messages.items():
     assert set(entries) == langs, key
@@ -12,7 +12,7 @@ for key, entries in messages.items():
     assert all(p == parameters[0] for p in parameters), key
 for crate in ['sns-desktop', 'sns-settings', 'sns-report', 'sns-render', 'sns-trace', 'sns-filius-import', 'sns-model', 'sns-apps', 'sns-vfs', 'sns-protocols', 'sns-engine', 'sns-project', 'sns-topology', 'sns-ui-egui']:
     for path in (root / ('apps' if crate == 'sns-desktop' else 'crates') / crate / 'src').rglob('*.rs'):
-        text = path.read_text()
+        text = path.read_text(encoding='utf-8')
         patterns = [r'(?:Diagnostic::new|diag|error)\(\s*"([\w.]+)"']
         if crate in ['sns-desktop', 'sns-ui-egui', 'sns-apps', 'sns-report']:
             patterns += [r'(?:\.text|\.format|message)\(\s*"([\w.]+)"']

@@ -257,6 +257,46 @@ impl Transport {
             .saturating_sub(buffered(s))
             .min(MAX_TOTAL_BUFFER.saturating_sub(total))
     }
+    pub fn is_accepted_on(&self, device: &Id, listener: &Id, socket: &Id) -> bool {
+        let key = |id: &Id| (device.clone(), id.clone());
+        self.bindings
+            .get(&key(listener))
+            .zip(self.sessions.get(&key(socket)))
+            .is_some_and(|(binding, session)| accepted_on(binding, session))
+    }
+    /// Preflight a single payload for all writable TCP sessions of this listener.
+    pub fn broadcast_destinations(
+        &self,
+        device: &Id,
+        listener: &Id,
+        bytes: usize,
+    ) -> Option<Vec<Id>> {
+        const MAX_RECIPIENTS: usize = 32;
+        let binding = self.bindings.get(&(device.clone(), listener.clone()))?;
+        let mut destinations = Vec::new();
+        let mut batch_bytes = 0usize;
+        for session in self.sessions.values().filter(|session| {
+            accepted_on(binding, session)
+                && session.state == TcpState::Established
+                && !session.closing
+        }) {
+            if destinations.len() == MAX_RECIPIENTS
+                || bytes > MAX_BUFFER.saturating_sub(buffered(session))
+            {
+                return None;
+            }
+            // A newly transmitted segment is accounted for in base64-sized units.
+            let transmitted = if session.outstanding.is_none() {
+                bytes.min(MSS)
+            } else {
+                0
+            };
+            batch_bytes += bytes + transmitted.next_multiple_of(3) - transmitted;
+            destinations.push(session.socket.clone());
+        }
+        let buffered_bytes: usize = self.sessions.values().map(buffered).sum();
+        (batch_bytes <= MAX_TOTAL_BUFFER.saturating_sub(buffered_bytes)).then_some(destinations)
+    }
     pub fn views(&self) -> Vec<SocketView> {
         let mut views: Vec<_> = self
             .bindings
@@ -1101,4 +1141,17 @@ fn buffered(s: &Session) -> usize {
             .as_ref()
             .map(|p| p.packet.data_base64.len().div_ceil(4) * 3)
             .unwrap_or(0)
+}
+
+fn accepted_on(binding: &Binding, session: &Session) -> bool {
+    // The application listens on an unscoped port. While the binding or a
+    // session exists, allocation refuses another connection on that endpoint.
+    binding.protocol == TransportProtocol::Tcp
+        && binding.interface.is_none()
+        && binding.device == session.device
+        && binding.owner == session.owner
+        && binding.port == session.local.port
+        && binding
+            .address
+            .is_none_or(|address| address == session.local.address)
 }

@@ -4,11 +4,12 @@
 
 | Comportement historique | Réalisation | Écart retenu |
 | --- | --- | --- |
-| Assistant, modèles et classement des logiciels | Modèles client TCP, écho serveur et page HTTP, puis catalogue du poste | Les modèles utilisent les instructions pédagogiques du contrat Sinesi. |
+| Assistant, modèles et classement des logiciels | Modèles client TCP, écho serveur, page HTTP, cumul par connexion et diffusion TCP, puis catalogue du poste | Les modèles utilisent les instructions pédagogiques du contrat Sinesi. |
 | Édition, compilation et diagnostics | Plusieurs sources, vérification du fichier et de la ligne, intégration atomique | Les programmes généraux et leurs bibliothèques tierces restent hors contrat. |
 | Sockets et pages personnalisées | Données de la connexion TCP simulée et réponse HTTP d’une route GET/POST | Les modèles TCP traitent les blocs du transport existant. La page rend son HTML dans le navigateur simulé. |
 | Partage et conservation | Sources embarquées, installation persistante et activation par simulation | Les pièces exécutables historiques sont préservées comme données inactives. |
 | Effets de l’extension | Lecture VFS et faits optionnels, selon les capacités déclarées | Mémoire et nombre d’instructions bornés. Les capacités hôte sont absentes. |
+| Accumulator et Broadcast | Entier décimal ASCII et cumul par connexion, ou copie du bloc TCP aux clients du même serveur | Le texte d’erreur est celui du modèle. La diffusion est limitée à 32 connexions ouvertes. [Recette de portage](../verification/S14-EXTENSIONS-TCP.md) |
 
 Le [profil J8](EXTENSIONS_J8.md) fixe les détails du langage et des quotas.
 La [recette R-EXT](../verification/J8-EXTENSIONS.md) relie les écarts aux tests.

@@ -122,6 +122,7 @@ pub struct Workbench {
     cabling: bool,
     cable_notice: Option<String>,
     packets: packets::Packets,
+    story_review: Option<story_ui::Review>,
     missions: missions_ui::MissionsUi,
     missions_feedback_text: Option<String>,
     zoom: f32,
@@ -209,6 +210,7 @@ impl Workbench {
             cabling: false,
             cable_notice: None,
             packets: Default::default(),
+            story_review: None,
             missions: Default::default(),
             extensions: Default::default(),
             missions_feedback_text: None,
@@ -468,6 +470,7 @@ impl Workbench {
             self.worker.submit(Job::Stop);
         }
         self.mode = mode;
+        self.story_review = None;
         self.cable = None;
         self.cabling = false;
         self.preview.clear();

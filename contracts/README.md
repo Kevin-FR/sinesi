@@ -146,7 +146,7 @@ les protections de destination.
 
 ## Extensions J8
 
-[extension](extension.schema.json) définit le manifeste 1 avec la
+[extension](extension.schema.json) définit les manifestes 1 et 2 avec la
 [fixture écho](../fixtures/valid/extension.json).
 [extension-command](extension-command.schema.json) définit les commandes
 d’installation et d’activation dans l’enveloppe API 1.

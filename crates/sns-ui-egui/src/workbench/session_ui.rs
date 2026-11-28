@@ -619,6 +619,7 @@ impl Workbench {
         self.observation = Default::default();
         self.duplicate_omitted = 0;
         self.observed_trace = 0;
+        self.story_review = None;
         self.active_links.clear();
         if self.session_ui.lease.is_none() {
             self.session_ui.lease = Some(recovery.lease);

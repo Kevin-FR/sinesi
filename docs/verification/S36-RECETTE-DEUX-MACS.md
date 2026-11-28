@@ -4,6 +4,8 @@ F-ADV-005 / RS-COLLAB-J9. La recette native reste à exécuter sur deux machines
 autorisées du même réseau local. Le harnais sur un seul Mac couvre la
 convergence, les refus, la simulation locale et la copie après perte de
 l’hôte. [Contrat et transport](S32-S34-COLLABORATION.md)
+Une [recette équivalente sur deux PC Windows x64](WINDOWS-DEUX-PC.md) est
+également disponible.
 
 ## Contrôle en boucle locale du 22 novembre 2026
 

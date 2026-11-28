@@ -70,7 +70,7 @@ for y in range(height):
             assert alpha == 0, (x, y, alpha)
     previous = row
 assert visible > 0
-metadata = json.loads(args.metadata.read_text())
+metadata = json.loads(args.metadata.read_text(encoding='utf-8'))
 assert (metadata['width'], metadata['height']) == (width, height)
 assert metadata['sha256'] == hashlib.sha256(data).hexdigest()
 identities = metadata['object_ids']

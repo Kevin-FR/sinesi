@@ -167,14 +167,14 @@ Vue générée. Autorité fonctionnelle : [features.json](features.json). Autori
 | [F-NFR-004](../agnostique/CATALOGUE.md#f-nfr-004) | J1 | verified | [RS-QUALITY-J1](../rust/PLAN.md#rs-quality-j1) | verified |
 | [F-NFR-005](../agnostique/CATALOGUE.md#f-nfr-005) | J1 | verified | [RS-QUALITY-J1](../rust/PLAN.md#rs-quality-j1) | verified |
 | [F-NFR-006](../agnostique/CATALOGUE.md#f-nfr-006) | J0 | verified | [RS-QUALITY-J0](../rust/PLAN.md#rs-quality-j0) | verified |
-| [F-NFR-007](../agnostique/CATALOGUE.md#f-nfr-007) | J7 | in_progress | [RS-QUALITY-J7](../rust/PLAN.md#rs-quality-j7) | in_progress |
+| [F-NFR-007](../agnostique/CATALOGUE.md#f-nfr-007) | J7 | implemented | [RS-QUALITY-J7](../rust/PLAN.md#rs-quality-j7) | in_progress |
 | [F-NFR-008](../agnostique/CATALOGUE.md#f-nfr-008) | J0 | verified | [RS-QUALITY-J0](../rust/PLAN.md#rs-quality-j0) | verified |
 | [F-NFR-009](../agnostique/CATALOGUE.md#f-nfr-009) | J0 | verified | [RS-QUALITY-J0](../rust/PLAN.md#rs-quality-j0) | verified |
 | [F-ADV-001](../agnostique/CATALOGUE.md#f-adv-001) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-IPV6-J9](../rust/PLAN.md#rs-ipv6-j9) | deferred, verified |
-| [F-ADV-002](../agnostique/CATALOGUE.md#f-adv-002) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-SWITCHING-J9](../rust/PLAN.md#rs-switching-j9) | deferred, in_progress |
+| [F-ADV-002](../agnostique/CATALOGUE.md#f-adv-002) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-SWITCHING-J9](../rust/PLAN.md#rs-switching-j9) | deferred, verified |
 | [F-ADV-003](../agnostique/CATALOGUE.md#f-adv-003) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-CONNTRACK-J9](../rust/PLAN.md#rs-conntrack-j9) | deferred, verified |
 | [F-ADV-004](../agnostique/CATALOGUE.md#f-adv-004) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-UX-J8](../rust/PLAN.md#rs-ux-j8) | deferred, verified |
-| [F-ADV-005](../agnostique/CATALOGUE.md#f-adv-005) | J9 | in_progress | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-COLLAB-J9](../rust/PLAN.md#rs-collab-j9) | deferred, in_progress |
+| [F-ADV-005](../agnostique/CATALOGUE.md#f-adv-005) | J9 | implemented | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-COLLAB-J9](../rust/PLAN.md#rs-collab-j9) | deferred, in_progress |
 | [F-ADV-006](../agnostique/CATALOGUE.md#f-adv-006) | J9 | verified | [RS-FUTURE-J9](../rust/PLAN.md#rs-future-j9), [RS-WEB-J9](../rust/PLAN.md#rs-web-j9) | deferred, verified |
 | [F-CLI-020](../agnostique/CATALOGUE.md#f-cli-020) | J2 | verified | [RS-TERMINAL-J2](../rust/PLAN.md#rs-terminal-j2) | verified |
 | [F-CLI-021](../agnostique/CATALOGUE.md#f-cli-021) | J2 | verified | [RS-TERMINAL-J2](../rust/PLAN.md#rs-terminal-j2) | verified |

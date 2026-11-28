@@ -15,11 +15,11 @@ ARCHIVE = ROOT / '_archive/filius-master'
 
 
 def read(path):
-    return json.loads((ROOT / path).read_text())
+    return json.loads((ROOT / path).read_text(encoding='utf-8'))
 
 
 def write_json(path, value):
-    (ROOT / path).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+    (ROOT / path).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
 def source_domain(path):
@@ -120,16 +120,16 @@ def audit():
                      f'{len(example["entries"])} | {", ".join(example["executable_payloads"]) or "aucun"} |')
     lines += ['', 'Les 21 classes de tests historiques sont listées avec empreinte dans '
               '[sources.json](sources.json). Elles constituent des pistes de recettes, pas des tests exécutés du nouveau produit.', '']
-    (ROOT / 'docs/audit/SOURCES.md').write_text('\n'.join(lines))
+    (ROOT / 'docs/audit/SOURCES.md').write_text('\n'.join(lines), encoding='utf-8')
 
 
 def render(check_only=False):
     def emit(path, content):
         target = ROOT / path
         if check_only:
-            assert target.read_text() == content, f'Vue périmée : {path}; lancer render'
+            assert target.read_text(encoding='utf-8') == content, f'Vue périmée : {path}; lancer render'
         else:
-            target.write_text(content)
+            target.write_text(content, encoding='utf-8')
     data = read('docs/suivi/features.json')
     domains = read('docs/suivi/domaines.json')
     features = data['features']
@@ -259,7 +259,7 @@ def check(require_reference=False):
             assert evidence['line'] > 0 and evidence['anchor'] in evidence['snippet'], feature['id']
             if not reference_available:
                 continue
-            lines = (ROOT / evidence['path']).read_text().splitlines()
+            lines = (ROOT / evidence['path']).read_text(encoding='utf-8').splitlines()
             assert evidence['anchor'] in lines[evidence['line'] - 1], (feature['id'], 'preuve déplacée')
             assert evidence['snippet'] == lines[evidence['line'] - 1].strip(), feature['id']
     covered = collections.Counter()
@@ -290,7 +290,7 @@ def check(require_reference=False):
         assert not re.search(
             r'\b(Rust|Cargo|Tokio|Tauri|serde|crate|egui|eframe|egui_extras|egui_kittest|'
             r'wgpu|winit|rfd|arboard|tiny-skia|lyon_tessellation|skrifa|harfrust|'
-            r'unicode-bidi|icu_segmenter|craft-[a-z][\w-]*)\b', file.read_text(), re.I), file
+            r'unicode-bidi|icu_segmenter|craft-[a-z][\w-]*)\b', file.read_text(encoding='utf-8'), re.I), file
     render(check_only=True)
     check_links()
     print(f'OK — {len(features)} exigences, {len(tasks)} tâches, {len(inventory)} fichiers source; '
@@ -303,7 +303,7 @@ def check_links():
     archived_paths = {file['path'] for file in read('docs/audit/sources.json')['files']}
     documents = list((ROOT / 'docs').rglob('*.md')) + [ROOT / 'README.md', ROOT / 'AGENTS.md']
     for document in documents:
-        content = re.sub(r'```.*?```', '', document.read_text(), flags=re.S)
+        content = re.sub(r'```.*?```', '', document.read_text(encoding='utf-8'), flags=re.S)
         for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)', content):
             parts = urlsplit(target)
             if parts.scheme or parts.netloc:
@@ -314,10 +314,10 @@ def check_links():
             assert path.is_file(), (document.relative_to(ROOT).as_posix(), target, 'lien absent')
             if re.fullmatch(r'L\d+', parts.fragment):
                 line = int(parts.fragment[1:])
-                assert 1 <= line <= len(path.read_text().splitlines()), (document.name, target, 'ligne absente')
+                assert 1 <= line <= len(path.read_text(encoding='utf-8').splitlines()), (document.name, target, 'ligne absente')
                 continue
             if parts.fragment and path.suffix == '.md':
-                text = path.read_text()
+                text = path.read_text(encoding='utf-8')
                 anchors = set(re.findall(r'<a id="([^"]+)">', text))
                 for heading in re.findall(r'^#{1,6}\s+(.+)', text, re.M):
                     heading = re.sub(r'[^\w\s-]', '', heading.lower())

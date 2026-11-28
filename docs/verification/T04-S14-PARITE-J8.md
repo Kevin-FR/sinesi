@@ -18,10 +18,12 @@ livraison J7 et la réception R-EXT de la version transférée restent ouvertes.
 
 | Cas | Comportement de référence | Propriétaire et décision nécessaire |
 | --- | --- | --- |
-| Accumulator | Le service conserve une somme arithmétique par connexion. Le nouveau modèle écho couvre le dialogue client/serveur et sa transformation de réponse. | RS-EXTENSIONS-J8. Accepter la substitution pour cet exercice ou spécifier un modèle déclaratif borné de cumul, puis exécuter sa recette. |
-| Broadcast | La classe historique remet un message aux autres connexions TCP ouvertes. Le modèle écho répond sur la connexion d’origine. | RS-EXTENSIONS-J8. Accepter cette divergence ou définir un modèle de diffusion bornée et vérifier les destinataires. |
+| Accumulator | Le service conserve une somme arithmétique par connexion. | RS-EXTENSIONS-J8. Le modèle de cumul par connexion porte l’exercice. [Recette S14](S14-EXTENSIONS-TCP.md) |
+| Broadcast | La classe historique remet un message à toutes les connexions TCP ouvertes du serveur. | RS-EXTENSIONS-J8. Le modèle de diffusion porte l’exercice avec un groupe borné. [Recette S14](S14-EXTENSIONS-TCP.md) |
 | Transfert J8 | Les octets du dossier ont été vérifiés sur le Mac de préparation. | RS-EXTENSIONS-J8, S08. Sur le second Mac, ouvrir la copie, vérifier l’état inactif, activer le serveur, obtenir `Bonjour!`, enregistrer puis rouvrir. |
 | Livraison J7 | La matrice historique identifie les paquets et leur portée. | RS-PLATFORM-J7 et RS-QUALITY-J7, S09/S10. Joindre les preuves de la session Windows. |
 
 La revue s’appuie sur les commandes effectivement exécutées dans les
 journaux liés. Les archives de référence ont été consultées en lecture.
+La mise à jour du 28 novembre clôt l’écart de portage. Les preuves de
+réception R-EXT et de livraison Windows restent nécessaires à la porte J8.

@@ -1,0 +1,91 @@
+2026-11-25 · S08 et S36 · kit portable sur deux PC Windows x64
+Construction croisée : Debian 12 arm64, Rust 1.95.0, MinGW, cible x86_64-pc-windows-gnu
+Exécution des PE : CrossOver 26.1.0, macOS arm64, boucle locale
+
+$ cargo build --release --locked --offline --target x86_64-pc-windows-gnu -p sns-desktop -p sns-cli
+    Finished `release` profile [optimized] target(s) in 26.02s
+$ python3 packaging/build.py --bin-dir <binaires Windows> --output <dossier> --windows-portable-kit <projet écho>
+3a989dacb5e287f3230697da756df8261cdedc4aa93431dd2b0380f146a6c1f7  Sinesi-0.1.0-windows-x64-deux-PC.zip
+sns-desktop.exe: PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows
+sinesi.exe:      PE32+ executable (console) x86-64 (stripped to external PDB), for MS Windows
+L’assemblage avec deux binaires Mach-O est refusé et ne publie aucun ZIP.
+$ unzip -t <kit> ; shasum -a 256 -c SHA256SUMS
+Atelier-deux-PC.sinesi: OK
+Echo-de-la-classe.sinesi: OK
+LICENSE: OK
+LISEZ-MOI.txt: OK
+Lancer-Sinesi.cmd: OK
+Noto-OFL.txt: OK
+network-asset-provenance.json: OK
+sinesi.exe: OK
+sns-desktop.exe: OK
+
+CrossOver : sinesi.exe validate et sns-desktop.exe --check-config pour les deux projets
+CrossOver : sinesi.exe run, phases inactive, active et reopened
+valid: Trois hôtes Ethernet
+valid: Trois hôtes Ethernet
+{"pending_events":12,"processed_events":27,"termination":"time_bound","time_us":"702000","trace_sha256":"cb88e06652a08a609ba564b1a8f91819644be280faa7462bfe7fad6b4364df57"}
+extension.inactive: extension.inactive
+extension.inactive: extension.inactive
+Windows PE --check-config OK: Atelier-deux-PC
+Windows PE --check-config OK: Echo-de-la-classe
+Windows PE : extension.event et réception de Bonjour!
+
+CrossOver avant correctif : 4 réussis, 1 échec (collab.host_lost, projet proche de 8 Mio)
+Winsock: WS2_sendto status 0xc00000a3.
+$ cargo test --release --locked --offline --target x86_64-pc-windows-gnu -p sns-bridge --test collaboration --no-run
+Exécution sous CrossOver, en série puis en parallèle
+test a_disconnect_before_reading_the_receipt_requires_an_explicit_join_to_the_current_revision ... ok
+test a_project_near_eight_mib_is_fragmented_and_checked_before_admission_to_the_replica ... ok
+test incompatible_profile_and_public_target_are_refused ... ok
+test repeated_wrong_code_is_refused_then_the_local_address_is_temporarily_locked ... ok
+test two_local_participants_receive_the_same_receipt_and_retain_the_copy_after_host_loss ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+test incompatible_profile_and_public_target_are_refused ... ok
+test a_disconnect_before_reading_the_receipt_requires_an_explicit_join_to_the_current_revision ... ok
+test two_local_participants_receive_the_same_receipt_and_retain_the_copy_after_host_loss ... ok
+test repeated_wrong_code_is_refused_then_the_local_address_is_temporarily_locked ... ok
+test a_project_near_eight_mib_is_fragmented_and_checked_before_admission_to_the_replica ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+$ cargo test -p sns-bridge --test collaboration --locked --offline
+$ cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.52s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 33 filtered out; finished in 1.37s
+$ cargo clippy -p sns-bridge --all-targets --locked --offline -- -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 27.96s
+$ python3 scripts/docs.py render
+$ python3 scripts/docs.py check
+OK — 184 exigences, 56 tâches, 1061 fichiers source; preuves, dépendances, jalons, couverture et séparation vérifiés.
+$ cargo xtask check
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running `target/debug/xtask check`
++ cargo fmt --all --check
++ python3 scripts/check_layers.py
+OK — 24 workspace packages: explicit production edges, headless and wasm isolation, inherited manifests checked (all features, target/build edges).
++ python3 scripts/test_layers.py
+.............
+----------------------------------------------------------------------
+Ran 13 tests in 0.170s
+
+OK
++ python3 scripts/check_i18n.py
+OK — 1138 keys, six languages, literal diagnostics and templates checked.
++ python3 scripts/check_network_assets.py
+OK — 20 embedded SVG assets, provenance and offline rendering checked.
++ python3 scripts/check_fonts.py
+OK — four pinned OFL fonts, regular/bold weights and six-language Latin coverage; no download required.
++ python3 scripts/test_docs.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.015s
+
+OK
++ python3 scripts/test_filius_inspection.py
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK
++ python3 scripts/docs.py check
+OK — 184 exigences, 56 tâches, 1061 fichiers source; preuves, dépendances, jalons, couverture et séparation vérifiés.

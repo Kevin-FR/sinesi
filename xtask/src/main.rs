@@ -36,6 +36,7 @@ fn plan(task: &str) -> Result<Vec<Step>, String> {
             python("scripts/check_fonts.py"),
             python("scripts/test_docs.py"),
             python("scripts/test_filius_inspection.py"),
+            python("packaging/test_build.py"),
             Step {
                 program: "python3",
                 arguments: vec!["scripts/docs.py", "check"],

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
-manifest = json.loads((ROOT / 'assets/network/provenance.json').read_text())
+manifest = json.loads((ROOT / 'assets/network/provenance.json').read_text(encoding='utf-8'))
 assert len(manifest['files']) == 20
 for name, entry in manifest['files'].items():
     path = ROOT / name

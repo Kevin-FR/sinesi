@@ -49,7 +49,6 @@ pub fn step(
     index: usize,
     event: &TraceEvent,
 ) -> Option<Step> {
-    let device = device_name(project, event.device_id.as_str());
     let reason = text(event, "reason");
     let (tone, key, params, detail): (Tone, &str, Vec<(&str, String)>, String) = match event
         .kind
@@ -267,6 +266,7 @@ pub fn step(
         "routing.dropped" => (Tone::Failure, "story_dropped", vec![], reason.to_owned()),
         _ => return None,
     };
+    let device = device_name(project, event.device_id.as_str());
     let mut values: Vec<(&str, &str)> = vec![("device", device.as_str())];
     values.extend(params.iter().map(|(k, v)| (*k, v.as_str())));
     let text = language.format(key, &values).ok()?;

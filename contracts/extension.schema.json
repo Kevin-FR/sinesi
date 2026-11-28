@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinesi.dev/contracts/extension.schema.json",
-  "title": "Sinesi extension manifest v1",
+  "title": "Sinesi extension manifest v1 or v2",
   "type": "object",
   "properties": {
     "version": {
-      "const": 1
+      "enum": [1, 2]
     },
     "name": {
       "minLength": 1,
@@ -83,5 +83,15 @@
     "memory_bytes",
     "sources"
   ],
-  "additionalProperties": false
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "version": { "const": 2 }
+    }
+  },
+  "then": {
+    "properties": {
+      "role": { "const": "server" }
+    }
+  }
 }

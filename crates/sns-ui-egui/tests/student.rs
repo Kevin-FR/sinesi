@@ -252,6 +252,21 @@ fn ping_from_a(h: &mut Harness<'_, Workbench>, l: Language, kind: &str) -> usize
 
 #[test]
 fn packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gateway() {
+    fn press(h: &mut Harness<'_, Workbench>, key: egui::Key) {
+        h.key_press(key);
+        h.run();
+    }
+
+    fn tab_to(h: &mut Harness<'_, Workbench>, label: &str) {
+        for _ in 0..160 {
+            if h.get_by_label(label).accesskit_node().is_focused() {
+                return;
+            }
+            press(h, egui::Key::Tab);
+        }
+        panic!("not reachable with Tab: {label}");
+    }
+
     #[cfg(feature = "ui-snapshots")]
     let mut snapshots = egui_kittest::SnapshotResults::new();
     for l in Language::ALL {
@@ -313,6 +328,105 @@ fn packet_journey_is_animated_and_told_from_the_trace_including_a_missing_gatewa
             {
                 h.snapshot(format!("j8-story-success-{view}-{}", l.code()));
                 snapshots.extend_harness(&mut h);
+            }
+
+            let time = h.state().now();
+            let start = l
+                .format(
+                    "story_ping_sent",
+                    &[("device", "A"), ("target", "192.168.30.2")],
+                )
+                .unwrap();
+            tab_to(&mut h, l.text("story_review"));
+            press(&mut h, egui::Key::Enter);
+            h.get_by_label(&start);
+            let steps = sns_ui_egui::story::recent(h.state().project(), l, &trace, trace.len());
+            let progress = l
+                .format(
+                    "story_progress",
+                    &[("current", "1"), ("total", &steps.len().to_string())],
+                )
+                .unwrap();
+            h.get_by_label(&progress);
+            let started_at = trace[steps[0].event_index].time_us.0.to_string();
+            h.get_by_label(
+                &l.format("story_simulated_at", &[("time", &started_at)])
+                    .unwrap(),
+            );
+            press(&mut h, egui::Key::Tab);
+            assert!(
+                h.get_by_label(l.text("story_next"))
+                    .accesskit_node()
+                    .is_focused()
+            );
+            press(&mut h, egui::Key::Enter);
+            assert!(h.query_by_label(&start).is_none());
+            #[cfg(feature = "ui-snapshots")]
+            if l == Language::Fr {
+                let mut options = egui_kittest::SnapshotOptions::default();
+                if cfg!(target_os = "macos") && !diagram {
+                    // Metal differs by one antialiased pixel at the edge of a device icon.
+                    options.max_failed_pixels = 1;
+                }
+                h.snapshot_options(format!("j8-story-review-{view}-fr"), &options);
+                snapshots.extend_harness(&mut h);
+            }
+            for _ in 2..steps.len() {
+                press(&mut h, egui::Key::Enter);
+            }
+            let last = steps.last().unwrap();
+            h.get_by_label(&last.text);
+            assert!(
+                h.get_by_label(l.text("story_previous"))
+                    .accesskit_node()
+                    .is_focused()
+            );
+            for _ in 1..steps.len() {
+                press(&mut h, egui::Key::Enter);
+            }
+            h.get_by_label(&start);
+            assert!(
+                h.get_by_label(l.text("story_next"))
+                    .accesskit_node()
+                    .is_focused()
+            );
+            assert_eq!(h.state().trace(), trace.as_slice());
+            assert_eq!(h.state().now(), time);
+            let new_ping = l
+                .format(
+                    "story_ping_sent",
+                    &[("device", "A"), ("target", "192.168.10.1")],
+                )
+                .unwrap();
+            if l == Language::Fr {
+                h.get_by_label(l.text("ping_target"))
+                    .set_text_value_accesskit("192.168.10.1");
+                h.run();
+                h.get_by_label(l.text("send_ping")).click_accesskit();
+                settle(&mut h);
+                let next_ping = |h: &Harness<'_, Workbench>| {
+                    h.state().trace()[trace.len()..]
+                        .iter()
+                        .any(|fact| fact.kind == "icmp.echo.requested")
+                };
+                for _ in 0..4 {
+                    if next_ping(&h) {
+                        break;
+                    }
+                    h.get_by_label(l.text("step")).click_accesskit();
+                    settle(&mut h);
+                }
+                assert!(next_ping(&h));
+                h.get_by_label(&progress);
+                h.get_by_label(&start);
+                assert!(h.query_by_label(&new_ping).is_none());
+            }
+            tab_to(&mut h, l.text("story_live"));
+            press(&mut h, egui::Key::Enter);
+            h.get_by_label(l.text("story_review"));
+            assert!(h.query_by_label(l.text("story_next")).is_none());
+            if l == Language::Fr {
+                h.get_by_label(&new_ping);
             }
 
             let mut app = Workbench::from_project(routed(false)).unwrap();

@@ -127,6 +127,8 @@ La livraison multiplateforme reste ouverte dans [l’état de reprise](../suivi/
 - Rejouer les recettes de toutes les familles, compléter les matrices de fidélité et documenter les divergences restantes.
 
 L’atelier et l’hôte d’extensions suivent le [contrat J8](EXTENSIONS_J8.md).
+[Les modèles de cumul et de diffusion TCP](../verification/S14-EXTENSIONS-TCP.md)
+portent les deux exercices personnalisés d’Accumulator et de Broadcast.
 [R-EXT sur macOS](../verification/J8-EXTENSIONS.md) couvre l’édition,
 l’installation, le réseau simulé et les quotas. La [recette de transfert](../verification/R-EXT-TRANSFERT-MACOS.md)
 exige une seconde machine pour observer la réouverture inactive, l’activation

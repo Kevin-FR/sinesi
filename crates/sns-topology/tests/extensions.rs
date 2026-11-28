@@ -9,6 +9,14 @@ fn id(value: &str) -> Id {
     Id::new(value).unwrap()
 }
 
+fn client_id(host: &str) -> Id {
+    if host == "host-a" {
+        id("client")
+    } else {
+        id(&format!("client-{host}"))
+    }
+}
+
 fn project() -> Project {
     serde_json::from_str(include_str!("../../../fixtures/valid/lan.json")).unwrap()
 }
@@ -43,6 +51,20 @@ impl Exercise {
         }
     }
     fn app(&mut self, host: &str, command: AppCommand) -> Result<(), Diagnostic> {
+        self.command(Command::App {
+            device: id(host),
+            command,
+        })
+    }
+    fn socket(&mut self, host: &str, command: SocketCommand) {
+        self.command(Command::Socket {
+            device: id(host),
+            command,
+        })
+        .unwrap();
+        self.advance();
+    }
+    fn command(&mut self, command: Command) -> Result<(), Diagnostic> {
         self.sequence += 1;
         let envelope = CommandEnvelope {
             api_version: 1,
@@ -50,17 +72,15 @@ impl Exercise {
             project_id: self.engine.project().project_id.clone(),
             run_id: self.engine.run_id().clone(),
             expected_revision: Decimal(self.engine.revision()),
-            command: Command::App {
-                device: id(host),
-                command,
-            },
-        };
-        let Command::App { command, .. } = &envelope.command else {
-            unreachable!()
+            command,
         };
         if matches!(
-            command,
-            AppCommand::InstallExtension { .. } | AppCommand::SetExtensionActive { .. }
+            &envelope.command,
+            Command::App {
+                command: AppCommand::InstallExtension { .. }
+                    | AppCommand::SetExtensionActive { .. },
+                ..
+            }
         ) {
             let schema = compile(include_str!(
                 "../../../contracts/extension-command.schema.json"
@@ -98,10 +118,13 @@ impl Exercise {
         )
     }
     fn connect(&mut self, port: u16) {
+        self.connect_at("host-a", port);
+    }
+    fn connect_at(&mut self, host: &str, port: u16) {
         self.app(
-            "host-a",
+            host,
             AppCommand::Connect {
-                application: id("client"),
+                application: client_id(host),
                 target: "192.168.1.3".into(),
                 port,
             },
@@ -110,10 +133,13 @@ impl Exercise {
         self.advance();
     }
     fn send(&mut self, text: &str) {
+        self.send_at("host-a", text);
+    }
+    fn send_at(&mut self, host: &str, text: &str) {
         self.app(
-            "host-a",
+            host,
             AppCommand::Send {
-                application: id("client"),
+                application: client_id(host),
                 text: text.into(),
             },
         )
@@ -126,29 +152,35 @@ impl Exercise {
             .unwrap();
     }
     fn client(&mut self) {
+        self.client_at("host-a");
+    }
+    fn client_at(&mut self, host: &str) {
         self.app(
-            "host-a",
+            host,
             AppCommand::Install {
-                application: id("client"),
+                application: client_id(host),
                 software: Software::TcpClient,
             },
         )
         .unwrap();
     }
     fn received(&self) -> Vec<u8> {
+        self.received_at("host-a")
+    }
+    fn received_at(&self, host: &str) -> Vec<u8> {
         let view = self
             .engine
             .apps()
             .views(self.engine.project())
             .into_iter()
-            .find(|h| h.device == id("host-a"))
+            .find(|h| h.device == id(host))
             .unwrap();
         STANDARD
             .decode(
                 &view
                     .applications
                     .iter()
-                    .find(|a| a.id == id("client"))
+                    .find(|a| a.id == client_id(host))
                     .unwrap()
                     .received_base64,
             )
@@ -316,7 +348,7 @@ fn incompatible_or_undeclared_capabilities_and_limits_leave_other_apps_live() {
         .iter_mut()
         .find(|e| e.id == large)
         .unwrap()
-        .api_version = 2;
+        .api_version = 3;
     let mut other_run = Exercise::new(incompatible);
     assert_eq!(
         other_run
@@ -462,4 +494,211 @@ fn one_installation_per_host_and_no_administration_on_an_extension_page() {
         .code,
         "application.invalid_operation"
     );
+}
+
+#[test]
+fn accumulator_preserves_each_connection_through_checkpoint_and_resets_on_reconnect() {
+    let mut editor = Editor::new(project()).unwrap();
+    let manifest = Manifest::accumulator("Cumul".into(), "Saisie invalide");
+    assert!(
+        compile(include_str!("../../../contracts/extension.schema.json"))
+            .is_valid(&serde_json::to_value(&manifest).unwrap())
+    );
+    let extension = store(&mut editor, manifest.clone());
+    let mut exercise = Exercise::new(editor.project().clone());
+    exercise.install("host-b", "accumulator", &extension);
+    exercise.activate("host-b", "accumulator", true).unwrap();
+    exercise.start("accumulator", 7777).unwrap();
+    for host in ["host-a", "host-c"] {
+        exercise.client_at(host);
+        exercise.connect_at(host, 7777);
+    }
+    exercise.send("2");
+    exercise.send_at("host-c", "8");
+    assert_eq!(exercise.received(), b"3");
+    assert_eq!(exercise.received_at("host-c"), b"9");
+
+    let temp = tempfile::tempdir().unwrap();
+    let file = temp.path().join("cumul.sinesi");
+    sns_project::save_project(&file, exercise.engine.project()).unwrap();
+    let saved = sns_project::load_project(&file).unwrap();
+    assert!(!saved.extensions[0].enabled);
+    assert_eq!(saved.extensions[0].api_version, 2);
+    assert_eq!(
+        Manifest::read(&saved, &saved.extensions[0]).unwrap(),
+        manifest
+    );
+    assert_eq!(
+        Exercise::new(saved)
+            .start("accumulator", 7777)
+            .unwrap_err()
+            .code,
+        "extension.inactive"
+    );
+
+    let checkpoint = exercise.engine.checkpoint().unwrap();
+    exercise.engine = checkpoint.restore().unwrap();
+    exercise.send("abc");
+    exercise.send("-2");
+    exercise.send_at("host-c", "-3");
+    assert_eq!(exercise.received(), b"3Saisie invalide2");
+    assert_eq!(exercise.received_at("host-c"), b"97");
+    exercise
+        .app(
+            "host-a",
+            AppCommand::Stop {
+                application: id("client"),
+            },
+        )
+        .unwrap();
+    exercise.advance();
+    exercise.connect(7777);
+    exercise.send("4");
+    assert_eq!(exercise.received(), b"3Saisie invalide25");
+
+    let replayed = exercise.engine.recording().unwrap().replay().unwrap();
+    assert_eq!(
+        exercise.engine.canonical_trace(),
+        replayed.canonical_trace()
+    );
+}
+
+#[test]
+fn broadcast_replies_only_to_established_clients_of_its_server() {
+    let mut editor = Editor::new(project()).unwrap();
+    let extension = store(&mut editor, Manifest::broadcast("Diffusion".into()));
+    let mut exercise = Exercise::new(editor.project().clone());
+    exercise.install("host-b", "broadcast", &extension);
+    exercise.activate("host-b", "broadcast", true).unwrap();
+    exercise.start("broadcast", 7777).unwrap();
+    exercise
+        .app(
+            "host-b",
+            AppCommand::Install {
+                application: id("echo"),
+                software: Software::TcpServer,
+            },
+        )
+        .unwrap();
+    exercise.start("echo", 7778).unwrap();
+    for host in ["host-a", "host-c"] {
+        exercise.client_at(host);
+        exercise.connect_at(host, 7777);
+    }
+    exercise.socket(
+        "host-b",
+        SocketCommand::Bind {
+            socket: id("other-listener"),
+            owner: id("broadcast"),
+            protocol: TransportProtocol::Tcp,
+            interface: None,
+            address: None,
+            port: 7779,
+        },
+    );
+    exercise.socket(
+        "host-a",
+        SocketCommand::Connect {
+            socket: id("other-client"),
+            owner: id("other-client"),
+            destination: "192.168.1.3".parse().unwrap(),
+            port: 7779,
+            local_address: None,
+            local_port: None,
+        },
+    );
+    exercise.socket(
+        "host-a",
+        SocketCommand::Send {
+            socket: id("other-client"),
+            data_base64: STANDARD.encode("hors diffusion"),
+        },
+    );
+    assert!(exercise.received().is_empty());
+    assert!(exercise.received_at("host-c").is_empty());
+
+    exercise.send("un");
+    exercise.send_at("host-c", " deux");
+    assert_eq!(exercise.received(), b"un deux");
+    assert_eq!(exercise.received_at("host-c"), b"un deux");
+    exercise
+        .app(
+            "host-c",
+            AppCommand::Stop {
+                application: client_id("host-c"),
+            },
+        )
+        .unwrap();
+    exercise.advance();
+    exercise.connect_at("host-c", 7778);
+    exercise.send(" trois");
+    assert_eq!(exercise.received(), b"un deux trois");
+    assert_eq!(exercise.received_at("host-c"), b"un deux");
+    exercise.send_at("host-c", " echo");
+    assert_eq!(exercise.received_at("host-c"), b"un deux echo");
+    assert_eq!(exercise.received(), b"un deux trois");
+    let foreign_peer = exercise
+        .engine
+        .network()
+        .transport
+        .views()
+        .into_iter()
+        .find(|socket| socket.socket == id("other-client"))
+        .unwrap()
+        .local;
+    assert!(!exercise.engine.trace().iter().any(|event| {
+        event.kind == "tcp.segment.received"
+            && event.device_id == id("host-a")
+            && event.payload["packet"]["destination_port"] == foreign_peer.port
+            && event.payload["packet"]["data_base64"] != ""
+    }));
+
+    let replayed = exercise.engine.recording().unwrap().replay().unwrap();
+    assert_eq!(
+        exercise.engine.canonical_trace(),
+        replayed.canonical_trace()
+    );
+}
+
+#[test]
+fn broadcast_rejects_a_batch_over_quota_before_publishing_effects() {
+    let mut editor = Editor::new(project()).unwrap();
+    let mut manifest = Manifest::broadcast("Diffusion".into());
+    manifest.capabilities.insert(Capability::Events);
+    set_source(&mut manifest, "event \"Publié\"\ninput\nbroadcast\nreturn");
+    let extension = store(&mut editor, manifest);
+    let mut exercise = Exercise::new(editor.project().clone());
+    exercise.install("host-b", "broadcast", &extension);
+    exercise.activate("host-b", "broadcast", true).unwrap();
+    exercise.start("broadcast", 7777).unwrap();
+    for index in 0..33 {
+        exercise.socket(
+            "host-a",
+            SocketCommand::Connect {
+                socket: id(&format!("test-peer-{index}")),
+                owner: id("raw-client"),
+                destination: "192.168.1.3".parse().unwrap(),
+                port: 7777,
+                local_address: None,
+                local_port: None,
+            },
+        );
+    }
+    exercise.socket(
+        "host-a",
+        SocketCommand::Send {
+            socket: id("test-peer-0"),
+            data_base64: STANDARD.encode("bonjour"),
+        },
+    );
+    let trace = exercise.engine.trace();
+    assert!(trace.iter().any(|event| {
+        event.kind == "extension.stopped" && event.payload["code"] == "extension.quota"
+    }));
+    assert!(!trace.iter().any(|event| event.kind == "extension.event"));
+    assert!(!trace.iter().any(|event| {
+        event.kind == "tcp.segment.received"
+            && event.device_id == id("host-a")
+            && event.payload["packet"]["data_base64"] == STANDARD.encode("bonjour")
+    }));
 }

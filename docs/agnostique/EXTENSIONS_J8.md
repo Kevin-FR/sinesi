@@ -1,7 +1,8 @@
 # Extensions pédagogiques — J8
 
 En mode Expert, ouvrir **Extensions…** depuis Construire. Choisir Client TCP,
-Serveur écho TCP ou Page HTTP dynamique. Renseigner le nom et éditer les
+Serveur écho TCP, Page HTTP dynamique, Serveur de cumul TCP ou Serveur de
+diffusion TCP. Renseigner le nom et éditer les
 sources. **Compiler et intégrer** vérifie les métadonnées, les capacités et
 toutes les sources. Une erreur indique le fichier et la ligne. Une compilation
 échouée préserve la version déjà intégrée au projet.
@@ -16,8 +17,10 @@ L’annulation de l’édition du projet fonctionne aussi pour les extensions.
 ## Données portables
 
 Le projet conserve les sources et la déclaration dans une ressource
-`application/vnd.sinesi.extension+json`, référencée par une entrée `extensions`
-d’API 1. Un logiciel installé référence l’identifiant de cette entrée par
+`application/vnd.sinesi.extension+json`, référencée par une entrée `extensions`.
+L’API 1 garde les trois modèles initiaux. L’API 2 est réservée aux serveurs
+TCP et ajoute les instructions de cumul et de diffusion. Le manifeste indique
+la même version que l’entrée du projet. Un logiciel installé référence l’identifiant de cette entrée par
 `config.sinesi_extension`. La sauvegarde conserve l’installation et
 `enabled: false`. Chaque nouvelle simulation exige sa propre activation.
 Une version incompatible reste visible et la demande d’activation est refusée.
@@ -40,13 +43,16 @@ les règles JSON. Le manifeste désigne le fichier d’entrée.
 | `input` | Charge la saisie du client, le bloc d’octets reçu par le serveur TCP ou le corps de la requête HTTP. |
 | `text "…"` | Remplace le tampon par du texte UTF-8. |
 | `append "…"` | Ajoute du texte au tampon. |
+| `accumulate "…"` | API 2. Lit dans le tampon un entier décimal signé sur 32 bits, ajoute cet entier et un à la somme de la connexion, puis remplace le tampon par la somme en décimal. Si la saisie est invalide, remplace le tampon par le texte fourni et conserve la somme. |
+| `broadcast` | API 2. Adresse le tampon de retour à toutes les connexions établies et ouvertes de ce serveur, émetteur compris. |
 | `read "/chemin"` | Remplace le tampon par les octets du fichier sur le poste simulé. Capacité `read_files`. |
 | `event "…"` | Prépare un fait `extension.event`. Capacité `events`. |
 | `jump module.sns` | Continue au début du module indiqué. Un saut peut créer une boucle. |
 | `return` | Termine l’invocation et remet le tampon au transport TCP ou à la réponse HTTP. |
 
 Le rôle client applique le programme au moment d’envoyer sur une connexion
-établie. Le rôle serveur répond aux blocs livrés par TCP, sur la même connexion.
+établie. Le rôle serveur répond aux blocs livrés par TCP, par défaut sur la
+même connexion.
 Les deux déclarent `tcp`. Le rôle page déclare `http` et répond au chemin GET ou
 POST déclaré dans le manifeste. Le navigateur affiche la réponse avec le
 rendu HTML simulé usuel. Le VFS est celui du poste courant et la seule opération
@@ -66,7 +72,22 @@ l’extension, ferme les sockets de cette installation et produit
 `extension.stopped`. Une nouvelle activation est explicite. Les autres
 logiciels et le temps virtuel continuent.
 
+Le cumul démarre à zéro pour chaque connexion. Il utilise les entiers décimaux
+ASCII de `-2147483648` à `2147483647` avec signe facultatif, sans espace. Une
+somme qui dépasse cet intervalle revient cycliquement à l’autre extrémité.
+Le checkpoint et le rejeu conservent la somme d’une connexion en cours.
+La fermeture ou l’arrêt retire cette somme, et le projet durable garde
+seulement l’installation inactive.
+
+La diffusion cible jusqu’à 32 connexions virtuelles du serveur, dans l’ordre
+stable de leurs identifiants. Le transport contrôle les places disponibles
+avant d’envoyer la première copie du bloc. Un dépassement ferme l’installation
+avec `extension.stopped`, comme les autres dépassements de quota.
+
 Le [scénario écho et HTTP](../../fixtures/valid/extension-scenario.json)
 porte les modèles client/serveur historiques vers ce contrat et illustre
 la lecture VFS d’une page. Les limites de segmentation et de cadrage de TCP,
 ainsi que les limites HTML, sont celles des protocoles simulés existants.
+Les modèles de cumul et de diffusion reprennent les exercices Accumulator et
+Broadcast dans ce même atelier. Les [parcours et preuves](../verification/S14-EXTENSIONS-TCP.md)
+détaillent l’activation, les deux clients et le rejeu.

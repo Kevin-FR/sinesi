@@ -7,7 +7,8 @@ use std::{
     sync::Arc,
 };
 
-pub const API_VERSION: u32 = 1;
+const BASE_API_VERSION: u32 = 1;
+const SERVER_API_VERSION: u32 = 2;
 const MAX_SOURCES: usize = 8;
 const MAX_SOURCE_BYTES: usize = 32_768;
 const MAX_INSTRUCTIONS: u32 = 1024;
@@ -68,7 +69,7 @@ impl Manifest {
             ),
         };
         Self {
-            version: 1,
+            version: BASE_API_VERSION,
             name,
             role,
             entry: "main.sns".into(),
@@ -84,6 +85,26 @@ impl Manifest {
         }
     }
 
+    pub fn accumulator(name: String, invalid_input: &str) -> Self {
+        let literal = serde_json::Value::String(invalid_input.into());
+        Self::server_template(name, format!("input\naccumulate {literal}\nreturn\n"))
+    }
+
+    pub fn broadcast(name: String) -> Self {
+        Self::server_template(name, "input\nbroadcast\nreturn\n".into())
+    }
+
+    fn server_template(name: String, code: String) -> Self {
+        let mut manifest = Self::template(Role::Server, name);
+        manifest.version = SERVER_API_VERSION;
+        manifest.sources.insert("handler.sns".into(), code);
+        manifest
+    }
+
+    fn supports_version(version: u32) -> bool {
+        matches!(version, BASE_API_VERSION | SERVER_API_VERSION)
+    }
+
     pub fn read(project: &Project, extension: &Extension) -> Result<Self, Diagnostic> {
         let resource = project
             .resources
@@ -93,7 +114,7 @@ impl Manifest {
             .ok_or_else(|| {
                 Diagnostic::new("extension.unsupported_format", extension.id.as_str())
             })?;
-        if extension.api_version != API_VERSION {
+        if !Self::supports_version(extension.api_version) {
             return Err(Diagnostic::new(
                 "extension.unsupported_version",
                 extension.id.as_str(),
@@ -108,8 +129,15 @@ impl Manifest {
         let bytes = STANDARD
             .decode(&resource.data_base64)
             .map_err(|_| Diagnostic::new("extension.invalid_manifest", extension.id.as_str()))?;
-        serde_json::from_slice(&bytes)
-            .map_err(|_| Diagnostic::new("extension.invalid_manifest", extension.id.as_str()))
+        let manifest: Self = serde_json::from_slice(&bytes)
+            .map_err(|_| Diagnostic::new("extension.invalid_manifest", extension.id.as_str()))?;
+        if manifest.version != extension.api_version {
+            return Err(Diagnostic::new(
+                "extension.unsupported_version",
+                extension.id.as_str(),
+            ));
+        }
+        Ok(manifest)
     }
 
     pub fn package(&self, id: Id, resource_id: Id) -> Result<(Extension, Resource), Diagnostic> {
@@ -123,7 +151,7 @@ impl Manifest {
         Ok((
             Extension {
                 id,
-                api_version: API_VERSION,
+                api_version: self.version,
                 resource_id: resource_id.clone(),
                 enabled: false,
             },
@@ -136,10 +164,11 @@ impl Manifest {
     }
 
     pub fn compile(&self) -> Result<Program, Diagnostic> {
-        if self.version != 1 {
+        if !Self::supports_version(self.version) {
             return Err(Diagnostic::new("extension.unsupported_version", "manifest"));
         }
-        if self.name.trim().is_empty()
+        if (self.version == SERVER_API_VERSION && self.role != Role::Server)
+            || self.name.trim().is_empty()
             || self.name.chars().count() > 128
             || self.name.chars().any(|c| c.is_control() || is_format(c))
             || !self.sources.contains_key(&self.entry)
@@ -199,6 +228,12 @@ impl Manifest {
                     "input" if arg.is_empty() => Instruction::Input,
                     "text" => Instruction::Text(literal()?),
                     "append" => Instruction::Append(literal()?),
+                    "accumulate" if self.version == SERVER_API_VERSION => {
+                        Instruction::Accumulate(literal()?)
+                    }
+                    "broadcast" if self.version == SERVER_API_VERSION && arg.is_empty() => {
+                        Instruction::Broadcast
+                    }
                     "read" => {
                         require(Capability::ReadFiles)?;
                         let path = literal()?;
@@ -242,6 +277,7 @@ impl Manifest {
         Ok(Program(Arc::new(Compiled {
             modules,
             entry: self.entry.clone(),
+            version: self.version,
             role: self.role,
             route: self.route.clone(),
             instructions: self.instructions,
@@ -261,6 +297,8 @@ enum Instruction {
     Input,
     Text(String),
     Append(String),
+    Accumulate(String),
+    Broadcast,
     Read(String),
     Event(String),
     Jump(String),
@@ -299,6 +337,7 @@ impl Serialize for Program {
 struct Compiled {
     modules: BTreeMap<String, Vec<Instruction>>,
     entry: String,
+    version: u32,
     role: Role,
     route: Option<String>,
     instructions: u32,
@@ -308,6 +347,8 @@ struct Compiled {
 pub struct ResultData {
     pub bytes: Vec<u8>,
     pub events: Vec<String>,
+    pub accumulator: Option<i32>,
+    pub broadcast: bool,
 }
 
 impl Program {
@@ -322,10 +363,14 @@ impl Program {
     pub fn route(&self) -> Option<&str> {
         self.0.route.as_deref()
     }
+    pub fn uses_server_api(&self) -> bool {
+        self.0.version == SERVER_API_VERSION
+    }
 
     pub fn run<'a>(
         &self,
         input: &[u8],
+        accumulator: i32,
         read: impl Fn(&str) -> Option<&'a [u8]>,
     ) -> Result<ResultData, &'static str> {
         let mut code = &self.0.modules[&self.0.entry];
@@ -333,17 +378,42 @@ impl Program {
         let mut result = ResultData {
             bytes: Vec::new(),
             events: Vec::new(),
+            accumulator: None,
+            broadcast: false,
         };
         let mut events_bytes = 0;
         let mut copied = 0usize;
         for _ in 0..self.0.instructions {
             let mut replace = true;
+            let number;
             let bytes = match &code[pc] {
                 Instruction::Input => input,
                 Instruction::Text(text) => text.as_bytes(),
                 Instruction::Append(text) => {
                     replace = false;
                     text.as_bytes()
+                }
+                Instruction::Accumulate(invalid_input) => {
+                    let value = std::str::from_utf8(&result.bytes)
+                        .ok()
+                        .and_then(|text| text.parse::<i32>().ok());
+                    if let Some(value) = value {
+                        let sum = result
+                            .accumulator
+                            .unwrap_or(accumulator)
+                            .wrapping_add(value)
+                            .wrapping_add(1);
+                        result.accumulator = Some(sum);
+                        number = sum.to_string();
+                        number.as_bytes()
+                    } else {
+                        invalid_input.as_bytes()
+                    }
+                }
+                Instruction::Broadcast => {
+                    result.broadcast = true;
+                    pc += 1;
+                    continue;
                 }
                 Instruction::Read(path) => read(path).ok_or("extension.file_unavailable")?,
                 Instruction::Event(event) => {

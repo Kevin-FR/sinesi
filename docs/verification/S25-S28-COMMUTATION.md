@@ -55,7 +55,8 @@ cargo xtask ui
 Les preuves couvrent Sinesi. La comparaison exacte trace, journal et
 checkpoint avec le CLI historique passe sur le scénario IPv4 de référence.
 L’examen du chemin appelé dans Filius 2.14 est consigné dans D-019.
-La recette historique R-COMPAT-03 garde une réserve de validation dynamique.
+La [recette dynamique R-COMPAT-03](S28-R-COMPAT-03-FILIUS.md) confirme la
+circulation répétée dans le triangle Filius. Le lot RS-SWITCHING-J9 est vérifié.
 
 ## R-COMPAT-01 · Comparaison du corpus historique
 

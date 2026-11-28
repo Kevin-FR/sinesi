@@ -6,7 +6,7 @@ from pathlib import Path
 import struct
 
 ROOT = Path(__file__).resolve().parents[1]
-manifest = json.loads((ROOT / 'assets/fonts/provenance.json').read_text())
+manifest = json.loads((ROOT / 'assets/fonts/provenance.json').read_text(encoding='utf-8'))
 assert manifest['license'] == 'OFL-1.1' and manifest['modified'] is False
 sample = 'École française — Grüße Straße ÄÖÜ ¡Educación! perché città ação português œŒæÆßéèêëáàâãçñíóúòùï0123456789'
 

@@ -1,0 +1,4 @@
+# Preserve assets and fixtures checked byte for byte.
+/assets/network/**/*.svg -text
+/assets/fonts/OFL.txt -text
+/fixtures/valid/trace.jsonl -text

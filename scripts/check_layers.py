@@ -97,7 +97,7 @@ def validate_manifests(metadata):
         if package['id'] not in metadata['workspace_members']:
             continue
         path = Path(package['manifest_path'])
-        manifest = tomllib.loads(path.read_text())
+        manifest = tomllib.loads(path.read_text(encoding='utf-8'))
         for field in ['version', 'edition', 'rust-version', 'license', 'repository']:
             if manifest.get('package', {}).get(field) != {'workspace': True}:
                 raise ValueError(f'{path}: package.{field} must inherit workspace metadata')
@@ -123,7 +123,7 @@ def read_metadata(root, target=None):
 
 def main():
     metadata = read_metadata(ROOT)
-    policy = json.loads((ROOT / 'docs/rust/layers.json').read_text())
+    policy = json.loads((ROOT / 'docs/rust/layers.json').read_text(encoding='utf-8'))
     validate(metadata, policy, read_metadata(ROOT, 'wasm32-unknown-unknown'))
     validate_manifests(metadata)
     print(f"OK — {len(metadata['workspace_members'])} workspace packages: explicit production edges, "

@@ -101,7 +101,7 @@ impl Workbench {
                             .map(|m| display_name(&m.name))
                             .filter(|name| !name.is_empty())
                             .unwrap_or_else(|| extension.id.as_str().into()),
-                        editable: manifest.as_ref().is_some_and(|m| m.version == 1),
+                        editable: manifest.is_some(),
                         supported,
                         capabilities: manifest
                             .filter(|_| supported)
@@ -164,6 +164,23 @@ impl Workbench {
                                 self.extensions.draft =
                                     Some(Draft::new(None, Manifest::template(role, label.into())));
                             }
+                        }
+                        let accumulator = l.text("extension_accumulator");
+                        if ui.button(accumulator).clicked() {
+                            self.extensions.diagnostic = None;
+                            self.extensions.draft = Some(Draft::new(
+                                None,
+                                Manifest::accumulator(
+                                    accumulator.into(),
+                                    l.text("extension_accumulator_invalid"),
+                                ),
+                            ));
+                        }
+                        let broadcast = l.text("extension_broadcast");
+                        if ui.button(broadcast).clicked() {
+                            self.extensions.diagnostic = None;
+                            self.extensions.draft =
+                                Some(Draft::new(None, Manifest::broadcast(broadcast.into())));
                         }
                     });
                     for entry in self.extension_catalogue().to_vec() {
@@ -244,7 +261,11 @@ fn role_key(role: Role) -> &'static str {
 
 fn draft_ui(ui: &mut egui::Ui, l: Language, draft: &mut Draft) {
     let manifest = &mut draft.manifest;
-    ui.heading(l.text(role_key(manifest.role)));
+    ui.heading(l.text(if manifest.version == 1 {
+        role_key(manifest.role)
+    } else {
+        "extension_tcp_server"
+    }));
     ui.horizontal(|ui| {
         let label = ui.label(l.text("extension_name"));
         ui.add(
