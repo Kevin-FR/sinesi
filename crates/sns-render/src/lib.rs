@@ -1,11 +1,13 @@
-//! Immutable document scene and CPU raster adapter. No widgets, OS font lookup or network I/O.
+//! Immutable document scene, raster and vector exports.
 mod assets;
 mod png;
+mod svg;
 pub use assets::symbol_svg;
 pub use png::{PngImage, PngOptions, render_png};
 use sns_fonts::{Face, TextLayout};
 use sns_model::*;
 use std::collections::{BTreeMap, BTreeSet};
+pub use svg::render_svg;
 pub type Color = [u8; 4];
 struct TextPaint {
     color: Color,

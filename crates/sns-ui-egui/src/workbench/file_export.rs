@@ -1,4 +1,4 @@
-//! Non-visual exports use the document export task and existing domain serializers.
+//! File exports use the document export task and existing domain serializers.
 use super::*;
 use sns_trace::ExportFormat;
 
@@ -8,6 +8,7 @@ pub(super) enum FileExport {
     Trace(ExportFormat),
     ImportReport,
     Runtime(bool),
+    Svg,
 }
 
 impl FileExport {
@@ -21,6 +22,7 @@ impl FileExport {
             Self::ImportReport => ("import_export_report", "JSON", "json", "import-report.json"),
             Self::Runtime(true) => ("runtime_save_checkpoint", "JSON", "json", "checkpoint.json"),
             Self::Runtime(false) => ("runtime_save_recording", "JSON", "json", "recording.json"),
+            Self::Svg => ("export_svg", "SVG", "svg", "network.svg"),
         }
     }
 }
@@ -105,6 +107,9 @@ impl Workbench {
     pub fn begin_import_report_export(&mut self, path: PathBuf) -> Result<(), String> {
         self.begin_file_export(path, FileExport::ImportReport)
     }
+    pub fn begin_svg_export(&mut self, path: PathBuf) -> Result<(), String> {
+        self.begin_file_export(path, FileExport::Svg)
+    }
     /// The engine owner captures runtime files; selection and tools share this operation.
     pub fn export_runtime_to(&mut self, path: PathBuf, checkpoint: bool) -> Result<(), String> {
         self.begin_file_export(path, FileExport::Runtime(checkpoint))
@@ -115,9 +120,27 @@ impl Workbench {
         path: PathBuf,
         kind: FileExport,
     ) -> Result<(), String> {
+        if kind == FileExport::Svg {
+            self.worker.poll();
+            self.sync_applications();
+            if self.mode == Mode::Simulation && !self.worker.current() {
+                return Err("state.pending_commands".into());
+            }
+        }
         self.file_export_ready()?;
         self.export_output_allowed(&path)?;
         match kind {
+            FileExport::Svg => {
+                let (project, labels, diagram) = self.export_scene_source();
+                let transparent = self.export_background_is_transparent();
+                self.start_file_export(path, kind, move |path| {
+                    let scene = sns_render::Scene::build_with_labels(&project, diagram, &labels)
+                        .map_err(|error| error.to_string())?;
+                    let bytes = sns_render::render_svg(&scene, transparent)
+                        .map_err(|error| error.to_string())?;
+                    export_ui::write_export(path, "image/svg+xml", &bytes, true)
+                })
+            }
             FileExport::Trace(_) | FileExport::TrafficText => {
                 self.traffic.query.validate().map_err(|e| e.to_string())?;
                 let events = self.worker.view.trace.clone();
@@ -183,38 +206,39 @@ mod tests {
         time::{Duration, Instant},
     };
 
-    const KINDS: [FileExport; 6] = [
+    const KINDS: [FileExport; 7] = [
         FileExport::TrafficText,
         FileExport::Trace(ExportFormat::Jsonl),
         FileExport::Trace(ExportFormat::Csv),
         FileExport::ImportReport,
         FileExport::Runtime(true),
         FileExport::Runtime(false),
+        FileExport::Svg,
     ];
 
-    /// F-DOC-005 : l'image du réseau sort en PNG ou dans le rapport PDF, et
-    /// aucun sélecteur de destination ne propose l'export SVG retiré.
+    /// F-DOC-006 : les sélecteurs bureau et web proposent les mêmes formats.
     #[test]
-    fn document_exports_offer_png_and_pdf_but_no_svg() {
+    fn document_exports_offer_png_pdf_and_svg() {
         use super::super::export_ui::Format;
         let formats = [Format::Png, Format::Pdf, Format::Diagnostic]
             .into_iter()
             .chain(KINDS.into_iter().map(Format::File));
         let mut extensions = Vec::new();
         for format in formats {
-            let (key, filter, extension, filename) = format.dialog();
-            for text in [key, filter, extension, filename] {
-                assert!(!text.to_ascii_lowercase().contains("svg"), "{text}");
-            }
+            let (_, _, extension, filename) = format.dialog();
             assert!(filename.ends_with(&format!(".{extension}")), "{filename}");
             extensions.push(extension);
         }
         assert_eq!(Format::Png.dialog().2, "png");
         assert_eq!(Format::Pdf.dialog().2, "pdf");
+        assert_eq!(
+            FileExport::Svg.dialog(),
+            ("export_svg", "SVG", "svg", "network.svg")
+        );
         assert!(
             extensions
                 .iter()
-                .all(|e| ["png", "pdf", "json", "jsonl", "csv", "txt"].contains(e))
+                .all(|e| ["png", "pdf", "json", "jsonl", "csv", "txt", "svg"].contains(e))
         );
     }
 
@@ -287,6 +311,7 @@ mod tests {
                         FileExport::TrafficText => app.begin_traffic_text_export(direct.clone()),
                         FileExport::Trace(format) => app.begin_trace_export(direct.clone(), format),
                         FileExport::ImportReport => app.begin_import_report_export(direct.clone()),
+                        FileExport::Svg => app.begin_svg_export(direct.clone()),
                         FileExport::Runtime(checkpoint) => {
                             app.export_runtime_to(direct.clone(), checkpoint)
                         }
@@ -299,6 +324,11 @@ mod tests {
                     let bytes = std::fs::read(chosen).unwrap();
                     assert_eq!(bytes, std::fs::read(direct).unwrap());
                     match kind {
+                        FileExport::Svg => {
+                            let svg = std::str::from_utf8(&bytes).unwrap();
+                            assert!(svg.starts_with("<svg") && svg.contains("<path"));
+                            assert!(svg.ends_with("</svg>"));
+                        }
                         FileExport::Runtime(true) => {
                             let restored = sns_engine::Checkpoint::from_bytes(&bytes)
                                 .unwrap()

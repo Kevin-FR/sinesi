@@ -52,7 +52,7 @@ impl Network {
                 };
                 if &state.0 != session
                     || packet.sequence.0 != state.1 + 1
-                    || packet.version != 1
+                    || packet.version != SwitchingConfig::modem_version(c.project, id)
                     || !(1..=64).contains(&packet.budget)
                     || serde_json::to_vec(packet).map_or(true, |v| v.len() > BRIDGE_MAX_PACKET)
                 {
@@ -60,7 +60,7 @@ impl Network {
                 }
                 let mut frame: Frame = serde_json::from_value(packet.frame.clone())
                     .map_err(|_| Diagnostic::new("bridge.invalid_message", "frame"))?;
-                validate_frame(&frame)?;
+                validate_frame(&frame, packet.version)?;
                 self.serial = self
                     .serial
                     .checked_add(1)
@@ -85,9 +85,10 @@ fn mac(s: &str) -> bool {
         && s.split(':')
             .all(|p| p.len() == 2 && u8::from_str_radix(p, 16).is_ok())
 }
-fn validate_frame(f: &Frame) -> Result<(), Diagnostic> {
+fn validate_frame(f: &Frame, version: u8) -> Result<(), Diagnostic> {
     let bad = || Diagnostic::new("bridge.invalid_message", "frame");
-    if f.vlan.is_some()
+    if f.vlan
+        .is_some_and(|vid| version != 2 || !(1..=4094).contains(&vid))
         || f.llc.is_some()
         || !mac(&f.source_mac)
         || !mac(&f.destination_mac)

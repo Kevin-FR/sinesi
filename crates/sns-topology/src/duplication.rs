@@ -278,11 +278,42 @@ pub fn duplicate_selection(
                 .iter()
                 .filter_map(|(port, config)| Some((identities.get(port)?.clone(), config.clone()))),
         );
+        switching.tagged_modems.extend(
+            original
+                .tagged_modems
+                .iter()
+                .filter_map(|device| identities.get(device).cloned()),
+        );
+        switching
+            .router_subinterfaces
+            .extend(
+                original
+                    .router_subinterfaces
+                    .iter()
+                    .filter_map(|(id, sub)| {
+                        Some((
+                            identities.get(id)?.clone(),
+                            RouterSubinterface {
+                                parent: identities.get(&sub.parent)?.clone(),
+                                vid: sub.vid,
+                            },
+                        ))
+                    }),
+            );
         if let Some(stp) = &mut switching.stp {
             stp.priorities
                 .extend(original.stp.as_ref().unwrap().priorities.iter().filter_map(
                     |(device, priority)| Some((identities.get(device)?.clone(), *priority)),
                 ));
+            stp.edge_ports.extend(
+                original
+                    .stp
+                    .as_ref()
+                    .unwrap()
+                    .edge_ports
+                    .iter()
+                    .filter_map(|port| identities.get(port).cloned()),
+            );
         }
     }
     let mut created = BTreeSet::new();
@@ -296,6 +327,8 @@ pub fn duplicate_selection(
             i.mac = macs[&i.mac.to_ascii_lowercase()].clone();
             if let Some(ipv6) = &mut i.ipv6 {
                 ipv6.addresses.clear();
+                ipv6.link_local = None;
+                ipv6.advertise_prefix = None;
             }
         }
         for a in &mut d.applications {
@@ -310,6 +343,16 @@ pub fn duplicate_selection(
         }
         for route in &mut d.network.routes {
             route.interface = identities[&route.interface].clone();
+        }
+        if let Some(link_state) = &mut d.network.link_state {
+            link_state.interface_costs = std::mem::take(&mut link_state.interface_costs)
+                .into_iter()
+                .map(|(interface, cost)| (identities[&interface].clone(), cost))
+                .collect();
+        }
+        d.network.ipv6_routes.clear();
+        if let Some(gateway) = &mut d.network.ipv6_gateway {
+            gateway.interface = identities[&gateway.interface].clone();
         }
         if let Some(dhcp) = &mut d.network.dhcp_server {
             dhcp.interface = identities[&dhcp.interface].clone();

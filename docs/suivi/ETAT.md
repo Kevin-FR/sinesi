@@ -9,13 +9,40 @@ RS-EXTENSIONS-J8.** FR EN ES IT PT DE et les vues Icônes/Schéma sont conservé
 
 | Registre de référence | État |
 | --- | --- |
-| [184 exigences](features.json) | **181 verified**, 3 implemented |
-| [56 lots Rust](../rust/taches.json) | **51 verified**, 4 in_progress, 1 deferred |
+| [196 exigences](features.json) | **192 verified**, 4 implemented |
+| [65 lots Rust](../rust/taches.json) | **59 verified**, 6 in_progress |
 | J7 | **20 exigences vérifiées sur 22**, 2 implémentées à qualifier |
-| Lots en cours de qualification | RS-PLATFORM-J7, RS-QUALITY-J7, RS-EXTENSIONS-J8, RS-COLLAB-J9 |
+| Lots en cours de qualification ou de suivi | RS-PLATFORM-J7, RS-QUALITY-J7, RS-EXTENSIONS-J8, RS-COLLAB-J9, RS-COLLAB-CLASSROOM-J9, RS-FUTURE-J9 |
 
 Les registres et leurs preuves sont l’autorité. Les résumés historiques ne ferment
 pas une exigence; [leur chronologie antérieure](ETAT-HISTORIQUE-2026-11-08.md) est conservée.
+
+## Développement des extensions J9 — 28 novembre 2026
+
+Le profil de projet 11 porte les nouvelles configurations. Les scénarios,
+journaux, checkpoints et sessions le lisent, et les nouvelles familles de
+faits utilisent la version 13. [Contrats](../../contracts/README.md#protocoles-et-exercices-du-profil-11) ·
+[Périmètre](../rust/decisions/D-025-extensions-j9.md)
+
+| Tranche | Réalisation et preuve automatisée |
+| --- | --- |
+| RS-SVG-J9 | Export vectoriel de la scène annotée dans les deux vues. Le téléchargement Chromium et le rendu autonome ont été inspectés. [Export SVG](../verification/J9-EXPORT-SVG.md) |
+| RS-IPV6-ROUTING-J9 | Projets IPv6 seuls, annonces, SLAAC, DAD, deux routeurs et reprise déterministe. [IPv6 routé](../verification/J9-IPV6-ROUTAGE.md) |
+| RS-SWITCHING-EXTENDED-J9 | Sous-interfaces, pont VLAN v2, boucle bornée et reconvergence RSTP. [Commutation](../verification/J9-COMMUTATION-ETENDUE.md) |
+| RS-ADVANCED-NETWORK-J9 | DNS avancé, expiration du cache négatif, état de liens et bouclage NAT avec fermeture TCP. [Protocoles](../verification/J9-RESEAU-AVANCE.md) |
+| RS-SECURITY-LESSONS-J9 | Défenses ARP, atelier cryptographique sur le poste simulé et validation des certificats par le navigateur du simulateur. [Défenses et atelier](../verification/J9-DEFENSE-ARP-CRYPTO.md) · [HTTPS](../verification/J9-HTTPS.md) |
+| RS-COLLAB-CLASSROOM-J9 | Suivi de l’enseignant, moteur piloté par l’hôte, remise volontaire, annulation sélective et invitations protégées. Les tests de domaine, de transport en boucle locale et de harnais réussissent. [Classe protégée](../verification/J9-COLLABORATION-CLASSE.md) |
+| RS-WEB-INSTALL-J9 | Installation contrôlée dans Chromium, redémarrage hors ligne depuis le cache intègre et projet conservé dans IndexedDB. [Atelier web](../verification/J9-WEB-INSTALLABLE.md) |
+| RS-EXT-TRANSFORMS-J9 | L’API 3 d’extension ajoute des transformations jouets sous capacité déclarée. Les tests couvrent les quotas, l’activation, le résultat déterministe et les deux anciennes API. [Transformations d’extension](../verification/J9-TRANSFORM-EXTENSIONS.md) |
+| RS-DEFENCE-MISSIONS-J9 | Deux missions intégrées de défense ARP et de confiance HTTPS, avec descriptions et corrections dans les six langues. [Missions](../verification/J9-MISSIONS-SECURITE.md) |
+
+Les traces de cinq scénarios J9 sont identiques sur le CLI, Node et Chromium.
+Les versions historiques et les archives Filius font l’objet du contrôle de
+compatibilité R-COMPAT-01. [Identité des traces et commandes](../verification/J9-WEB-INSTALLABLE.md#identité-des-traces-de-simulation)
+
+La qualification en conditions réelles suit le développement. Elle couvre
+notamment les parcours natifs de livraison et la collaboration sur deux postes
+du même réseau. Les essais automatisés de transport tournent en boucle locale.
 
 ## Préparation de la recette finale — 28 novembre 2026
 
@@ -44,9 +71,9 @@ au lot de collaboration J9. [Matrice de livraison](../verification/S13-LIVRAISON
 [Réception S08](../verification/R-EXT-TRANSFERT-MACOS.md) ·
 [Collaboration S36](../verification/S36-RECETTE-DEUX-MACS.md)
 
-Le périmètre des cinq évolutions J9 engagées reste celui de D-023.
-Le lot d’études optionnelles rassemble les propositions au-delà de ce
-périmètre. [D-023](../rust/decisions/D-023-execution-sprints-j9.md)
+Cette première passe suivait D-023. D-025 fixe le périmètre élargi présenté
+ci-dessus. [D-023](../rust/decisions/D-023-execution-sprints-j9.md) ·
+[D-025](../rust/decisions/D-025-extensions-j9.md)
 
 ## S08 et S36 · Kit de recette sur deux PC Windows x64 — 25 novembre 2026
 

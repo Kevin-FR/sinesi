@@ -43,7 +43,7 @@ Plan de travail du 21 novembre 2026. Les 40 sprints S01 à S40 portent sur le pr
 
 Chaque colonne « Entrée » qui cite D-018 à D-022 exige une décision **acceptée pour le sous-ensemble nommé**, avec les réponses ouvertes consignées. L’agent peut préparer T05 à partir des propositions. Le choix pédagogique appartient à l’utilisateur. Un refus ou un report libère l’agent pour un autre sprint prêt. L’ordre entre les cinq domaines est une priorité proposée, sans dépendance technique implicite.
 
-À l’ouverture d’un lot accepté, partir de RS-FUTURE-J9 et créer les tâches dédiées prévues par la décision, avec leurs exigences, chemins proposés et critères. Faire suivre le nouvel ID dans la passation de toutes les lignes du domaine. Coordonner les versions de projet, scénario, trace et checkpoint lorsque deux lots touchent les mêmes schémas. Les numéros de version proposés dans les études doivent être confrontés à la version réellement intégrée. Le retour de l’export SVG (F-DOC-005 / RS-REPORTING-J9), le routage IPv6, la cryptographie pédagogique et la simulation collaborative partagée restent des options ultérieures à arbitrer.
+À l’ouverture d’un lot accepté, partir de RS-FUTURE-J9 et créer les tâches dédiées prévues par la décision, avec leurs exigences, chemins proposés et critères. Faire suivre le nouvel ID dans la passation de toutes les lignes du domaine. Coordonner les versions de projet, scénario, trace et checkpoint lorsque deux lots touchent les mêmes schémas. Les extensions au-delà de D-023 ont leur périmètre, leurs identifiants et leur profil commun dans [D-025](decisions/D-025-extensions-j9.md).
 
 ## S15 à S21 · Un LAN double pile que l’élève peut expliquer
 

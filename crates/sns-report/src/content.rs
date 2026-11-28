@@ -312,12 +312,7 @@ impl Report {
                         .map(|r| {
                             vec![
                                 r.name.clone(),
-                                match r.record_type {
-                                    DnsType::A => "A",
-                                    DnsType::Mx => "MX",
-                                    DnsType::Ns => "NS",
-                                }
-                                .into(),
+                                r.record_type.label().into(),
                                 r.value.clone(),
                                 format!("{} / {}", r.ttl_seconds, r.priority),
                             ]
@@ -363,6 +358,7 @@ impl Report {
                                 routing::Origin::Static => "route_static",
                                 routing::Origin::Default => "route_default",
                                 routing::Origin::Rip => "route_rip",
+                                routing::Origin::LinkState => "route_link_state",
                             }),
                             r.metric
                         ),

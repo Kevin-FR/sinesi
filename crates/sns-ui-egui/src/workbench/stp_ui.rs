@@ -1,11 +1,13 @@
 use super::*;
 use sns_protocols::{PortRole, PortState};
+use std::collections::BTreeMap;
 
 pub(super) fn state_key(state: PortState) -> &'static str {
     match state {
         PortState::Disabled => "stp.state.disabled",
         PortState::Blocking => "stp.state.blocking",
         PortState::Listening => "stp.state.listening",
+        PortState::Discarding => "stp.state.discarding",
         PortState::Learning => "stp.state.learning",
         PortState::Forwarding => "stp.state.forwarding",
     }
@@ -15,6 +17,7 @@ fn role_key(role: PortRole) -> &'static str {
     match role {
         PortRole::Disabled => "stp.role.disabled",
         PortRole::Blocked => "stp.role.blocked",
+        PortRole::Alternate => "stp.role.alternate",
         PortRole::Root => "stp.role.root",
         PortRole::Designated => "stp.role.designated",
     }
@@ -22,6 +25,9 @@ fn role_key(role: PortRole) -> &'static str {
 
 pub(super) struct StpDraft {
     enabled: bool,
+    rapid: bool,
+    loop_demo: bool,
+    edge_ports: BTreeSet<Id>,
     timers: StpTimers,
     priority: u16,
     costs: std::collections::BTreeMap<Id, u16>,
@@ -31,6 +37,9 @@ impl StpDraft {
         let stp = switching.stp.as_ref();
         Self {
             enabled: stp.is_some(),
+            rapid: stp.is_some_and(|stp| stp.rapid),
+            loop_demo: switching.loop_demo,
+            edge_ports: stp.map(|stp| stp.edge_ports.clone()).unwrap_or_default(),
             timers: stp.map(|config| config.timers).unwrap_or_default(),
             priority: stp.map_or(32768, |config| config.priority(&device.id)),
             costs: device
@@ -48,9 +57,16 @@ impl StpDraft {
     }
 
     fn apply(&self, device: &Id, configuration: &mut SwitchingConfig) {
+        configuration.loop_demo = self.loop_demo && !self.enabled;
         if self.enabled {
             let stp = configuration.stp.get_or_insert_with(Default::default);
             stp.timers = self.timers;
+            stp.rapid = self.rapid;
+            stp.edge_ports = if self.rapid {
+                self.edge_ports.clone()
+            } else {
+                BTreeSet::new()
+            };
             if self.priority == 32768 {
                 stp.priorities.remove(device);
             } else {
@@ -75,10 +91,10 @@ impl Workbench {
             return;
         }
         let ports = self.worker.view.stp.clone();
-        let blocked: BTreeSet<_> = ports
+        let blocked: BTreeMap<_, _> = ports
             .iter()
-            .filter(|port| port.role == PortRole::Blocked)
-            .map(|port| &port.interface)
+            .filter(|port| matches!(port.role, PortRole::Blocked | PortRole::Alternate))
+            .map(|port| (&port.interface, port.role))
             .collect();
         if blocked.is_empty() {
             return;
@@ -95,9 +111,9 @@ impl Workbench {
                 continue;
             };
             for (port, fraction) in link.endpoints.iter().zip([0.30, 0.70]) {
-                if !blocked.contains(port) {
+                let Some(role) = blocked.get(port) else {
                     continue;
-                }
+                };
                 let rect = Rect::from_center_size(
                     a.lerp(*b, fraction) + Vec2::new(0., 15.),
                     Vec2::splat(24.),
@@ -105,7 +121,7 @@ impl Workbench {
                 if !ui.clip_rect().contains_rect(rect) {
                     continue;
                 }
-                let label = format!("{} · {}", port.as_str(), language.text("stp.role.blocked"));
+                let label = format!("{} · {}", port.as_str(), language.text(role_key(*role)));
                 let response = ui
                     .push_id(("blocked-marker", port), |ui| {
                         ui.put(
@@ -153,8 +169,18 @@ impl Workbench {
                 ui.add_enabled_ui(
                     self.mode == Mode::Design && !self.worker.pending_commands(),
                     |ui| {
-                        ui.checkbox(&mut draft.enabled, language.text("stp.enable"));
+                        if ui
+                            .checkbox(&mut draft.enabled, language.text("stp.enable"))
+                            .changed()
+                            && draft.enabled
+                        {
+                            draft.loop_demo = false;
+                        }
+                        if !draft.enabled {
+                            ui.checkbox(&mut draft.loop_demo, language.text("switch.demo"));
+                        }
                         if draft.enabled {
+                            ui.checkbox(&mut draft.rapid, language.text("stp.enable_rstp"));
                             ui.horizontal_wrapped(|ui| {
                                 if ui.button(language.text("stp.standard")).clicked() {
                                     draft.timers = StpTimers::default();
@@ -187,6 +213,28 @@ impl Workbench {
                                 ));
                                 ui.add(egui::DragValue::new(cost).range(1..=65535))
                                     .labelled_by(label.id);
+                                if draft.rapid
+                                    && SpanningTreeConfig::edge_eligible(self.project(), port)
+                                {
+                                    let mut edge = draft.edge_ports.contains(port);
+                                    if ui
+                                        .checkbox(
+                                            &mut edge,
+                                            format!(
+                                                "{} · {}",
+                                                language.text("stp.edge"),
+                                                port.as_str()
+                                            ),
+                                        )
+                                        .changed()
+                                    {
+                                        if edge {
+                                            draft.edge_ports.insert(port.clone());
+                                        } else {
+                                            draft.edge_ports.remove(port);
+                                        }
+                                    }
+                                }
                             }
                         }
                         if ui.button(language.text("stp.apply")).clicked() {
@@ -213,6 +261,9 @@ impl Workbench {
             .as_ref()
             .and_then(|configuration| configuration.stp.as_ref())
         {
+            if tree.rapid {
+                ui.label("RSTP (802.1w)");
+            }
             ui.label(
                 language
                     .format(
@@ -242,6 +293,9 @@ impl Workbench {
                         }
                         ui.label(language.text(role_key(port.role)));
                         ui.label(language.text(state_key(port.state)));
+                        if port.edge {
+                            ui.label(language.text("stp.edge"));
+                        }
                         ui.label(
                             language
                                 .format(

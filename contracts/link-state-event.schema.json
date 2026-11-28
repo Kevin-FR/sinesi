@@ -1,0 +1,463 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/link-state-event.schema.json",
+  "title": "Sinesi educational link-state events",
+  "type": "object",
+  "properties": {
+    "event_schema_version": {
+      "const": 13
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "event_id": {
+      "$ref": "#/$defs/id"
+    },
+    "time_us": {
+      "$ref": "#/$defs/decimal"
+    },
+    "sequence": {
+      "$ref": "#/$defs/decimal"
+    },
+    "type": {
+      "enum": [
+        "link_state.neighbor.up",
+        "link_state.neighbor.expired",
+        "link_state.advertisement.sent",
+        "link_state.advertisement.received",
+        "link_state.advertisement.expired",
+        "link_state.route.changed",
+        "link_state.route.withdrawn",
+        "link_state.datagram.rejected",
+        "ipv4.forwarded",
+        "routing.dropped"
+      ]
+    },
+    "device_id": {
+      "$ref": "#/$defs/id"
+    },
+    "caused_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "#/$defs/id"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "advertisement": {
+          "$ref": "#/$defs/advertisement"
+        },
+        "source": {
+          "$ref": "#/$defs/ipv4"
+        },
+        "destination": {
+          "$ref": "#/$defs/ipv4"
+        },
+        "next_hop": {
+          "$ref": "#/$defs/ipv4"
+        },
+        "address": {
+          "$ref": "#/$defs/ipv4"
+        },
+        "interface": {
+          "$ref": "#/$defs/id"
+        },
+        "incoming": {
+          "$ref": "#/$defs/id"
+        },
+        "origin": {
+          "$ref": "#/$defs/id"
+        },
+        "neighbor": {
+          "$ref": "#/$defs/id"
+        },
+        "sequence": {
+          "$ref": "#/$defs/decimal"
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "original_frame": {
+          "type": "object"
+        },
+        "ttl_before": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "ttl": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "event_schema_version",
+    "run_id",
+    "event_id",
+    "time_us",
+    "sequence",
+    "type",
+    "device_id",
+    "caused_by",
+    "correlation_id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.neighbor.up"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "neighbor",
+              "interface",
+              "address"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.neighbor.expired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "neighbor",
+              "interface",
+              "address"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.advertisement.sent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "advertisement"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.advertisement.received"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "advertisement",
+              "interface",
+              "source"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.advertisement.expired"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "origin",
+              "sequence"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.route.changed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.route.withdrawn"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "link_state.datagram.rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "interface",
+              "source"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "ipv4.forwarded"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route",
+              "incoming",
+              "interface",
+              "next_hop",
+              "ttl_before",
+              "ttl",
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "routing.dropped"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "route",
+              "destination",
+              "reason"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4][0-9]{0}|18446744073709551615)$"
+    },
+    "ipv4": {
+      "type": "string",
+      "format": "ipv4"
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "network": {
+          "type": "string",
+          "format": "ipv4"
+        },
+        "prefix": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "gateway": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "ipv4"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "interface": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "const": "link_state"
+        },
+        "metric": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3100
+        },
+        "expires_us": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/decimal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "network",
+        "prefix",
+        "gateway",
+        "interface",
+        "origin",
+        "metric",
+        "expires_us"
+      ],
+      "additionalProperties": false
+    },
+    "advertisement": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "$ref": "#/$defs/id"
+        },
+        "sequence": {
+          "$ref": "#/$defs/decimal"
+        },
+        "expires_us": {
+          "$ref": "#/$defs/decimal"
+        },
+        "links": {
+          "type": "array",
+          "maxItems": 31,
+          "items": {
+            "type": "object",
+            "properties": {
+              "router": {
+                "$ref": "#/$defs/id"
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "router",
+              "cost"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "prefixes": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "properties": {
+              "network": {
+                "$ref": "#/$defs/ipv4"
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 32
+              }
+            },
+            "required": [
+              "network",
+              "length"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "origin",
+        "sequence",
+        "expires_us",
+        "links",
+        "prefixes"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

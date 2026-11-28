@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sinesi</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="./icon-192.png" type="image/png">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1a1a1a">
 <style>
     :root { color-scheme: dark; color: #eef2ff; background: #1a1a1a; }
     body { margin: 0; font: 16px system-ui, sans-serif; }
     #message { margin: 1rem; }
+    #offline-status { position: fixed; inset: auto 1rem 1rem auto; max-width: 24rem; padding: .75rem; background: #332923; color: #fff1e5; pointer-events: none; }
     canvas { display: block; width: 100vw; height: 100vh; }
     [hidden] { display: none; }
 </style>
@@ -16,6 +19,7 @@
 <body>
 <p id="message" role="status">Chargement de l’atelier Sinesi…</p>
 <canvas id="workbench" aria-label="Atelier réseau Sinesi" hidden></canvas>
+<p id="offline-status" role="status" hidden></p>
 <script type="module" src="./startup.js"></script>
 </body>
 </html>

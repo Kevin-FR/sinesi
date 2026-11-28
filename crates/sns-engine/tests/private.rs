@@ -118,6 +118,141 @@ fn clients(e: &mut Engine) {
         );
     }
 }
+
+#[test]
+fn r_nat_hairpin_uses_published_ports_and_releases_tcp_after_fin_or_reset() {
+    let mut e = engine(project());
+    let gateway = e.project().device(&id("gateway")).unwrap();
+    let mut config = gateway.network.gateway.as_deref().unwrap().clone();
+    config.hairpin = true;
+    config.release_tcp_on_close = true;
+    command(
+        &mut e,
+        Command::Security {
+            device: id("gateway"),
+            command: SecurityCommand::ConfigureGateway { config },
+        },
+    )
+    .unwrap();
+    assert_eq!(e.project().schema_version, J9_EXTENDED_PROJECT_VERSION);
+    let policy = |allow| FirewallConfig {
+        stateful: true,
+        rules: if allow {
+            vec![FirewallRule {
+                source: IpMatch::LocalNetwork,
+                destination: IpMatch::Any,
+                protocol: FilterProtocol::Tcp,
+                destination_port: Some(8080),
+                action: Verdict::Accept,
+            }]
+        } else {
+            Vec::new()
+        },
+        ..Default::default()
+    };
+    let firewall = |e: &mut Engine, allow| {
+        command(
+            e,
+            Command::Security {
+                device: id("gateway"),
+                command: SecurityCommand::ConfigureFirewall {
+                    config: policy(allow),
+                },
+            },
+        )
+        .unwrap();
+    };
+    app(
+        &mut e,
+        "host-a",
+        AppCommand::StartServer {
+            application: id("lan-web"),
+            port: 80,
+        },
+    );
+    let connect = |e: &mut Engine, socket_name: &str| {
+        socket(
+            e,
+            "host-b",
+            SocketCommand::Connect {
+                socket: id(socket_name),
+                owner: id(socket_name),
+                destination: "203.0.113.2".parse().unwrap(),
+                port: 8080,
+                local_address: None,
+                local_port: None,
+            },
+        );
+        run(e, 100_000);
+    };
+    firewall(&mut e, false);
+    connect(&mut e, "blocked-hairpin");
+    assert!(e.network().nat.entries.is_empty());
+    socket(
+        &mut e,
+        "host-b",
+        SocketCommand::Close {
+            socket: id("blocked-hairpin"),
+            force: true,
+        },
+    );
+    firewall(&mut e, true);
+    connect(&mut e, "hairpin-client");
+    let view = e.network().transport.views();
+    assert!(
+        view.iter()
+            .any(|s| s.socket == id("hairpin-client") && s.state == "ESTABLISHED")
+    );
+    assert_eq!(e.network().nat.entries.len(), 1);
+    let mapping = &e.network().nat.entries.values().next().unwrap();
+    assert_eq!(mapping.external.address.to_string(), "192.168.10.1");
+    assert_eq!(
+        mapping.reflection.as_ref().unwrap().address.to_string(),
+        "203.0.113.2"
+    );
+    let id_mapping = mapping.id;
+    assert!(
+        e.trace()
+            .iter()
+            .any(|f| f.kind == "nat.hairpin.translated" && f.payload["direction"] == "return")
+    );
+    socket(
+        &mut e,
+        "host-b",
+        SocketCommand::Close {
+            socket: id("hairpin-client"),
+            force: false,
+        },
+    );
+    run(&mut e, 100_000);
+    assert!(!e.network().nat.entries.contains_key(&id_mapping));
+    assert!(
+        e.trace()
+            .iter()
+            .any(|f| f.kind == "nat.tcp.released" && f.payload["reason"] == "fin_ack")
+    );
+    connect(&mut e, "hairpin-reset-client");
+    assert_eq!(e.network().nat.entries.len(), 1);
+    socket(
+        &mut e,
+        "host-b",
+        SocketCommand::Close {
+            socket: id("hairpin-reset-client"),
+            force: true,
+        },
+    );
+    run(&mut e, 100_000);
+    assert!(e.network().nat.entries.is_empty());
+    assert!(
+        e.trace()
+            .iter()
+            .any(|f| f.kind == "nat.tcp.released" && f.payload["reason"] == "rst")
+    );
+    assert_eq!(
+        e.canonical_trace(),
+        e.recording().unwrap().replay().unwrap().canonical_trace()
+    );
+}
 #[test]
 fn nat_tcp_same_ports_restore_to_correct_hosts_and_keep_original_trace() {
     let mut e = engine(project());

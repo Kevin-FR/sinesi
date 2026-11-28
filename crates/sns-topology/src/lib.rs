@@ -290,6 +290,9 @@ impl Editor {
         let edited: Result<(), Diagnostic> = (|| {
             match edit {
                 Edit::StoreExtension { id, manifest } => {
+                    if manifest.version == EXTENSION_TRANSFORM_API_VERSION {
+                        promote_extended_j9(&mut next);
+                    }
                     let (id, resource) = if let Some(id) = id {
                         let existing = authored_extension(&next, &id)?;
                         if next.devices.iter().flat_map(|d| &d.applications).any(|a| {
@@ -434,6 +437,8 @@ impl Editor {
                             lan: lan.clone(),
                             wan,
                             nat_enabled: true,
+                            hairpin: false,
+                            release_tcp_on_close: false,
                             port_start: 40000,
                             port_end: 60000,
                             idle_timeout_us: Decimal(60_000_000),
@@ -502,6 +507,15 @@ impl Editor {
                                 .routes
                                 .iter()
                                 .any(|r| removed.iter().any(|p| p.id == r.interface))
+                            || next.switching.as_ref().is_some_and(|config| {
+                                removed.iter().any(|port| {
+                                    config.router_subinterfaces.contains_key(&port.id)
+                                        || config
+                                            .router_subinterfaces
+                                            .values()
+                                            .any(|sub| sub.parent == port.id)
+                                })
+                            })
                         {
                             return Err(Diagnostic::new("topology.port_busy", device.as_str()));
                         }
@@ -650,8 +664,27 @@ impl Editor {
                         next.schema_version = J9_PROJECT_VERSION;
                         next.semantic_profile = J9_PROJECT_PROFILE.into();
                     }
+                    let extended_nat = device
+                        .network
+                        .gateway
+                        .as_ref()
+                        .is_some_and(|config| config.uses_extended_profile());
+                    let link_state = device.network.link_state.is_some();
+                    let arp_policy = device.network.arp_policy.is_some();
+                    let extended_ipv6 = device.has_ipv6_routing_configuration()
+                        || device.interfaces.iter().any(|nic| {
+                            nic.ipv6.as_ref().is_some_and(|config| {
+                                config.uses_extended_profile()
+                                    || nic.ipv4.is_none()
+                                    || device.kind == DeviceKind::Router
+                            })
+                        });
                     next.lan.insert(device.id.clone(), config);
+                    let tls_trust = !device.network.tls_trust.is_empty();
                     *old = device;
+                    if extended_ipv6 || extended_nat || link_state || arp_policy || tls_trust {
+                        promote_extended_j9(&mut next);
+                    }
                 }
                 Edit::Connect { a, b } => {
                     let da = next
@@ -661,6 +694,10 @@ impl Editor {
                         .device_for_interface(&b)
                         .ok_or_else(|| Diagnostic::new("project.invalid_reference", b.as_str()))?;
                     if da.id == db.id
+                        || next.switching.as_ref().is_some_and(|config| {
+                            config.router_subinterfaces.contains_key(&a)
+                                || config.router_subinterfaces.contains_key(&b)
+                        })
                         || [(&a, da), (&b, db)].iter().any(|(id, d)| {
                             d.interfaces
                                 .iter()
@@ -677,7 +714,9 @@ impl Editor {
                     });
                 }
                 Edit::ConfigureSwitching(config) => {
-                    if !config.is_empty() && next.schema_version < J9_PROJECT_VERSION {
+                    if config.uses_extended_profile() {
+                        promote_extended_j9(&mut next);
+                    } else if !config.is_empty() && next.schema_version < J9_PROJECT_VERSION {
                         next.schema_version = J9_PROJECT_VERSION;
                         next.semantic_profile = J9_PROJECT_PROFILE.into();
                     }
@@ -699,8 +738,15 @@ impl Editor {
                     next.lan.retain(|id, _| !ids.contains(id));
                     if let Some(switching) = &mut next.switching {
                         switching.ports.retain(|port, _| !ports.contains(port));
+                        switching
+                            .tagged_modems
+                            .retain(|device| !ids.contains(device));
+                        switching
+                            .router_subinterfaces
+                            .retain(|port, _| !ports.contains(port));
                         if let Some(stp) = &mut switching.stp {
                             stp.priorities.retain(|device, _| !ids.contains(device));
+                            stp.edge_ports.retain(|port| !ports.contains(port));
                         }
                         if switching.is_empty() {
                             next.switching = None;

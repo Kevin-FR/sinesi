@@ -1,7 +1,10 @@
 //! Versioned authoring format and bounded, deterministic extension interpreter.
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
-use sns_model::{Diagnostic, Extension, Id, Project, Resource, Software, virtual_path_valid};
+use sns_model::{
+    CryptoOperation, Diagnostic, EXTENSION_TRANSFORM_API_VERSION, Extension, Id,
+    J9_EXTENDED_PROJECT_VERSION, Project, Resource, Software, virtual_path_valid,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -42,6 +45,7 @@ pub enum Capability {
     Http,
     ReadFiles,
     Events,
+    Transform,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -94,6 +98,18 @@ impl Manifest {
         Self::server_template(name, "input\nbroadcast\nreturn\n".into())
     }
 
+    pub fn caesar(name: String) -> Self {
+        let mut manifest = Self::template(Role::Server, name);
+        manifest.version = EXTENSION_TRANSFORM_API_VERSION;
+        manifest.capabilities.insert(Capability::Transform);
+        manifest.sources.insert(
+            "handler.sns".into(),
+            "input\ntransform {\"method\":\"caesar\",\"shift\":3,\"decrypt\":false}\nreturn\n"
+                .into(),
+        );
+        manifest
+    }
+
     fn server_template(name: String, code: String) -> Self {
         let mut manifest = Self::template(Role::Server, name);
         manifest.version = SERVER_API_VERSION;
@@ -102,7 +118,10 @@ impl Manifest {
     }
 
     fn supports_version(version: u32) -> bool {
-        matches!(version, BASE_API_VERSION | SERVER_API_VERSION)
+        matches!(
+            version,
+            BASE_API_VERSION | SERVER_API_VERSION | EXTENSION_TRANSFORM_API_VERSION
+        )
     }
 
     pub fn read(project: &Project, extension: &Extension) -> Result<Self, Diagnostic> {
@@ -117,6 +136,14 @@ impl Manifest {
         if !Self::supports_version(extension.api_version) {
             return Err(Diagnostic::new(
                 "extension.unsupported_version",
+                extension.id.as_str(),
+            ));
+        }
+        if extension.api_version == EXTENSION_TRANSFORM_API_VERSION
+            && project.schema_version < J9_EXTENDED_PROJECT_VERSION
+        {
+            return Err(Diagnostic::new(
+                "project.unsupported_version",
                 extension.id.as_str(),
             ));
         }
@@ -180,6 +207,11 @@ impl Manifest {
         {
             return Err(Diagnostic::new("extension.invalid_manifest", "manifest"));
         }
+        if self.version != EXTENSION_TRANSFORM_API_VERSION
+            && self.capabilities.contains(&Capability::Transform)
+        {
+            return Err(Diagnostic::new("extension.capability_denied", "manifest"));
+        }
         let role_capability = if self.role == Role::Page {
             Capability::Http
         } else {
@@ -228,11 +260,26 @@ impl Manifest {
                     "input" if arg.is_empty() => Instruction::Input,
                     "text" => Instruction::Text(literal()?),
                     "append" => Instruction::Append(literal()?),
-                    "accumulate" if self.version == SERVER_API_VERSION => {
+                    "accumulate"
+                        if self.role == Role::Server && self.version >= SERVER_API_VERSION =>
+                    {
                         Instruction::Accumulate(literal()?)
                     }
-                    "broadcast" if self.version == SERVER_API_VERSION && arg.is_empty() => {
+                    "broadcast"
+                        if self.role == Role::Server
+                            && self.version >= SERVER_API_VERSION
+                            && arg.is_empty() =>
+                    {
                         Instruction::Broadcast
+                    }
+                    "transform" if self.version == EXTENSION_TRANSFORM_API_VERSION => {
+                        require(Capability::Transform)?;
+                        let operation: CryptoOperation =
+                            serde_json::from_str(arg).map_err(|_| err("extension.syntax"))?;
+                        if !operation.requires_input() {
+                            return Err(err("extension.syntax"));
+                        }
+                        Instruction::Transform(operation)
                     }
                     "read" => {
                         require(Capability::ReadFiles)?;
@@ -299,6 +346,7 @@ enum Instruction {
     Append(String),
     Accumulate(String),
     Broadcast,
+    Transform(CryptoOperation),
     Read(String),
     Event(String),
     Jump(String),
@@ -364,7 +412,7 @@ impl Program {
         self.0.route.as_deref()
     }
     pub fn uses_server_api(&self) -> bool {
-        self.0.version == SERVER_API_VERSION
+        self.0.role == Role::Server && self.0.version >= SERVER_API_VERSION
     }
 
     pub fn run<'a>(
@@ -372,6 +420,7 @@ impl Program {
         input: &[u8],
         accumulator: i32,
         read: impl Fn(&str) -> Option<&'a [u8]>,
+        transform: impl Fn(&CryptoOperation, &[u8]) -> Result<Vec<u8>, &'static str>,
     ) -> Result<ResultData, &'static str> {
         let mut code = &self.0.modules[&self.0.entry];
         let mut pc = 0;
@@ -412,6 +461,23 @@ impl Program {
                 }
                 Instruction::Broadcast => {
                     result.broadcast = true;
+                    pc += 1;
+                    continue;
+                }
+                Instruction::Transform(operation) => {
+                    copied += result.bytes.len();
+                    let remaining = self
+                        .0
+                        .memory_bytes
+                        .saturating_mul(COPY_FACTOR)
+                        .checked_sub(copied)
+                        .ok_or("extension.quota")?;
+                    let bytes = transform(operation, &result.bytes)?;
+                    if bytes.len() > remaining || bytes.len() + events_bytes > self.0.memory_bytes {
+                        return Err("extension.quota");
+                    }
+                    copied += bytes.len();
+                    result.bytes = bytes;
                     pc += 1;
                     continue;
                 }

@@ -348,7 +348,7 @@ fn incompatible_or_undeclared_capabilities_and_limits_leave_other_apps_live() {
         .iter_mut()
         .find(|e| e.id == large)
         .unwrap()
-        .api_version = 3;
+        .api_version = 4;
     let mut other_run = Exercise::new(incompatible);
     assert_eq!(
         other_run
@@ -701,4 +701,103 @@ fn broadcast_rejects_a_batch_over_quota_before_publishing_effects() {
             && event.device_id == id("host-a")
             && event.payload["packet"]["data_base64"] == STANDARD.encode("bonjour")
     }));
+}
+
+fn transform_manifest(instruction: &str) -> Manifest {
+    let mut manifest = Manifest::template(Role::Server, "Transformation jouet".into());
+    manifest.version = EXTENSION_TRANSFORM_API_VERSION;
+    manifest.capabilities.insert(Capability::Transform);
+    set_source(
+        &mut manifest,
+        &format!("input\ntransform {instruction}\nreturn\n"),
+    );
+    manifest
+}
+
+#[test]
+fn version_three_extension_transforms_only_with_activation_and_replays_fixed_bytes() {
+    let mut editor = Editor::new(project()).unwrap();
+    let manifest = transform_manifest(r#"{"method":"caesar","shift":3,"decrypt":false}"#);
+    let contract = compile(include_str!("../../../contracts/extension.schema.json"));
+    let value = serde_json::to_value(&manifest).unwrap();
+    assert!(contract.is_valid(&value));
+    let mut downgraded = value.clone();
+    downgraded["version"] = 2.into();
+    assert!(!contract.is_valid(&downgraded));
+
+    let extension = store(&mut editor, manifest.clone());
+    let project = editor.project().clone();
+    assert_eq!(project.schema_version, J9_EXTENDED_PROJECT_VERSION);
+    let mut invalid = project.clone();
+    invalid.schema_version = J9_PROJECT_VERSION;
+    invalid.semantic_profile = J9_PROJECT_PROFILE.into();
+    assert_eq!(
+        invalid.validate().unwrap_err().code,
+        "project.unsupported_version"
+    );
+    assert_eq!(
+        Manifest::read(&invalid, &invalid.extensions[0])
+            .unwrap_err()
+            .code,
+        "project.unsupported_version"
+    );
+    let project_contract = compile(include_str!("../../../contracts/project-j9.schema.json"));
+    assert!(project_contract.is_valid(&serde_json::to_value(&project).unwrap()));
+    assert!(!project_contract.is_valid(&serde_json::to_value(&invalid).unwrap()));
+
+    let source = project.resources[0].data_base64.clone();
+    let mut exercise = Exercise::new(project);
+    exercise.install("host-b", "caesar", &extension);
+    assert_eq!(
+        exercise.start("caesar", 7777).unwrap_err().code,
+        "extension.inactive"
+    );
+    exercise.activate("host-b", "caesar", true).unwrap();
+    exercise.start("caesar", 7777).unwrap();
+    exercise.client();
+    exercise.connect(7777);
+    exercise.send("Abc xyz !");
+    assert_eq!(exercise.received(), b"Def abc !");
+    assert_eq!(exercise.engine.project().resources[0].data_base64, source);
+    let replay = exercise.engine.recording().unwrap().replay().unwrap();
+    assert_eq!(exercise.engine.canonical_trace(), replay.canonical_trace());
+    assert_eq!(replay.project().resources[0].data_base64, source);
+    assert_eq!(
+        Manifest::read(replay.project(), &replay.project().extensions[0]).unwrap(),
+        manifest
+    );
+}
+
+#[test]
+fn transformed_bytes_and_invalid_keys_never_escape_guest_budgets() {
+    for (instruction, memory_bytes, expected) in [
+        (
+            r#"{"method":"rsa","modulus":3233,"exponent":17,"decrypt":false}"#,
+            4,
+            "extension.quota",
+        ),
+        (
+            r#"{"method":"caesar","shift":26,"decrypt":false}"#,
+            64,
+            "extension.transform_failed",
+        ),
+    ] {
+        let mut manifest = transform_manifest(instruction);
+        manifest.memory_bytes = memory_bytes;
+        let mut editor = Editor::new(project()).unwrap();
+        let extension = store(&mut editor, manifest);
+        let mut exercise = Exercise::new(editor.project().clone());
+        exercise.install("host-b", "transformation", &extension);
+        exercise.activate("host-b", "transformation", true).unwrap();
+        exercise.start("transformation", 7777).unwrap();
+        exercise.client();
+        exercise.connect(7777);
+        exercise.send("abc");
+        assert!(exercise.received().is_empty());
+        assert!(
+            exercise.engine.trace().iter().any(|fact| {
+                fact.kind == "extension.stopped" && fact.payload["code"] == expected
+            })
+        );
+    }
 }

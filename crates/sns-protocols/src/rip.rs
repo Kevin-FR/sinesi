@@ -1,12 +1,7 @@
+use super::forwarding::Ipv4ControlDatagram;
 use super::*;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use routing::*;
-pub(super) struct RipDatagram<'a> {
-    pub source: Ipv4Addr,
-    pub ttl: u8,
-    pub length: u16,
-    pub data: &'a str,
-}
 impl Network {
     pub(super) fn rip_tick(
         &mut self,
@@ -60,7 +55,7 @@ impl Network {
                     if route.origin == Origin::Rip && route.interface.as_ref() == Some(&port.id) {
                         16
                     } else {
-                        route.metric
+                        route.metric as u8
                     };
                 let key = (route.network, route.prefix);
                 let entry = Advertisement {
@@ -120,9 +115,9 @@ impl Network {
         c: &mut Context<'_>,
         host: &Device,
         port: &Id,
-        datagram: RipDatagram<'_>,
+        datagram: Ipv4ControlDatagram<'_>,
     ) -> Result<(), Diagnostic> {
-        let RipDatagram {
+        let Ipv4ControlDatagram {
             source,
             ttl,
             length: wire_length,

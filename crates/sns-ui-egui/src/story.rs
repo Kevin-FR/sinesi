@@ -153,12 +153,16 @@ pub fn step(
             vec![("port", text(event, "interface").to_owned())],
             text(event, "state").to_owned(),
         ),
-        "stp.port_state" if text(event, "state") == "blocking" => (
-            Tone::Info,
-            "story_stp_port_blocked",
-            vec![("port", text(event, "interface").to_owned())],
-            text(event, "role").to_owned(),
-        ),
+        "stp.port_state"
+            if text(event, "state") == "blocking" || text(event, "role") == "alternate" =>
+        {
+            (
+                Tone::Info,
+                "story_stp_port_blocked",
+                vec![("port", text(event, "interface").to_owned())],
+                text(event, "role").to_owned(),
+            )
+        }
         "stp.port_state" if text(event, "state") == "listening" => (
             Tone::Info,
             "story_stp_listening",
@@ -167,6 +171,12 @@ pub fn step(
                 ("until", text(event, "transition_us").to_owned()),
             ],
             text(event, "role").to_owned(),
+        ),
+        "ethernet.dropped" if reason == "switch.demo_limit" => (
+            Tone::Info,
+            "switch.demo_limit",
+            vec![],
+            text(event, "interface").to_owned(),
         ),
         "arp.request" => (
             Tone::Info,
@@ -192,6 +202,34 @@ pub fn step(
                 text(event, "interface")
             ),
         ),
+        "ipv6.forwarded" => (
+            Tone::Go,
+            "story_forwarded",
+            vec![("next_hop", text(event, "next_hop").to_owned())],
+            format!(
+                "{} → {} · Hop Limit {}",
+                text(event, "ingress"),
+                text(event, "interface"),
+                event.payload["hop_limit"],
+            ),
+        ),
+        "ipv6.slaac.configured" | "ipv6.dad.conflict" => {
+            let configured = event.kind == "ipv6.slaac.configured";
+            (
+                if configured {
+                    Tone::Success
+                } else {
+                    Tone::Failure
+                },
+                if configured {
+                    "story_slaac_configured"
+                } else {
+                    "story_slaac_conflict"
+                },
+                vec![("address", text(event, "address").to_owned())],
+                text(event, "interface").to_owned(),
+            )
+        }
         "icmp.echo.received" => (
             Tone::Go,
             "story_echo_received",
@@ -211,6 +249,9 @@ pub fn step(
             )
         }
         "icmp.error" if reason == "routing.no_route" => {
+            (Tone::Failure, "story_no_route", vec![], reason.to_owned())
+        }
+        "icmpv6.error" if reason == "ipv6.no_route" && event.event_schema_version >= 13 => {
             (Tone::Failure, "story_no_route", vec![], reason.to_owned())
         }
         "icmp.error" if reason == "arp.timeout" => {

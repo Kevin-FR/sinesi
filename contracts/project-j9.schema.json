@@ -22,6 +22,40 @@
     "network": {
       "type": "object",
       "properties": {
+        "tls_trust": {
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/tls_public_key" }
+        },
+        "arp_policy": { "$ref": "#/$defs/arp_policy" },
+        "ipv6_forwarding": {
+          "type": "boolean"
+        },
+        "ipv6_gateway": {
+          "type": "object",
+          "properties": {
+            "address": { "type": "string", "format": "ipv6" },
+            "interface": { "$ref": "#/$defs/id" }
+          },
+          "required": ["address", "interface"],
+          "additionalProperties": false
+        },
+        "ipv6_routes": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "network": { "type": "string", "format": "ipv6" },
+              "prefix": { "type": "integer", "minimum": 0, "maximum": 128 },
+              "gateway": { "type": "string", "format": "ipv6" },
+              "interface": { "$ref": "#/$defs/id" }
+            },
+            "required": ["network", "prefix", "interface"],
+            "additionalProperties": false
+          }
+        },
         "default_gateway": {
           "anyOf": [
             {
@@ -54,6 +88,7 @@
             }
           ]
         },
+        "link_state": { "$ref": "#/$defs/link_state_config" },
         "rip": {
           "type": "boolean"
         },
@@ -201,6 +236,9 @@
         "ipv6": {
           "type": "object",
           "properties": {
+            "link_local": { "type": "string", "format": "ipv6" },
+            "slaac": { "type": "boolean" },
+            "advertise_prefix": { "type": "string", "format": "ipv6" },
             "addresses": {
               "type": "array",
               "maxItems": 4,
@@ -523,6 +561,21 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "loop_demo": { "type": "boolean", "default": false },
+        "tagged_modems": {
+          "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" }
+        },
+        "router_subinterfaces": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": {
+            "type": "object", "required": ["parent", "vid"], "additionalProperties": false,
+            "properties": {
+              "parent": { "$ref": "#/$defs/id" },
+              "vid": { "$ref": "#/$defs/vid" }
+            }
+          }
+        },
         "ports": {
           "type": "object",
           "propertyNames": { "$ref": "#/$defs/id" },
@@ -567,6 +620,10 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "rapid": { "type": "boolean", "default": false },
+            "edge_ports": {
+              "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" }
+            },
             "priorities": {
               "type": "object",
               "propertyNames": { "$ref": "#/$defs/id" },
@@ -600,7 +657,8 @@
             7,
             8,
             9,
-            10
+            10,
+            11
           ]
         },
         "semantic_profile": {
@@ -614,7 +672,8 @@
             "sns-educational-applications-v1",
             "sns-educational-presentation-v1",
             "sns-educational-documentation-v1",
-            "sns-educational-advanced-v1"
+            "sns-educational-advanced-v1",
+            "sns-educational-advanced-v2"
           ]
         },
         "project_id": {
@@ -742,6 +801,72 @@
       "additionalProperties": false,
       "allOf": [
         {
+          "if": {
+            "properties": {
+              "schema_version": {
+                "maximum": 10
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "extensions": {
+                "not": { "contains": { "properties": { "api_version": { "const": 3 } } } }
+              },
+              "devices": {
+                "items": {
+                  "properties": {
+                    "network": {
+                      "not": { "anyOf": [{ "required": ["link_state"] }, { "required": ["tls_trust"] }] },
+                      "properties": {
+                        "gateway": {
+                          "properties": {
+                            "hairpin": { "const": false },
+                            "release_tcp_on_close": { "const": false }
+                          }
+                        }
+                      }
+                    },
+                    "applications": {
+                      "items": {
+                        "properties": {
+                          "service": {
+                            "properties": {
+                              "settings": {
+                                "not": {
+                                  "anyOf": [
+                                    { "required": ["negative_ttl_seconds"] },
+                                    { "required": ["tls"] }
+                                  ]
+                                },
+                                "properties": {
+                                  "records": {
+                                    "items": {
+                                      "properties": {
+                                        "record_type": {
+                                          "enum": [
+                                            "A",
+                                            "MX",
+                                            "NS"
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
           "oneOf": [
             {
               "properties": {
@@ -842,8 +967,40 @@
                   "const": "sns-educational-advanced-v1"
                 }
               }
+            },
+            {
+              "properties": {
+                "schema_version": {
+                  "const": 11
+                },
+                "semantic_profile": {
+                  "const": "sns-educational-advanced-v2"
+                }
+              }
             }
           ]
+        },
+        {
+          "if": {
+            "properties": { "schema_version": { "maximum": 10 } }
+          },
+          "then": {
+            "properties": {
+              "switching": {
+                "properties": {
+                  "loop_demo": { "const": false },
+                  "tagged_modems": { "maxItems": 0 },
+                  "router_subinterfaces": { "maxProperties": 0 },
+                  "stp": {
+                    "properties": {
+                      "rapid": { "const": false },
+                      "edge_ports": { "maxItems": 0 }
+                    }
+                  }
+                }
+              }
+            }
+          }
         },
         {
           "if": {
@@ -926,8 +1083,70 @@
               }
             }
           }
+        },
+        {
+          "if": { "properties": { "schema_version": { "maximum": 10 } } },
+          "then": {
+            "properties": {
+              "devices": {
+                "items": {
+                  "properties": {
+                    "network": {
+                      "properties": {
+                        "ipv6_forwarding": { "const": false },
+                        "ipv6_gateway": false,
+                        "ipv6_routes": { "maxItems": 0 },
+                        "arp_policy": false
+                      }
+                    },
+                    "applications": {
+                      "items": { "properties": { "kind": { "not": { "const": "crypto_workshop" } } } }
+                    },
+                    "interfaces": {
+                      "items": {
+                        "properties": {
+                          "ipv6": {
+                            "properties": {
+                              "link_local": false,
+                              "slaac": { "const": false },
+                              "advertise_prefix": false
+                            }
+                          }
+                        },
+                        "if": { "required": ["ipv6"] },
+                        "then": { "properties": { "ipv4": { "type": "object" } } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       ]
+    },
+    "arp_policy": {
+      "type": "object",
+      "properties": {
+        "inspect": { "type": "boolean" },
+        "detect_conflicts": { "type": "boolean" },
+        "monitor_port": { "$ref": "#/$defs/id" },
+        "bindings": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "interface": { "$ref": "#/$defs/id" },
+              "address": { "type": "string", "format": "ipv4" },
+              "mac": { "type": "string", "pattern": "^[0-9a-fA-F][02468aAcCeE](:[0-9a-fA-F]{2}){5}$" }
+            },
+            "required": ["interface", "address", "mac"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     },
     "static_route": {
       "type": "object",
@@ -975,12 +1194,15 @@
           "enum": [
             "A",
             "MX",
-            "NS"
+            "NS",
+            "CNAME",
+            "PTR",
+            "TXT"
           ]
         },
         "value": {
           "type": "string",
-          "maxLength": 254
+          "maxLength": 255
         },
         "ttl_seconds": {
           "type": "integer",
@@ -1014,6 +1236,11 @@
         "recursive": {
           "type": "boolean"
         },
+        "negative_ttl_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 604800
+        },
         "upstream": {
           "anyOf": [
             {
@@ -1034,6 +1261,7 @@
     "http_config": {
       "type": "object",
       "properties": {
+        "tls": { "$ref": "#/$defs/tls_server_config" },
         "port": {
           "type": "integer",
           "minimum": 1,
@@ -1351,6 +1579,8 @@
     "gateway": {
       "type": "object",
       "properties": {
+        "hairpin": { "type": "boolean", "default": false },
+        "release_tcp_on_close": { "type": "boolean", "default": false },
         "lan": {
           "$ref": "#/$defs/id"
         },
@@ -1937,6 +2167,36 @@
         "border_color"
       ]
     },
+    "link_state_config": {
+      "type": "object",
+      "properties": {
+        "interface_costs": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 100 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "tls_public_key": {
+      "type": "object",
+      "properties": {
+        "modulus": { "type": "integer", "minimum": 256, "maximum": 65535 },
+        "exponent": { "type": "integer", "minimum": 1, "maximum": 65534 }
+      },
+      "required": ["modulus", "exponent"],
+      "additionalProperties": false
+    },
+    "tls_server_config": {
+      "type": "object",
+      "properties": {
+        "certificate": { "$ref": "#/$defs/id" },
+        "private_exponent": { "type": "integer", "minimum": 1, "maximum": 65534 }
+      },
+      "required": ["certificate", "private_exponent"],
+      "additionalProperties": false
+    },
     "advanced_j9_project": {
       "allOf": [
         {
@@ -1945,10 +2205,7 @@
         {
           "properties": {
             "schema_version": {
-              "const": 10
-            },
-            "semantic_profile": {
-              "const": "sns-educational-advanced-v1"
+              "enum": [10, 11]
             }
           }
         }

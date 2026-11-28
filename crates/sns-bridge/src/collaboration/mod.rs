@@ -1,12 +1,14 @@
 //! Explicit native collaboration transport. All socket operations stay on workers.
 mod connection;
 mod host;
+mod secure;
 
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use connection::{Connection, Frame, random};
 use serde::{Deserialize, Serialize};
 use sns_collab::{
-    Envelope, Join, LeaseRequest, LeaseState, Message, QUEUE_CAPACITY, Rejected, Request, Snapshot,
-    VERSION,
+    Envelope, Join, LeaseRequest, LeaseState, MAX_CLASSROOM_PARTICIPANTS, Message,
+    MissionSubmission, Projection, QUEUE_CAPACITY, Rejected, Request, Snapshot, SubmissionReceipt,
 };
 use sns_model::{Diagnostic, Id, Project};
 use std::{
@@ -21,30 +23,64 @@ use std::{
 
 type Failure = &'static str;
 const ALPHABET: &[u8; 32] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CLASSROOM_PREFIX: &str = "SNS2-";
 
 #[derive(Clone)]
-pub struct Code(String);
+pub struct Code {
+    invitation: String,
+    secret: Option<[u8; 32]>,
+}
 
 impl Code {
     pub fn parse(text: &str) -> Result<Self, Diagnostic> {
-        let code = text.trim().to_ascii_uppercase();
+        let text = text.trim();
+        if let Some(encoded) = text.strip_prefix(CLASSROOM_PREFIX) {
+            if encoded.len() != 43 {
+                return Err(diagnostic("collab.invalid_code"));
+            }
+            let secret = URL_SAFE_NO_PAD
+                .decode(encoded)
+                .ok()
+                .and_then(|bytes| bytes.try_into().ok())
+                .ok_or_else(|| diagnostic("collab.invalid_code"))?;
+            return Ok(Self {
+                invitation: text.to_owned(),
+                secret: Some(secret),
+            });
+        }
+        let code = text.to_ascii_uppercase();
         if code.len() != 8 || !code.bytes().all(|b| ALPHABET.contains(&b)) {
             return Err(diagnostic("collab.invalid_code"));
         }
-        Ok(Self(code))
+        Ok(Self {
+            invitation: code,
+            secret: None,
+        })
     }
 
-    fn generate() -> Result<Self, Failure> {
-        Ok(Self(
-            random::<8>()?
+    fn generate(protected: bool) -> Result<Self, Failure> {
+        if protected {
+            let secret: [u8; 32] = random()?;
+            return Ok(Self {
+                invitation: format!("{CLASSROOM_PREFIX}{}", URL_SAFE_NO_PAD.encode(secret)),
+                secret: Some(secret),
+            });
+        }
+        Ok(Self {
+            invitation: random::<8>()?
                 .into_iter()
                 .map(|byte| char::from(ALPHABET[(byte & 31) as usize]))
                 .collect(),
-        ))
+            secret: None,
+        })
     }
 
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.invitation
+    }
+
+    pub fn is_protected(&self) -> bool {
+        self.secret.is_some()
     }
 }
 
@@ -74,13 +110,23 @@ pub struct JoinSession {
 
 #[derive(Clone)]
 pub enum SessionEvent {
-    Listening { endpoint: SocketAddr, code: Code },
+    Listening {
+        endpoint: SocketAddr,
+        code: Code,
+    },
     Joined(Id),
     Participants(BTreeMap<Id, String>),
     Snapshot(Arc<Snapshot>),
     Accepted(Arc<sns_collab::Accepted>),
     Rejected(Arc<Rejected>),
     Lease(LeaseState),
+    Projection(Projection),
+    ReportReceived {
+        pseudonym: String,
+        report: MissionSubmission,
+    },
+    ReportReceipt(SubmissionReceipt),
+    ClassroomError(String),
     Closed(Failure),
 }
 
@@ -89,6 +135,8 @@ pub enum Action {
     Lease(LeaseRequest),
     Snapshot,
     Exclude(Id),
+    Publish(Projection),
+    HandIn(MissionSubmission),
 }
 
 pub struct Session {
@@ -96,29 +144,81 @@ pub struct Session {
     events: mpsc::Receiver<SessionEvent>,
     stop: Arc<AtomicBool>,
     terminated: bool,
+    protected: bool,
+    host_authority: bool,
 }
 
 impl Session {
     pub fn host(endpoint: SocketAddr, host: sns_collab::Host) -> Result<Self, Diagnostic> {
-        if !private_address(endpoint.ip()) {
-            return Err(diagnostic("collab.address_not_private"));
-        }
-        Self::start("sinesi-collab-host", move |actions, events, stop| {
-            host::serve(endpoint, host, actions, events, stop)
+        Self::host_with_protection(endpoint, false, move || Ok(host))
+    }
+
+    pub fn host_classroom(
+        endpoint: SocketAddr,
+        host: sns_collab::Host,
+    ) -> Result<Self, Diagnostic> {
+        Self::host_with_protection(endpoint, true, move || Ok(host))
+    }
+
+    pub fn host_project(
+        endpoint: SocketAddr,
+        project: Project,
+        revision: u64,
+        serial: u64,
+        pseudonym: String,
+        protected: bool,
+    ) -> Result<Self, Diagnostic> {
+        Self::host_with_protection(endpoint, protected, move || {
+            sns_collab::Host::from_project(project, revision, serial, pseudonym)
         })
     }
 
+    fn host_with_protection(
+        endpoint: SocketAddr,
+        protected: bool,
+        prepare: impl FnOnce() -> Result<sns_collab::Host, Diagnostic> + Send + 'static,
+    ) -> Result<Self, Diagnostic> {
+        if !private_address(endpoint.ip()) {
+            return Err(diagnostic("collab.address_not_private"));
+        }
+        Self::start(
+            "sinesi-collab-host",
+            protected,
+            true,
+            move |actions, events, stop| {
+                let host = prepare().map_err(|_| "collab.invalid_message")?;
+                host::serve(endpoint, host, protected, actions, events, stop)
+            },
+        )
+    }
+
     pub fn join(options: JoinSession) -> Result<Self, Diagnostic> {
+        Self::connect(options, false)
+    }
+
+    pub fn follow(options: JoinSession) -> Result<Self, Diagnostic> {
+        Self::connect(options, true)
+    }
+
+    fn connect(options: JoinSession, observer: bool) -> Result<Self, Diagnostic> {
+        if observer && !options.code.is_protected() {
+            return Err(diagnostic("collab.protection_required"));
+        }
         if !private_address(options.endpoint.ip()) {
             return Err(diagnostic("collab.address_not_private"));
         }
-        Self::start("sinesi-collab-client", move |actions, events, stop| {
-            receive(options, actions, events, stop)
-        })
+        Self::start(
+            "sinesi-collab-client",
+            options.code.is_protected(),
+            false,
+            move |actions, events, stop| receive(options, observer, actions, events, stop),
+        )
     }
 
     fn start(
         name: &str,
+        protected: bool,
+        host_authority: bool,
         worker: impl FnOnce(
             mpsc::Receiver<Action>,
             &mpsc::SyncSender<SessionEvent>,
@@ -145,10 +245,31 @@ impl Session {
             events,
             stop,
             terminated: false,
+            protected,
+            host_authority,
         })
     }
 
     pub fn send(&self, action: Action) -> Result<(), Diagnostic> {
+        if !self.protected
+            && matches!(
+                &action,
+                Action::Publish(_)
+                    | Action::HandIn(_)
+                    | Action::Submit(Request {
+                        intent: sns_collab::Intent::UndoSelection { .. },
+                        ..
+                    })
+            )
+        {
+            return Err(diagnostic("collab.protection_required"));
+        }
+        if matches!(&action, Action::Publish(_)) && !self.host_authority {
+            return Err(diagnostic("collab.projection_refused"));
+        }
+        if matches!(&action, Action::HandIn(_)) && self.host_authority {
+            return Err(diagnostic("collab.not_joined"));
+        }
         if let Action::Submit(ref request) = action {
             let envelope = Envelope::new(Message::Intent(request.clone()));
             envelope.encode(sns_collab::MAX_FRAME_BYTES - 128)?;
@@ -193,18 +314,25 @@ impl Drop for Session {
 
 fn receive(
     options: JoinSession,
+    observer: bool,
     actions: mpsc::Receiver<Action>,
     events: &mpsc::SyncSender<SessionEvent>,
     stop: &AtomicBool,
 ) -> Result<(), Failure> {
     let mut connection = Connection::connect(options.endpoint)?;
     let profile = connection.client_authenticate(&options.code)?;
+    let version = connection.version();
     let expected = options.expected_profile.unwrap_or(profile);
-    connection.send_message(Message::Join(Join {
+    let join = Join {
         project_schema_version: expected.schema_version,
         semantic_profile: expected.semantic_profile,
         pseudonym: options.pseudonym,
-    }))?;
+    };
+    connection.send_message(if observer {
+        Message::Follow(join)
+    } else {
+        Message::Join(join)
+    })?;
     while !stop.load(Ordering::Relaxed) {
         for _ in 0..QUEUE_CAPACITY {
             match actions.try_recv() {
@@ -213,7 +341,10 @@ fn receive(
                     connection.send_message(Message::LeaseRequest(lease))?
                 }
                 Ok(Action::Snapshot) => connection.send(&Frame::SnapshotRequest)?,
-                Ok(Action::Exclude(_)) => return Err("collab.invalid_message"),
+                Ok(Action::HandIn(report)) => connection.send_message(Message::Report(report))?,
+                Ok(Action::Exclude(_) | Action::Publish(_)) => {
+                    return Err("collab.invalid_message");
+                }
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => return Ok(()),
             }
@@ -223,17 +354,19 @@ fn receive(
         };
         let item = match frame {
             Frame::Joined(actor) => SessionEvent::Joined(actor),
-            Frame::Presence(participants) if participants.len() <= sns_collab::MAX_PARTICIPANTS => {
+            Frame::Presence(participants) if participants.len() <= MAX_CLASSROOM_PARTICIPANTS => {
                 SessionEvent::Participants(participants)
             }
             Frame::Packet(Envelope {
-                protocol_version: VERSION,
+                protocol_version,
                 message,
-            }) => match message {
+            }) if protocol_version == version => match message {
                 Message::Snapshot(snapshot) => SessionEvent::Snapshot(Arc::from(snapshot)),
                 Message::Accepted(accepted) => SessionEvent::Accepted(Arc::from(accepted)),
                 Message::Rejected(rejected) => SessionEvent::Rejected(Arc::new(rejected)),
                 Message::LeaseState(lease) => SessionEvent::Lease(lease),
+                Message::Projection(projection) => SessionEvent::Projection(projection),
+                Message::ReportReceipt(receipt) => SessionEvent::ReportReceipt(receipt),
                 _ => return Err("collab.invalid_message"),
             },
             Frame::Bye(reason) => return Err(remote_failure(&reason)),
@@ -269,6 +402,7 @@ fn remote_failure(reason: &str) -> Failure {
         "collab.auth_locked" => "collab.auth_locked",
         "collab.incompatible_version" => "collab.incompatible_version",
         "collab.invalid_message" => "collab.invalid_message",
+        "collab.protection_required" => "collab.protection_required",
         "collab.queue_full" => "collab.queue_full",
         "collab.session_full" => "collab.session_full",
         "collab.excluded" => "collab.excluded",
@@ -290,6 +424,8 @@ mod bounded_tests {
             events,
             stop: Arc::new(AtomicBool::new(false)),
             terminated: false,
+            protected: false,
+            host_authority: false,
         };
         for _ in 0..QUEUE_CAPACITY {
             session.send(Action::Snapshot).unwrap();

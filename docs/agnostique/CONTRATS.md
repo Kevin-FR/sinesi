@@ -1,5 +1,12 @@
 # Contrats portables — socle version 1 et cible
 
+## Extensions J9
+
+Le profil projet 11, `sns-educational-advanced-v2`, porte les extensions
+de configuration. Les schémas de scénario, de journal d’entrées, de point
+de reprise et de récupération acceptent le même profil. La version 13
+identifie les nouvelles familles de faits dans les traces. [Schémas](../../contracts/README.md#protocoles-et-exercices-du-profil-11)
+
 ## Extension J6
 
 Le projet 7 / `sns-educational-applications-v1` et les faits 8 sont décrits dans [APPLICATIONS_J6](APPLICATIONS_J6.md). Les schémas de projet, commandes API 1 et événements restent distincts des versions précédentes.

@@ -70,8 +70,8 @@ pub fn usage(command: &str) -> Option<&'static str> {
         "mv" | "move" => "mv SOURCE DESTINATION / move SOURCE DESTINATION",
         "rm" | "del" => "rm [-r] PATH / del [-r] PATH",
         "ipconfig" => "ipconfig",
-        "host" => "host [-t A|MX|NS] NAME [DNS_IP]",
-        "nslookup" => "nslookup [-type=A|MX|NS] NAME [DNS_IP]",
+        "host" => "host [-t A|MX|NS|CNAME|PTR|TXT] NAME [DNS_IP]",
+        "nslookup" => "nslookup [-type=A|MX|NS|CNAME|PTR|TXT] NAME [DNS_IP]",
         "dnscache" => "dnscache -d",
         "netstat" => "netstat",
         "route" => "route",
@@ -303,12 +303,10 @@ impl Runtime {
                     None
                 };
                 if let Some(k) = type_name {
-                    kind = match k.to_ascii_uppercase().as_str() {
-                        "A" => DnsType::A,
-                        "MX" => DnsType::Mx,
-                        "NS" => DnsType::Ns,
-                        _ => return Err(diag("terminal.syntax", usage(command).unwrap())),
-                    };
+                    kind = DnsType::ALL
+                        .into_iter()
+                        .find(|kind| kind.label().eq_ignore_ascii_case(k))
+                        .ok_or_else(|| diag("terminal.syntax", usage(command).unwrap()))?;
                 }
                 arity(args, 1, 2, command)?;
                 let server = args
@@ -318,13 +316,17 @@ impl Runtime {
                             .map_err(|_| diag("validation.invalid_ipv4", s))
                     })
                     .transpose()?;
+                let name = &args[0];
+                let reverse = (kind == DnsType::Ptr)
+                    .then(|| name.parse::<Ipv4Addr>().ok().map(dns_reverse_name))
+                    .flatten();
                 self.dns_query(
                     project,
                     net,
                     now,
                     device,
                     application,
-                    &args[0],
+                    reverse.as_deref().unwrap_or(name),
                     kind,
                     server,
                     dns::Purpose::Terminal,
@@ -347,6 +349,9 @@ impl Runtime {
                 for (nic, value) in d.interfaces.iter().zip(interfaces.as_array_mut().unwrap()) {
                     if let Some(address) = nic.ipv6_link_local() {
                         value["ipv6_link_local"] = json!(address);
+                    }
+                    if nic.ipv6.as_ref().is_some_and(|config| config.slaac) {
+                        value["ipv6_learned"] = json!(net.ipv6_interface_view(&nic.id, now));
                     }
                 }
                 output = Some(Line::Json {

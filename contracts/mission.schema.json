@@ -72,6 +72,55 @@
               {
                 "type": "object",
                 "additionalProperties": false,
+                "required": ["kind", "device", "name"],
+                "properties": {
+                  "kind": { "const": "tls_established" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 253 }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "device", "reason"],
+                "properties": {
+                  "kind": { "const": "certificate_rejected" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "reason": { "enum": ["unknown_issuer", "name_mismatch", "expired", "not_yet_valid", "invalid_signature"] }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "device", "binding"],
+                "properties": {
+                  "kind": { "const": "arp_static_binding" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "binding": {
+                    "type": "object", "additionalProperties": false,
+                    "required": ["interface", "address", "mac"],
+                    "properties": {
+                      "interface": { "type": "string", "minLength": 1 },
+                      "address": { "type": "string", "format": "ipv4" },
+                      "mac": { "type": "string", "pattern": "^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$" }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "device", "interface", "address"],
+                "properties": {
+                  "kind": { "const": "arp_conflict_detected" },
+                  "device": { "type": "string", "minLength": 1 },
+                  "interface": { "type": "string", "minLength": 1 },
+                  "address": { "type": "string", "format": "ipv4" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
                 "required": [
                   "kind",
                   "device",

@@ -122,8 +122,16 @@ pub struct GatewayConfig {
     pub port_end: u16,
     pub idle_timeout_us: Decimal,
     pub forwards: Vec<PortForward>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub hairpin: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub release_tcp_on_close: bool,
 }
 impl GatewayConfig {
+    pub fn uses_extended_profile(&self) -> bool {
+        self.hairpin || self.release_tcp_on_close
+    }
+
     pub fn validate(&self, host: &Device) -> Result<(), Diagnostic> {
         let bad = || Diagnostic::new("nat.invalid_config", host.id.as_str());
         if host.kind != DeviceKind::Gateway
@@ -201,7 +209,15 @@ pub enum SecurityCommand {
     PurgeConntrack,
 }
 pub fn private_profile(project: &mut Project) {
-    if project.schema_version < J9_PROJECT_VERSION
+    if project.devices.iter().any(|device| {
+        device
+            .network
+            .gateway
+            .as_ref()
+            .is_some_and(|config| config.uses_extended_profile())
+    }) {
+        promote_extended_j9(project);
+    } else if project.schema_version < J9_PROJECT_VERSION
         && project.devices.iter().any(|device| {
             device
                 .network

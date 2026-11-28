@@ -1,5 +1,8 @@
 # Édition partagée en classe
 
+La [session de classe protégée](COLLABORATION_CLASSE_J9.md) décrit le mode
+ajouté par F-ADV-014. Ce document décrit l’édition d’équipe.
+
 Une instance décide de l’ordre des intentions d’édition. Chaque
 participant rejoint explicitement la session avec un pseudonyme et reçoit
 le projet, la révision et le compteur d’identités de l’éditeur. Le projet

@@ -1,5 +1,7 @@
 use super::*;
 
+pub(super) const MAX_DEMO_TRANSITS: u8 = 24;
+
 /// Legacy keys retain their two-field checkpoint representation.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(untagged)]

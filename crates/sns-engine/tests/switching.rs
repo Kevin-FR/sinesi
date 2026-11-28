@@ -35,6 +35,173 @@ fn ping(engine: &mut Engine, flow: &str, target: &str) {
 }
 
 #[test]
+fn router_subinterfaces_route_over_one_tagged_cable() {
+    let mut project = project(include_str!(
+        "../../../fixtures/valid/vlan-router-on-stick.json"
+    ));
+    let mut e = Engine::from_project(project.clone(), 42, Limits::default()).unwrap();
+    ping(&mut e, "stick", "192.168.20.2");
+    e.run(1_000, Some(2_000_000)).unwrap();
+    assert!(e.trace().iter().any(|fact| fact.kind == "icmp.echo.reply"));
+    let tags: BTreeSet<_> = e
+        .trace()
+        .iter()
+        .filter(|fact| fact.device_id == id("r1") && fact.kind == "ethernet.sent")
+        .map(|fact| {
+            assert_eq!(fact.payload["interface"], "r1-trunk");
+            assert_eq!(fact.event_schema_version, 13);
+            fact.payload["frame"]["vlan"].as_u64().unwrap()
+        })
+        .collect();
+    assert_eq!(tags, BTreeSet::from([10, 20]));
+    for (logical, vid) in [("r1-p0", 10), ("r1-p1", 20)] {
+        assert!(e.trace().iter().any(|fact| {
+            fact.kind == "vlan.tag_removed"
+                && fact
+                    .payload
+                    .get("logical_interface")
+                    .and_then(serde_json::Value::as_str)
+                    == Some(logical)
+                && fact.payload["vlan"] == vid
+        }));
+    }
+    assert!(e.trace().iter().any(|fact| fact.kind == "ipv4.forwarded"));
+    assert_eq!(
+        e.checkpoint().unwrap().restore().unwrap().canonical_trace(),
+        e.canonical_trace()
+    );
+
+    // An unconfigured tag must neither reach a router subinterface nor be considered native.
+    project
+        .switching
+        .as_mut()
+        .unwrap()
+        .router_subinterfaces
+        .get_mut(&id("r1-p0"))
+        .unwrap()
+        .vid = 30;
+    let mut e = Engine::from_project(project, 42, Limits::default()).unwrap();
+    ping(&mut e, "wrong-tag", "192.168.20.2");
+    e.run(1_000, Some(2_000_000)).unwrap();
+    assert!(!e.trace().iter().any(|fact| fact.kind == "icmp.echo.reply"));
+    assert!(e.trace().iter().any(|fact| fact.kind == "vlan.dropped"
+        && fact.device_id == id("r1")
+        && fact.payload["frame"]["vlan"] == 10));
+}
+
+#[test]
+fn loop_demo_spends_one_budget_across_all_copies_of_a_frame() {
+    let mut project = project(include_str!("../../../fixtures/valid/stp-triangle.json"));
+    promote_extended_j9(&mut project);
+    let config = project.switching.as_mut().unwrap();
+    config.stp = None;
+    config.loop_demo = true;
+    let mut e = Engine::from_project(project.clone(), 42, Limits::default()).unwrap();
+    ping(&mut e, "loop-demo", "192.168.1.10");
+    e.run(1_000, Some(2_000_000)).unwrap();
+    let frames: Vec<_> = e
+        .trace()
+        .iter()
+        .filter(|fact| fact.kind == "ethernet.sent")
+        .collect();
+    assert!(
+        (8..=24).contains(&frames.len()),
+        "{} transits",
+        frames.len()
+    );
+    let original = &frames[0].payload["frame"]["frame_id"];
+    assert!(
+        frames
+            .iter()
+            .all(|fact| &fact.payload["frame"]["frame_id"] == original)
+    );
+    assert!(
+        e.trace()
+            .iter()
+            .filter(|fact| fact.kind == "ethernet.received" && fact.device_id == id("switch-a"))
+            .count()
+            > 1
+    );
+    assert!(e.trace().iter().any(|fact| fact.kind == "ethernet.dropped"
+        && fact.payload["reason"] == "switch.demo_limit"
+        && fact.event_schema_version == 13));
+    assert!(!e.trace().iter().any(|fact| {
+        fact.payload
+            .get("reason")
+            .is_some_and(|reason| reason == "switch.loop_detected")
+    }));
+
+    let mut modem: Project =
+        self::project(include_str!("../../../fixtures/valid/modem-connect.json"));
+    promote_extended_j9(&mut modem);
+    modem.switching = project.switching;
+    assert_eq!(
+        modem.validate().unwrap_err().code,
+        "switch.demo_incompatible"
+    );
+}
+
+#[test]
+fn rstp_uses_agreement_and_synchronization_then_moves_to_the_alternate_path() {
+    let project = project(include_str!("../../../fixtures/valid/rstp-triangle.json"));
+    let mut e = Engine::from_project(project, 42, Limits::default()).unwrap();
+    e.run(10_000, Some(50_000)).unwrap();
+    let facts = e.trace();
+    assert!(facts.iter().any(|fact| fact.kind == "stp.port_state"
+        && fact.time_us.0 == 0
+        && fact.payload["interface"] == "switch-a-p0"
+        && fact.payload["state"] == "forwarding"
+        && fact.payload["edge"] == true));
+    assert!(facts.iter().any(|fact| fact.kind == "stp.bpdu.received"
+        && fact.payload["bpdu"]["type"] == "agreement"
+        && fact.event_schema_version == 13));
+    let alternate = e
+        .network()
+        .spanning_tree_ports()
+        .into_iter()
+        .find(|p| p.interface == id("switch-c-p1"))
+        .unwrap();
+    assert_eq!(alternate.state, sns_protocols::PortState::Discarding);
+    assert_eq!(alternate.role, sns_protocols::PortRole::Alternate);
+    ping(&mut e, "before-rstp-cut", "192.168.1.3");
+    e.run(10_000, Some(100_000)).unwrap();
+    assert!(e.trace().iter().any(|fact| fact.kind == "icmp.echo.reply"));
+    e.command(CommandEnvelope {
+        api_version: 1,
+        command_id: id("rstp-cut"),
+        expected_revision: Decimal(e.revision()),
+        project_id: e.project().project_id.clone(),
+        run_id: e.run_id().clone(),
+        command: Command::ConfigureLink {
+            link: id("triangle-ca"),
+            conditions: LinkConditions {
+                delay_us: Decimal(1_000),
+                jitter_us: Decimal(0),
+                loss_ppm: 1_000_000,
+            },
+        },
+    })
+    .unwrap();
+    e.run(10_000, Some(7_100_000)).unwrap();
+    ping(&mut e, "after-rstp-cut", "192.168.1.3");
+    e.run(10_000, Some(7_400_000)).unwrap();
+    assert!(
+        e.trace()
+            .iter()
+            .any(|fact| fact.kind == "icmp.echo.reply"
+                && fact.correlation_id == id("after-rstp-cut"))
+    );
+    let path = e.network().spanning_tree_ports();
+    assert!(path.iter().any(
+        |p| p.interface == id("switch-c-p1") && p.state == sns_protocols::PortState::Forwarding
+    ));
+    assert_eq!(
+        e.checkpoint().unwrap().restore().unwrap().canonical_trace(),
+        e.canonical_trace()
+    );
+}
+
+#[test]
 fn access_ports_confine_arp_and_learning_to_each_vlan() {
     let mut engine = Engine::from_project(
         project(include_str!("../../../fixtures/valid/vlan-access.json")),

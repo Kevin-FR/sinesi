@@ -1,10 +1,11 @@
+use crate::classroom::{MissionSubmission, Projection, SubmissionReceipt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sns_model::*;
 use sns_topology::{Alignment, Edit, EditResult, Editor};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 pub const MAX_FRAME_BYTES: usize = 128 * 1024;
 pub const MAX_SNAPSHOT_BYTES: usize = MAX_PROJECT_DOCUMENT_BYTES + 512;
 pub const MAX_PARTICIPANTS: usize = 8;
@@ -28,12 +29,16 @@ pub struct Envelope {
 )]
 pub enum Message {
     Join(Join),
+    Follow(Join),
     Intent(Request),
     Accepted(Box<Accepted>),
     Rejected(Rejected),
     Snapshot(Box<Snapshot>),
     LeaseRequest(LeaseRequest),
     LeaseState(LeaseState),
+    Projection(Projection),
+    Report(MissionSubmission),
+    ReportReceipt(SubmissionReceipt),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -119,6 +124,9 @@ pub enum Intent {
     },
     Undo,
     Redo,
+    UndoSelection {
+        revision: Decimal,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -236,6 +244,14 @@ impl Envelope {
     }
 
     pub fn decode(bytes: &[u8], max_bytes: usize) -> Result<Self, Diagnostic> {
+        Self::decode_version(bytes, max_bytes, VERSION)
+    }
+
+    pub fn decode_version(
+        bytes: &[u8],
+        max_bytes: usize,
+        version: u32,
+    ) -> Result<Self, Diagnostic> {
         if bytes.len() > max_bytes {
             return Err(Diagnostic::new("collab.message_too_large", "session"));
         }
@@ -249,7 +265,7 @@ impl Envelope {
         }
         let bad = |_| Diagnostic::new("collab.invalid_message", "session");
         let parsed: Header = serde_json::from_slice(bytes).map_err(bad)?;
-        if parsed.protocol_version != VERSION {
+        if parsed.protocol_version != version {
             return Err(Diagnostic::new(
                 "collab.incompatible_version",
                 "protocol_version",
@@ -260,11 +276,18 @@ impl Envelope {
             "payload": parsed.payload,
         }))
         .map_err(bad)?;
-        Ok(Self::new(message))
+        Ok(Self {
+            protocol_version: version,
+            message,
+        })
     }
 }
 
 impl Intent {
+    pub fn requires_history_snapshot(&self) -> bool {
+        matches!(self, Self::Undo | Self::Redo | Self::UndoSelection { .. })
+    }
+
     pub(crate) fn valid_shape(&self) -> bool {
         let position = |x: f32, y: f32| {
             [x, y]
@@ -291,7 +314,7 @@ impl Intent {
                 project_schema_version,
                 semantic_profile,
             } => {
-                (1..=10).contains(project_schema_version)
+                (1..=J9_EXTENDED_PROJECT_VERSION).contains(project_schema_version)
                     && (1..=128).contains(&semantic_profile.len())
                     && (1..=1024).contains(&devices.len())
                     && devices
@@ -344,12 +367,17 @@ impl Intent {
             Self::Annotate { annotation } => Edit::Annotate(annotation),
             Self::AddAnnotation { text, x, y, kind } => Edit::AddAnnotation { text, x, y, kind },
             Self::SetSymbol { device, symbol } => Edit::SetSymbol { device, symbol },
-            Self::Runtime { .. } | Self::Undo | Self::Redo => return None,
+            Self::Runtime { .. } | Self::Undo | Self::Redo | Self::UndoSelection { .. } => {
+                return None;
+            }
         })
     }
 
     pub(crate) fn apply(&self, editor: &mut Editor) -> Result<Outcome, Diagnostic> {
         match self {
+            Self::UndoSelection { .. } => {
+                Err(Diagnostic::new("collab.history_unsupported", "session"))
+            }
             Self::Runtime {
                 devices,
                 project_schema_version,

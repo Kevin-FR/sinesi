@@ -1,4 +1,308 @@
 {
+  "arp_conflict_alert": {
+    "fr": "Conflit ARP",
+    "en": "ARP conflict",
+    "es": "Conflicto ARP",
+    "it": "Conflitto ARP",
+    "pt": "Conflito ARP",
+    "de": "ARP-Konflikt"
+  },
+  "arp_rejected_alert": {
+    "fr": "Association ARP rejetée",
+    "en": "ARP binding rejected",
+    "es": "Asociación ARP rechazada",
+    "it": "Associazione ARP rifiutata",
+    "pt": "Associação ARP rejeitada",
+    "de": "ARP-Zuordnung verworfen"
+  },
+  "arp_protection": {
+    "fr": "Protection ARP",
+    "en": "ARP protection",
+    "es": "Protección ARP",
+    "it": "Protezione ARP",
+    "pt": "Proteção ARP",
+    "de": "ARP-Schutz"
+  },
+  "arp_inspect": {
+    "fr": "Contrôler les associations ARP",
+    "en": "Check ARP bindings",
+    "es": "Comprobar asociaciones ARP",
+    "it": "Verifica associazioni ARP",
+    "pt": "Verificar associações ARP",
+    "de": "ARP-Zuordnungen prüfen"
+  },
+  "arp_observer": {
+    "fr": "Port d’observation",
+    "en": "Observation port",
+    "es": "Puerto de observación",
+    "it": "Porta di osservazione",
+    "pt": "Porta de observação",
+    "de": "Beobachtungsport"
+  },
+  "arp_detect_conflicts": {
+    "fr": "Signaler les conflits ARP",
+    "en": "Report ARP conflicts",
+    "es": "Señalar conflictos ARP",
+    "it": "Segnala conflitti ARP",
+    "pt": "Assinalar conflitos ARP",
+    "de": "ARP-Konflikte melden"
+  },
+  "arp_binding_fields": {
+    "fr": "Une association par ligne, interface IPv4 MAC",
+    "en": "One binding per line, interface IPv4 MAC",
+    "es": "Una asociación por línea, interfaz IPv4 MAC",
+    "it": "Un’associazione per riga, interfaccia IPv4 MAC",
+    "pt": "Uma associação por linha, interface IPv4 MAC",
+    "de": "Eine Zuordnung je Zeile, Schnittstelle IPv4 MAC"
+  },
+  "arp.protection.invalid_policy": {
+    "fr": "Configuration de protection ARP invalide.",
+    "en": "Invalid ARP protection settings.",
+    "es": "Configuración de protección ARP no válida.",
+    "it": "Configurazione di protezione ARP non valida.",
+    "pt": "Configuração de proteção ARP inválida.",
+    "de": "Ungültige ARP-Schutzeinstellungen."
+  },
+  "crypto_workshop": {
+    "fr": "Atelier de chiffrement",
+    "en": "Cryptography workshop",
+    "es": "Taller de criptografía",
+    "it": "Laboratorio di crittografia",
+    "pt": "Oficina de criptografia",
+    "de": "Kryptografie-Werkstatt"
+  },
+  "crypto_illustrative": {
+    "fr": "Chiffrement illustratif sur les fichiers simulés",
+    "en": "Illustrative encryption on simulated files",
+    "es": "Cifrado ilustrativo de archivos simulados",
+    "it": "Crittografia illustrativa per file simulati",
+    "pt": "Criptografia ilustrativa em ficheiros simulados",
+    "de": "Anschauliche Verschlüsselung simulierter Dateien"
+  },
+  "crypto_method": {
+    "fr": "Opération",
+    "en": "Operation",
+    "es": "Operación",
+    "it": "Operazione",
+    "pt": "Operação",
+    "de": "Vorgang"
+  },
+  "crypto_expert": {
+    "fr": "Les clés et les commandes se trouvent en mode Expert.",
+    "en": "Keys and commands are in Expert mode.",
+    "es": "Las claves y los comandos están en el modo Experto.",
+    "it": "Chiavi e comandi sono nella modalità Esperto.",
+    "pt": "As chaves e os comandos estão no modo Perito.",
+    "de": "Schlüssel und Befehle stehen im Expertenmodus bereit."
+  },
+  "crypto_caesar": {
+    "fr": "César",
+    "en": "Caesar",
+    "es": "César",
+    "it": "Cesare",
+    "pt": "César",
+    "de": "Caesar"
+  },
+  "crypto_vigenere": {
+    "fr": "Vigenère",
+    "en": "Vigenère",
+    "es": "Vigenère",
+    "it": "Vigenère",
+    "pt": "Vigenère",
+    "de": "Vigenère"
+  },
+  "crypto_xor": {
+    "fr": "XOR",
+    "en": "XOR",
+    "es": "XOR",
+    "it": "XOR",
+    "pt": "XOR",
+    "de": "XOR"
+  },
+  "crypto_rsa": {
+    "fr": "RSA",
+    "en": "RSA",
+    "es": "RSA",
+    "it": "RSA",
+    "pt": "RSA",
+    "de": "RSA"
+  },
+  "crypto_dh_public": {
+    "fr": "Diffie–Hellman · valeur publique",
+    "en": "Diffie–Hellman · public value",
+    "es": "Diffie–Hellman · valor público",
+    "it": "Diffie–Hellman · valore pubblico",
+    "pt": "Diffie–Hellman · valor público",
+    "de": "Diffie–Hellman · öffentlicher Wert"
+  },
+  "crypto_dh_shared": {
+    "fr": "Diffie–Hellman · secret partagé",
+    "en": "Diffie–Hellman · shared secret",
+    "es": "Diffie–Hellman · secreto compartido",
+    "it": "Diffie–Hellman · segreto condiviso",
+    "pt": "Diffie–Hellman · segredo partilhado",
+    "de": "Diffie–Hellman · gemeinsames Geheimnis"
+  },
+  "crypto_sign": {
+    "fr": "Signer",
+    "en": "Sign",
+    "es": "Firmar",
+    "it": "Firma",
+    "pt": "Assinar",
+    "de": "Signieren"
+  },
+  "crypto_verify": {
+    "fr": "Vérifier la signature",
+    "en": "Verify signature",
+    "es": "Verificar firma",
+    "it": "Verifica firma",
+    "pt": "Verificar assinatura",
+    "de": "Signatur prüfen"
+  },
+  "crypto_shift": {
+    "fr": "Décalage",
+    "en": "Shift",
+    "es": "Desplazamiento",
+    "it": "Spostamento",
+    "pt": "Deslocamento",
+    "de": "Verschiebung"
+  },
+  "crypto_key": {
+    "fr": "Clé",
+    "en": "Key",
+    "es": "Clave",
+    "it": "Chiave",
+    "pt": "Chave",
+    "de": "Schlüssel"
+  },
+  "crypto_key_base64": {
+    "fr": "Clé en base64",
+    "en": "Base64 key",
+    "es": "Clave en base64",
+    "it": "Chiave in base64",
+    "pt": "Chave em base64",
+    "de": "Base64-Schlüssel"
+  },
+  "crypto_exponent": {
+    "fr": "Exposant",
+    "en": "Exponent",
+    "es": "Exponente",
+    "it": "Esponente",
+    "pt": "Expoente",
+    "de": "Exponent"
+  },
+  "crypto_modulus": {
+    "fr": "Module",
+    "en": "Modulus",
+    "es": "Módulo",
+    "it": "Modulo",
+    "pt": "Módulo",
+    "de": "Modul"
+  },
+  "crypto_signature": {
+    "fr": "Signature",
+    "en": "Signature",
+    "es": "Firma",
+    "it": "Firma",
+    "pt": "Assinatura",
+    "de": "Signatur"
+  },
+  "crypto_prime": {
+    "fr": "Nombre premier",
+    "en": "Prime number",
+    "es": "Número primo",
+    "it": "Numero primo",
+    "pt": "Número primo",
+    "de": "Primzahl"
+  },
+  "crypto_base": {
+    "fr": "Base",
+    "en": "Base",
+    "es": "Base",
+    "it": "Base",
+    "pt": "Base",
+    "de": "Basis"
+  },
+  "crypto_other_public": {
+    "fr": "Valeur publique reçue",
+    "en": "Peer public value",
+    "es": "Valor público recibido",
+    "it": "Valore pubblico del peer",
+    "pt": "Valor público recebido",
+    "de": "Empfangener öffentlicher Wert"
+  },
+  "crypto_private": {
+    "fr": "Valeur privée",
+    "en": "Private value",
+    "es": "Valor privado",
+    "it": "Valore privato",
+    "pt": "Valor privado",
+    "de": "Privater Wert"
+  },
+  "crypto_decrypt": {
+    "fr": "Déchiffrer",
+    "en": "Decrypt",
+    "es": "Descifrar",
+    "it": "Decifra",
+    "pt": "Desencriptar",
+    "de": "Entschlüsseln"
+  },
+  "crypto_input_file": {
+    "fr": "Chemin du fichier source",
+    "en": "Source file path",
+    "es": "Ruta del archivo de origen",
+    "it": "Percorso del file sorgente",
+    "pt": "Caminho do ficheiro de origem",
+    "de": "Pfad der Quelldatei"
+  },
+  "crypto_output_file": {
+    "fr": "Chemin du résultat",
+    "en": "Output file path",
+    "es": "Ruta del resultado",
+    "it": "Percorso del risultato",
+    "pt": "Caminho do resultado",
+    "de": "Pfad der Ausgabedatei"
+  },
+  "crypto_replace": {
+    "fr": "Remplacer le fichier existant",
+    "en": "Replace existing file",
+    "es": "Reemplazar el archivo existente",
+    "it": "Sostituisci il file esistente",
+    "pt": "Substituir ficheiro existente",
+    "de": "Vorhandene Datei ersetzen"
+  },
+  "crypto_apply": {
+    "fr": "Appliquer",
+    "en": "Apply",
+    "es": "Aplicar",
+    "it": "Applica",
+    "pt": "Aplicar",
+    "de": "Anwenden"
+  },
+  "crypto.invalid_key": {
+    "fr": "Clé illustrative invalide.",
+    "en": "Invalid illustrative key.",
+    "es": "Clave ilustrativa no válida.",
+    "it": "Chiave illustrativa non valida.",
+    "pt": "Chave ilustrativa inválida.",
+    "de": "Ungültiger Übungsschlüssel."
+  },
+  "crypto.invalid_input": {
+    "fr": "Entrée incompatible avec ce calcul.",
+    "en": "The input is incompatible with this operation.",
+    "es": "Entrada incompatible con esta operación.",
+    "it": "Dati incompatibili con l’operazione.",
+    "pt": "Entrada incompatível com esta operação.",
+    "de": "Die Eingabe passt nicht zu dieser Berechnung."
+  },
+  "web_offline_unavailable": {
+    "fr": "Cet atelier ne pourra pas redémarrer hors ligne.",
+    "en": "This workbench will not restart offline.",
+    "es": "Este taller no podrá reiniciarse sin conexión.",
+    "it": "Questo laboratorio non potrà riavviarsi offline.",
+    "pt": "Este ambiente não poderá reiniciar sem ligação.",
+    "de": "Diese Werkstatt kann offline nicht neu gestartet werden."
+  },
   "workbench": {
     "fr": "Atelier réseau",
     "en": "Network workbench",
@@ -1375,6 +1679,134 @@
     "pt": "Endereços estáticos (um por linha, prefixo /64 por omissão)",
     "de": "Statische Adressen (eine pro Zeile, Standardpräfix /64)"
   },
+  "ipv6.advanced": {
+    "fr": "IPv6 routé",
+    "en": "Routed IPv6",
+    "es": "IPv6 enrutado",
+    "it": "IPv6 instradato",
+    "pt": "IPv6 encaminhado",
+    "de": "IPv6-Routing"
+  },
+  "ipv6.link_local_manual": {
+    "fr": "Adresse de lien local manuelle",
+    "en": "Manual link-local address",
+    "es": "Dirección local manual",
+    "it": "Indirizzo locale manuale",
+    "pt": "Endereço local manual",
+    "de": "Manuelle verbindungslokale Adresse"
+  },
+  "ipv6.advertise_prefix": {
+    "fr": "Préfixe /64 annoncé",
+    "en": "Advertised /64 prefix",
+    "es": "Prefijo /64 anunciado",
+    "it": "Prefisso /64 annunciato",
+    "pt": "Prefixo /64 anunciado",
+    "de": "Angekündigtes /64-Präfix"
+  },
+  "ipv6.slaac": {
+    "fr": "Configuration automatique (SLAAC)",
+    "en": "Automatic configuration (SLAAC)",
+    "es": "Configuración automática (SLAAC)",
+    "it": "Configurazione automatica (SLAAC)",
+    "pt": "Configuração automática (SLAAC)",
+    "de": "Automatische Konfiguration (SLAAC)"
+  },
+  "ipv6.forwarding": {
+    "fr": "Activer le transfert IPv6",
+    "en": "Enable IPv6 forwarding",
+    "es": "Activar el reenvío IPv6",
+    "it": "Abilita l’inoltro IPv6",
+    "pt": "Ativar o encaminhamento IPv6",
+    "de": "IPv6-Weiterleitung aktivieren"
+  },
+  "ipv6.gateway": {
+    "fr": "Passerelle IPv6 de lien local",
+    "en": "IPv6 link-local gateway",
+    "es": "Puerta de enlace IPv6 local",
+    "it": "Gateway IPv6 locale",
+    "pt": "Gateway IPv6 de ligação local",
+    "de": "Verbindungslokales IPv6-Gateway"
+  },
+  "ipv6.learned_gateway": {
+    "fr": "Routeur IPv6 appris",
+    "en": "Learned IPv6 router",
+    "es": "Router IPv6 aprendido",
+    "it": "Router IPv6 appreso",
+    "pt": "Router IPv6 aprendido",
+    "de": "Erlernter IPv6-Router"
+  },
+  "ipv6.learned_address": {
+    "fr": "Adresse SLAAC",
+    "en": "SLAAC address",
+    "es": "Dirección SLAAC",
+    "it": "Indirizzo SLAAC",
+    "pt": "Endereço SLAAC",
+    "de": "SLAAC-Adresse"
+  },
+  "ipv6.static_routes": {
+    "fr": "Routes statiques IPv6",
+    "en": "Static IPv6 routes",
+    "es": "Rutas estáticas IPv6",
+    "it": "Route statiche IPv6",
+    "pt": "Rotas estáticas IPv6",
+    "de": "Statische IPv6-Routen"
+  },
+  "ipv6.routes_syntax": {
+    "fr": "Une route par ligne. Réseau/préfixe, passerelle (ou -), interface.",
+    "en": "One route per line. Network/prefix, gateway (or -), interface.",
+    "es": "Una ruta por línea. Red/prefijo, puerta de enlace (o -), interfaz.",
+    "it": "Una rotta per riga. Rete/prefisso, gateway (o -), interfaccia.",
+    "pt": "Uma rota por linha. Rede/prefixo, gateway (ou -), interface.",
+    "de": "Eine Route pro Zeile. Netz/Präfix, Gateway (oder -), Schnittstelle."
+  },
+  "ipv6.invalid_link_local": {
+    "fr": "Adresse de lien local invalide",
+    "en": "Invalid link-local address",
+    "es": "Dirección local no válida",
+    "it": "Indirizzo locale non valido",
+    "pt": "Endereço local inválido",
+    "de": "Ungültige verbindungslokale Adresse"
+  },
+  "ipv6.invalid_advertisement": {
+    "fr": "Configuration d’annonce IPv6 invalide",
+    "en": "Invalid IPv6 advertisement configuration",
+    "es": "Configuración de anuncio IPv6 no válida",
+    "it": "Configurazione dell’annuncio IPv6 non valida",
+    "pt": "Configuração de anúncio IPv6 inválida",
+    "de": "Ungültige IPv6-Ankündigungskonfiguration"
+  },
+  "ipv6.invalid_route": {
+    "fr": "Route IPv6 ou passerelle invalide",
+    "en": "Invalid IPv6 route or gateway",
+    "es": "Ruta IPv6 o puerta de enlace no válida",
+    "it": "Rotta IPv6 o gateway non valido",
+    "pt": "Rota IPv6 ou gateway inválido",
+    "de": "Ungültige IPv6-Route oder ungültiges Gateway"
+  },
+  "ipv6.dad.conflict": {
+    "fr": "Adresse automatique déjà utilisée",
+    "en": "Automatic address already in use",
+    "es": "Dirección automática ya en uso",
+    "it": "Indirizzo automatico già in uso",
+    "pt": "Endereço automático já em uso",
+    "de": "Automatische Adresse wird bereits verwendet"
+  },
+  "story_slaac_configured": {
+    "fr": "{device} adopte l’adresse {address} après le contrôle de doublon.",
+    "en": "{device} adopts {address} after checking for duplicates.",
+    "es": "{device} adopta {address} después de comprobar que no está duplicada.",
+    "it": "{device} adotta {address} dopo il controllo dei duplicati.",
+    "pt": "{device} adota {address} após verificar se o endereço está duplicado.",
+    "de": "{device} übernimmt {address} nach der Prüfung auf Duplikate."
+  },
+  "story_slaac_conflict": {
+    "fr": "{device} détecte que l’adresse {address} est déjà utilisée.",
+    "en": "{device} detects that {address} is already in use.",
+    "es": "{device} detecta que {address} ya se está utilizando.",
+    "it": "{device} rileva che {address} è già in uso.",
+    "pt": "{device} deteta que {address} já está em uso.",
+    "de": "{device} erkennt, dass {address} bereits verwendet wird."
+  },
   "ipv6.configured": {
     "fr": "Adresses IPv6 statiques",
     "en": "Static IPv6 addresses",
@@ -1574,6 +2006,126 @@
     "it": "Configurazione STP",
     "pt": "Configuração STP",
     "de": "STP-Konfiguration"
+  },
+  "switch.demo": {
+    "fr": "Démonstration bornée des boucles",
+    "en": "Bounded loop demonstration",
+    "es": "Demostración limitada de bucles",
+    "it": "Dimostrazione limitata dei cicli",
+    "pt": "Demonstração limitada de ciclos",
+    "de": "Begrenzte Schleifendemonstration"
+  },
+  "switch.demo_limit": {
+    "fr": "Limite de la démonstration de boucle atteinte",
+    "en": "Loop demonstration limit reached",
+    "es": "Límite de la demostración de bucle alcanzado",
+    "it": "Limite della dimostrazione del ciclo raggiunto",
+    "pt": "Limite da demonstração de ciclo atingido",
+    "de": "Grenze der Schleifendemonstration erreicht"
+  },
+  "switch.demo_incompatible": {
+    "fr": "La démonstration exige un réseau câblé sans modem ni arbre couvrant",
+    "en": "Loop demonstration requires a wired network without modems or spanning tree",
+    "es": "La demostración requiere una red cableada sin módems ni árbol de expansión",
+    "it": "La dimostrazione richiede una rete cablata senza modem né albero di copertura",
+    "pt": "A demonstração requer uma rede cabeada sem modems nem árvore de abrangência",
+    "de": "Die Demonstration erfordert ein kabelgebundenes Netz ohne Modems und Spannbaum"
+  },
+  "stp.enable_rstp": {
+    "fr": "Activer RSTP (802.1w)",
+    "en": "Enable RSTP (802.1w)",
+    "es": "Activar RSTP (802.1w)",
+    "it": "Attiva RSTP (802.1w)",
+    "pt": "Ativar RSTP (802.1w)",
+    "de": "RSTP (802.1w) aktivieren"
+  },
+  "stp.edge": {
+    "fr": "Port d’extrémité",
+    "en": "Edge port",
+    "es": "Puerto de borde",
+    "it": "Porta di estremità",
+    "pt": "Porta de borda",
+    "de": "Randport"
+  },
+  "stp.role.alternate": {
+    "fr": "Alternatif",
+    "en": "Alternate",
+    "es": "Alternativo",
+    "it": "Alternativo",
+    "pt": "Alternativo",
+    "de": "Alternativ"
+  },
+  "stp.state.discarding": {
+    "fr": "Rejet",
+    "en": "Discarding",
+    "es": "Descarte",
+    "it": "Scarto",
+    "pt": "Descarte",
+    "de": "Verwerfen"
+  },
+  "validation.invalid_stp_edge": {
+    "fr": "Port d’extrémité RSTP invalide",
+    "en": "Invalid RSTP edge port",
+    "es": "Puerto de borde RSTP no válido",
+    "it": "Porta di estremità RSTP non valida",
+    "pt": "Porta de borda RSTP inválida",
+    "de": "Ungültiger RSTP-Randport"
+  },
+  "vlan.router_subinterfaces": {
+    "fr": "Sous-interfaces 802.1Q",
+    "en": "802.1Q subinterfaces",
+    "es": "Subinterfaces 802.1Q",
+    "it": "Sottointerfacce 802.1Q",
+    "pt": "Subinterfaces 802.1Q",
+    "de": "802.1Q-Subschnittstellen"
+  },
+  "vlan.router_requires_ipv4": {
+    "fr": "Configurer une interface Ethernet IPv4 statique sans câble.",
+    "en": "Configure an uncabled static IPv4 Ethernet interface.",
+    "es": "Configura una interfaz Ethernet IPv4 estática sin cable.",
+    "it": "Configura un’interfaccia Ethernet IPv4 statica senza cavo.",
+    "pt": "Configurar uma interface Ethernet IPv4 estática sem cabo.",
+    "de": "Eine unverkabelte Ethernet-Schnittstelle mit statischem IPv4 konfigurieren."
+  },
+  "vlan.logical_interface": {
+    "fr": "Interface logique",
+    "en": "Logical interface",
+    "es": "Interfaz lógica",
+    "it": "Interfaccia logica",
+    "pt": "Interface lógica",
+    "de": "Logische Schnittstelle"
+  },
+  "vlan.physical_interface": {
+    "fr": "Interface physique",
+    "en": "Physical interface",
+    "es": "Interfaz física",
+    "it": "Interfaccia fisica",
+    "pt": "Interface física",
+    "de": "Physische Schnittstelle"
+  },
+  "vlan.remove_subinterface": {
+    "fr": "Retirer l’association VLAN",
+    "en": "Remove VLAN association",
+    "es": "Quitar la asociación VLAN",
+    "it": "Rimuovi l’associazione VLAN",
+    "pt": "Remover a associação VLAN",
+    "de": "VLAN-Zuordnung entfernen"
+  },
+  "vlan.tagged_bridge": {
+    "fr": "Transport de VLAN",
+    "en": "VLAN transport",
+    "es": "Transporte de VLAN",
+    "it": "Trasporto VLAN",
+    "pt": "Transporte de VLAN",
+    "de": "VLAN-Transport"
+  },
+  "vlan.bridge_enable": {
+    "fr": "Autoriser les étiquettes 802.1Q (pont v2)",
+    "en": "Allow 802.1Q tags (bridge v2)",
+    "es": "Permitir etiquetas 802.1Q (puente v2)",
+    "it": "Consenti tag 802.1Q (ponte v2)",
+    "pt": "Permitir etiquetas 802.1Q (ponte v2)",
+    "de": "802.1Q-Tags erlauben (Brücke v2)"
   },
   "stp.enable": {
     "fr": "Activer STP sur ce projet",
@@ -2959,6 +3511,38 @@
     "pt": "Encaminhar pacotes IPv4",
     "de": "IPv4-Pakete weiterleiten"
   },
+  "link_state_enable": {
+    "fr": "Activer le routage à état de liens",
+    "en": "Enable link-state routing",
+    "es": "Activar enrutamiento de estado de enlace",
+    "it": "Abilita il routing a stato di collegamento",
+    "pt": "Ativar o encaminhamento por estado de enlace",
+    "de": "Link-State-Routing aktivieren"
+  },
+  "link_state_cost": {
+    "fr": "Coût",
+    "en": "Cost",
+    "es": "Coste",
+    "it": "Costo",
+    "pt": "Custo",
+    "de": "Kosten"
+  },
+  "link_state_timers": {
+    "fr": "Hello chaque seconde, expiration du voisin en 3 s, renouvellement de l’annonce en 4 s.",
+    "en": "Hello every 1 s, neighbor expires after 3 s, advertisement refreshes every 4 s.",
+    "es": "Hello cada 1 s, vecino expira a los 3 s, anuncio renovado cada 4 s.",
+    "it": "Hello ogni 1 s, vicino in scadenza dopo 3 s, annuncio rinnovato ogni 4 s.",
+    "pt": "Hello a cada 1 s, vizinho expira após 3 s, anúncio renovado a cada 4 s.",
+    "de": "Hello jede Sekunde, Nachbar verfällt nach 3 s, Ankündigung alle 4 s erneuert."
+  },
+  "link_state.invalid_config": {
+    "fr": "Le routage à état de liens exige un routeur IPv4 avec transfert actif et des coûts de 1 à 100.",
+    "en": "Link-state routing requires an IPv4 router with forwarding enabled and costs from 1 to 100.",
+    "es": "El estado de enlace requiere un router IPv4 con reenvío activo y costes de 1 a 100.",
+    "it": "Il routing a stato di collegamento richiede un router IPv4 con inoltro attivo e costi da 1 a 100.",
+    "pt": "O estado de enlace requer um router IPv4 com encaminhamento ativo e custos de 1 a 100.",
+    "de": "Link-State-Routing erfordert einen IPv4-Router mit aktiver Weiterleitung und Kosten von 1 bis 100."
+  },
   "enable_rip": {
     "fr": "Routage automatique RIP",
     "en": "Automatic RIP routing",
@@ -3046,6 +3630,14 @@
     "it": "Predefinita",
     "pt": "Padrão",
     "de": "Standard"
+  },
+  "route_link_state": {
+    "fr": "État de liens",
+    "en": "Link state",
+    "es": "Estado de enlace",
+    "it": "Stato di collegamento",
+    "pt": "Estado de enlace",
+    "de": "Link-State"
   },
   "route_rip": {
     "fr": "Apprise par RIP",
@@ -3631,6 +4223,222 @@
     "pt": "Nenhum servidor DNS configurado",
     "de": "Kein DNS-Server konfiguriert"
   },
+  "tls_warning": {
+    "fr": "HTTPS pédagogique à primitives jouets · sans protection réelle",
+    "en": "Classroom HTTPS with toy cryptography · no real protection",
+    "es": "HTTPS didáctico con criptografía de juguete · sin protección real",
+    "it": "HTTPS didattico con crittografia giocattolo · senza protezione reale",
+    "pt": "HTTPS didático com criptografia de brinquedo · sem proteção real",
+    "de": "Lern-HTTPS mit Spielzeugkryptografie · ohne echten Schutz"
+  },
+  "tls_pending": {
+    "fr": "Vérification du certificat",
+    "en": "Checking certificate",
+    "es": "Verificando el certificado",
+    "it": "Verifica del certificato",
+    "pt": "A verificar o certificado",
+    "de": "Zertifikat wird geprüft"
+  },
+  "tls_established": {
+    "fr": "Session pédagogique établie",
+    "en": "Classroom session established",
+    "es": "Sesión didáctica establecida",
+    "it": "Sessione didattica stabilita",
+    "pt": "Sessão didática estabelecida",
+    "de": "Lernsitzung aufgebaut"
+  },
+  "tls_certificate": {
+    "fr": "Certificat HTTPS",
+    "en": "HTTPS certificate",
+    "es": "Certificado HTTPS",
+    "it": "Certificato HTTPS",
+    "pt": "Certificado HTTPS",
+    "de": "HTTPS-Zertifikat"
+  },
+  "tls_private_exponent": {
+    "fr": "Exposant privé jouet",
+    "en": "Toy private exponent",
+    "es": "Exponente privado de juguete",
+    "it": "Esponente privato giocattolo",
+    "pt": "Expoente privado de brinquedo",
+    "de": "Privater Spielzeugexponent"
+  },
+  "tls_public_exponent": {
+    "fr": "Exposant public jouet",
+    "en": "Toy public exponent",
+    "es": "Exponente público de juguete",
+    "it": "Esponente pubblico giocattolo",
+    "pt": "Expoente público de brinquedo",
+    "de": "Öffentlicher Spielzeugexponent"
+  },
+  "tls_trust": {
+    "fr": "Autorités HTTPS de confiance",
+    "en": "Trusted HTTPS authorities",
+    "es": "Autoridades HTTPS de confianza",
+    "it": "Autorità HTTPS attendibili",
+    "pt": "Autoridades HTTPS de confiança",
+    "de": "Vertrauenswürdige HTTPS-Stellen"
+  },
+  "tls_issuer": {
+    "fr": "Identifiant de l’autorité",
+    "en": "Authority identifier",
+    "es": "Identificador de la autoridad",
+    "it": "Identificativo dell’autorità",
+    "pt": "Identificador da autoridade",
+    "de": "Kennung der Zertifizierungsstelle"
+  },
+  "tls_modulus": {
+    "fr": "Module de la clé jouet",
+    "en": "Toy key modulus",
+    "es": "Módulo de la clave de juguete",
+    "it": "Modulo della chiave giocattolo",
+    "pt": "Módulo da chave de brinquedo",
+    "de": "Modul des Spielzeugschlüssels"
+  },
+  "tls_store_authority": {
+    "fr": "Enregistrer l’autorité",
+    "en": "Save authority",
+    "es": "Guardar la autoridad",
+    "it": "Salva autorità",
+    "pt": "Guardar a autoridade",
+    "de": "Zertifizierungsstelle speichern"
+  },
+  "tls_ciphertext": {
+    "fr": "Données chiffrées",
+    "en": "Encrypted data",
+    "es": "Datos cifrados",
+    "it": "Dati cifrati",
+    "pt": "Dados cifrados",
+    "de": "Verschlüsselte Daten"
+  },
+  "tls_plaintext": {
+    "fr": "Données en clair",
+    "en": "Plaintext data",
+    "es": "Datos en claro",
+    "it": "Dati in chiaro",
+    "pt": "Dados em texto simples",
+    "de": "Klartextdaten"
+  },
+  "tls_reveal_key": {
+    "fr": "Révéler la clé de session jouet",
+    "en": "Reveal the toy session key",
+    "es": "Revelar la clave de sesión de juguete",
+    "it": "Mostra la chiave di sessione giocattolo",
+    "pt": "Revelar a chave de sessão de brinquedo",
+    "de": "Spielzeug-Sitzungsschlüssel anzeigen"
+  },
+  "tls.invalid_trust": {
+    "fr": "Magasin de confiance invalide",
+    "en": "Invalid trust store",
+    "es": "Almacén de confianza no válido",
+    "it": "Archivio di fiducia non valido",
+    "pt": "Repositório de confiança inválido",
+    "de": "Ungültiger Vertrauensspeicher"
+  },
+  "tls.invalid_certificate": {
+    "fr": "Certificat pédagogique invalide",
+    "en": "Invalid classroom certificate",
+    "es": "Certificado didáctico no válido",
+    "it": "Certificato didattico non valido",
+    "pt": "Certificado didático inválido",
+    "de": "Ungültiges Lernzertifikat"
+  },
+  "tls.name_mismatch": {
+    "fr": "Le nom demandé diffère du nom du certificat",
+    "en": "The requested name differs from the certificate name",
+    "es": "El nombre solicitado difiere del nombre del certificado",
+    "it": "Il nome richiesto non coincide con quello del certificato",
+    "pt": "O nome pedido difere do nome do certificado",
+    "de": "Der angeforderte Name weicht vom Zertifikatsnamen ab"
+  },
+  "tls.not_yet_valid": {
+    "fr": "Le certificat n’est pas encore valide",
+    "en": "The certificate is not yet valid",
+    "es": "El certificado aún no es válido",
+    "it": "Il certificato non è ancora valido",
+    "pt": "O certificado ainda não é válido",
+    "de": "Das Zertifikat ist noch nicht gültig"
+  },
+  "tls.expired": {
+    "fr": "Le certificat a expiré",
+    "en": "The certificate has expired",
+    "es": "El certificado ha caducado",
+    "it": "Il certificato è scaduto",
+    "pt": "O certificado expirou",
+    "de": "Das Zertifikat ist abgelaufen"
+  },
+  "tls.unknown_issuer": {
+    "fr": "L’autorité du certificat n’est pas reconnue",
+    "en": "The certificate authority is not trusted",
+    "es": "La autoridad del certificado no es de confianza",
+    "it": "L’autorità del certificato non è attendibile",
+    "pt": "A autoridade do certificado não é de confiança",
+    "de": "Der Zertifizierungsstelle wird nicht vertraut"
+  },
+  "tls.invalid_signature": {
+    "fr": "La signature jouet est invalide",
+    "en": "The toy signature is invalid",
+    "es": "La firma de juguete no es válida",
+    "it": "La firma giocattolo non è valida",
+    "pt": "A assinatura de brinquedo é inválida",
+    "de": "Die Spielzeugsignatur ist ungültig"
+  },
+  "tls.invalid_handshake": {
+    "fr": "Échange HTTPS pédagogique invalide",
+    "en": "Invalid classroom HTTPS handshake",
+    "es": "Intercambio HTTPS didáctico no válido",
+    "it": "Handshake HTTPS didattico non valido",
+    "pt": "Negociação HTTPS didática inválida",
+    "de": "Ungültiger Lern-HTTPS-Verbindungsaufbau"
+  },
+  "tls.message_too_large": {
+    "fr": "Le message dépasse la taille autorisée",
+    "en": "The message exceeds the size limit",
+    "es": "El mensaje supera el tamaño permitido",
+    "it": "Il messaggio supera la dimensione consentita",
+    "pt": "A mensagem excede o tamanho permitido",
+    "de": "Die Nachricht überschreitet das Größenlimit"
+  },
+  "tls.peer_alert": {
+    "fr": "Le correspondant a refusé la session",
+    "en": "The peer refused the session",
+    "es": "El otro extremo rechazó la sesión",
+    "it": "Il peer ha rifiutato la sessione",
+    "pt": "O outro extremo recusou a sessão",
+    "de": "Die Gegenstelle hat die Sitzung abgelehnt"
+  },
+  "tls.connection_closed": {
+    "fr": "Connexion fermée avant la fin de l’échange HTTPS",
+    "en": "Connection closed before the HTTPS exchange completed",
+    "es": "Conexión cerrada antes de completar el intercambio HTTPS",
+    "it": "Connessione chiusa prima della fine dello scambio HTTPS",
+    "pt": "Ligação fechada antes do fim da troca HTTPS",
+    "de": "Verbindung vor Abschluss des HTTPS-Austauschs geschlossen"
+  },
+  "tls.timeout": {
+    "fr": "L’échange HTTPS a expiré",
+    "en": "The HTTPS exchange timed out",
+    "es": "El intercambio HTTPS ha agotado el tiempo",
+    "it": "Lo scambio HTTPS è scaduto",
+    "pt": "A troca HTTPS excedeu o tempo limite",
+    "de": "Zeitüberschreitung beim HTTPS-Austausch"
+  },
+  "dns_records_advanced_hint": {
+    "fr": "Enregistrements A, MX, NS, CNAME, PTR et TXT. Les noms sont insensibles à la casse.",
+    "en": "A, MX, NS, CNAME, PTR, and TXT records. Names are case-insensitive.",
+    "es": "Registros A, MX, NS, CNAME, PTR y TXT. Los nombres no distinguen mayúsculas.",
+    "it": "Record A, MX, NS, CNAME, PTR e TXT. I nomi non distinguono maiuscole e minuscole.",
+    "pt": "Registos A, MX, NS, CNAME, PTR e TXT. Os nomes não distinguem maiúsculas.",
+    "de": "A-, MX-, NS-, CNAME-, PTR- und TXT-Einträge. Groß- und Kleinschreibung ist bei Namen unerheblich."
+  },
+  "dns_negative_ttl": {
+    "fr": "TTL du cache négatif (s, 0 = désactivé)",
+    "en": "Negative cache TTL (s, 0 = off)",
+    "es": "TTL de la caché negativa (s, 0 = desactivada)",
+    "it": "TTL della cache negativa (s, 0 = disattivata)",
+    "pt": "TTL da cache negativa (s, 0 = desativada)",
+    "de": "TTL des Negativcaches (s, 0 = aus)"
+  },
   "dns.nxdomain": {
     "fr": "Nom DNS inexistant",
     "en": "DNS name does not exist",
@@ -3782,6 +4590,30 @@
     "it": "Rete privata LAN/WAN",
     "pt": "Rede privada LAN/WAN",
     "de": "Privates LAN/WAN-Netzwerk"
+  },
+  "nat.hairpin_route": {
+    "fr": "La route du bouclage doit rester sur le LAN",
+    "en": "The hairpin route must stay on the LAN",
+    "es": "La ruta de bucle debe permanecer en la LAN",
+    "it": "La rotta hairpin deve restare sulla LAN",
+    "pt": "A rota de retorno tem de permanecer na LAN",
+    "de": "Die Hairpin-Route muss im LAN bleiben"
+  },
+  "nat_hairpin_option": {
+    "fr": "Bouclage NAT",
+    "en": "Hairpin NAT",
+    "es": "NAT de bucle interno",
+    "it": "NAT hairpin",
+    "pt": "NAT de retorno",
+    "de": "Hairpin-NAT"
+  },
+  "nat_tcp_release": {
+    "fr": "Libérer les entrées NAT à la fermeture TCP",
+    "en": "Release NAT mappings when TCP closes",
+    "es": "Liberar las asignaciones NAT al cerrar TCP",
+    "it": "Libera le mappature NAT alla chiusura di TCP",
+    "pt": "Libertar os mapeamentos NAT ao fechar o TCP",
+    "de": "NAT-Zuordnungen beim TCP-Verbindungsabbau freigeben"
   },
   "nat_enable": {
     "fr": "Activer le NAT",
@@ -6239,6 +7071,22 @@
     "pt": "Exportar PNG…",
     "de": "PNG exportieren…"
   },
+  "export_svg": {
+    "fr": "Exporter en SVG…",
+    "en": "Export SVG…",
+    "es": "Exportar SVG…",
+    "it": "Esporta SVG…",
+    "pt": "Exportar SVG…",
+    "de": "SVG exportieren…"
+  },
+  "svg_saved": {
+    "fr": "SVG enregistré",
+    "en": "SVG saved",
+    "es": "SVG guardado",
+    "it": "SVG salvato",
+    "pt": "SVG salvo",
+    "de": "SVG gespeichert"
+  },
   "png_content_hint": {
     "fr": "L’image contient le réseau et les annotations appliquées. Les panneaux et les brouillons sont exclus.",
     "en": "The image contains the network and applied annotations. Panels and drafts are excluded.",
@@ -8407,6 +9255,22 @@
     "pt": "Servidor echo personalizado",
     "de": "Eigener Echo-Server"
   },
+  "extension_transform": {
+    "fr": "Transformations jouets",
+    "en": "Toy transformations",
+    "es": "Transformaciones de juguete",
+    "it": "Trasformazioni giocattolo",
+    "pt": "Transformações de brinquedo",
+    "de": "Spielzeug-Transformationen"
+  },
+  "extension.transform_failed": {
+    "fr": "La transformation jouet a échoué",
+    "en": "The toy transformation failed",
+    "es": "La transformación de juguete ha fallado",
+    "it": "La trasformazione giocattolo non è riuscita",
+    "pt": "A transformação de brinquedo falhou",
+    "de": "Die Spielzeug-Transformation ist fehlgeschlagen"
+  },
   "extension_tcp_server": {
     "fr": "Serveur TCP personnalisé",
     "en": "Custom TCP server",
@@ -8695,6 +9559,166 @@
     "pt": "Alojar",
     "de": "Sitzung starten"
   },
+  "collab.host_classroom": {
+    "fr": "Héberger une classe protégée",
+    "en": "Host a protected classroom",
+    "es": "Alojar una clase protegida",
+    "it": "Ospita una classe protetta",
+    "pt": "Alojar uma turma protegida",
+    "de": "Geschützten Klassenraum starten"
+  },
+  "collab.copy_invitation": {
+    "fr": "Copier l’invitation protégée",
+    "en": "Copy protected invitation",
+    "es": "Copiar invitación protegida",
+    "it": "Copia l’invito protetto",
+    "pt": "Copiar convite protegido",
+    "de": "Geschützte Einladung kopieren"
+  },
+  "collab.protection_required": {
+    "fr": "Rejoignez une classe avec une invitation protégée pour utiliser cette fonction.",
+    "en": "Join a classroom with a protected invitation to use this feature.",
+    "es": "Únete a una clase con una invitación protegida para usar esta función.",
+    "it": "Entra in una classe con un invito protetto per usare questa funzione.",
+    "pt": "Entre numa turma com um convite protegido para usar esta função.",
+    "de": "Für diese Funktion benötigen Sie eine geschützte Einladung zum Klassenraum."
+  },
+  "collab.simulation_locked": {
+    "fr": "L’hôte diffuse une simulation. Les modifications du projet reprendront à la fin de la diffusion.",
+    "en": "The host is sharing a simulation. Project editing resumes when sharing ends.",
+    "es": "El anfitrión comparte una simulación. La edición del proyecto se reanudará al finalizar.",
+    "it": "L’host condivide una simulazione. La modifica del progetto riprenderà al termine.",
+    "pt": "O anfitrião está a partilhar uma simulação. A edição do projeto será retomada no fim.",
+    "de": "Der Host überträgt eine Simulation. Danach kann das Projekt wieder bearbeitet werden."
+  },
+  "collab.follow": {
+    "fr": "Suivre l’enseignant",
+    "en": "Follow the teacher",
+    "es": "Seguir al docente",
+    "it": "Segui l’insegnante",
+    "pt": "Seguir o professor",
+    "de": "Lehrkraft folgen"
+  },
+  "collab.observer_role": {
+    "fr": "Observation en lecture seule",
+    "en": "Read-only observation",
+    "es": "Observación de solo lectura",
+    "it": "Osservazione in sola lettura",
+    "pt": "Observação só de leitura",
+    "de": "Beobachtung ohne Schreibzugriff"
+  },
+  "collab.observer_read_only": {
+    "fr": "Quittez le suivi pour modifier le projet ou lancer un essai local.",
+    "en": "Leave observation to edit the project or run a local test.",
+    "es": "Sal de la observación para editar el proyecto o iniciar una prueba local.",
+    "it": "Esci dall’osservazione per modificare il progetto o avviare una prova locale.",
+    "pt": "Saia da observação para editar o projeto ou iniciar um teste local.",
+    "de": "Verlassen Sie die Beobachtung, um das Projekt zu bearbeiten oder lokal zu testen."
+  },
+  "collab.broadcast": {
+    "fr": "Diffuser cette simulation",
+    "en": "Share this simulation",
+    "es": "Compartir esta simulación",
+    "it": "Condividi questa simulazione",
+    "pt": "Partilhar esta simulação",
+    "de": "Diese Simulation übertragen"
+  },
+  "collab.shared_simulation": {
+    "fr": "Simulation de l’hôte",
+    "en": "Host simulation",
+    "es": "Simulación del anfitrión",
+    "it": "Simulazione dell’host",
+    "pt": "Simulação do anfitrião",
+    "de": "Simulation des Hosts"
+  },
+  "collab.simulation_running": {
+    "fr": "En cours",
+    "en": "Running",
+    "es": "En marcha",
+    "it": "In esecuzione",
+    "pt": "Em execução",
+    "de": "Läuft"
+  },
+  "collab.simulation_paused": {
+    "fr": "En pause",
+    "en": "Paused",
+    "es": "En pausa",
+    "it": "In pausa",
+    "pt": "Em pausa",
+    "de": "Pausiert"
+  },
+  "collab.projection_refused": {
+    "fr": "La projection de la simulation a été refusée.",
+    "en": "The simulation projection was rejected.",
+    "es": "Se rechazó la proyección de la simulación.",
+    "it": "La proiezione della simulazione è stata rifiutata.",
+    "pt": "A projeção da simulação foi recusada.",
+    "de": "Die Simulationsansicht wurde abgelehnt."
+  },
+  "collab.hand_in_report": {
+    "fr": "Remettre le rapport de mission",
+    "en": "Hand in the mission report",
+    "es": "Entregar el informe de misión",
+    "it": "Consegna il rapporto della missione",
+    "pt": "Entregar o relatório da missão",
+    "de": "Missionsbericht abgeben"
+  },
+  "collab.report_delivered": {
+    "fr": "Rapport remis à l’hôte.",
+    "en": "Report delivered to the host.",
+    "es": "Informe entregado al anfitrión.",
+    "it": "Rapporto consegnato all’host.",
+    "pt": "Relatório entregue ao anfitrião.",
+    "de": "Bericht an den Host übermittelt."
+  },
+  "collab.received_reports": {
+    "fr": "Rapports reçus",
+    "en": "Reports received",
+    "es": "Informes recibidos",
+    "it": "Rapporti ricevuti",
+    "pt": "Relatórios recebidos",
+    "de": "Erhaltene Berichte"
+  },
+  "collab.no_report": {
+    "fr": "Aucun rapport de mission à remettre.",
+    "en": "There is no mission report to hand in.",
+    "es": "No hay informe de misión para entregar.",
+    "it": "Non c’è un rapporto della missione da consegnare.",
+    "pt": "Não há relatório da missão para entregar.",
+    "de": "Es liegt kein Missionsbericht zur Abgabe vor."
+  },
+  "collab.report_limit": {
+    "fr": "La session a atteint sa limite de rapports.",
+    "en": "The session has reached its report limit.",
+    "es": "La sesión alcanzó su límite de informes.",
+    "it": "La sessione ha raggiunto il limite di rapporti.",
+    "pt": "A sessão atingiu o limite de relatórios.",
+    "de": "Die Sitzung hat ihre Berichtsgrenze erreicht."
+  },
+  "collab.selective_history": {
+    "fr": "Déplacements à annuler",
+    "en": "Moves to undo",
+    "es": "Movimientos que se pueden deshacer",
+    "it": "Spostamenti da annullare",
+    "pt": "Movimentos a desfazer",
+    "de": "Verschiebungen rückgängig machen"
+  },
+  "collab.undo_revision": {
+    "fr": "Annuler le déplacement de la révision {revision}",
+    "en": "Undo the move from revision {revision}",
+    "es": "Deshacer el movimiento de la revisión {revision}",
+    "it": "Annulla lo spostamento della revisione {revision}",
+    "pt": "Desfazer o movimento da revisão {revision}",
+    "de": "Verschiebung aus Revision {revision} rückgängig machen"
+  },
+  "collab.history_unsupported": {
+    "fr": "Cette modification ne peut pas être annulée séparément.",
+    "en": "This change cannot be undone separately.",
+    "es": "Este cambio no se puede deshacer por separado.",
+    "it": "Questa modifica non si può annullare separatamente.",
+    "pt": "Esta alteração não pode ser desfeita em separado.",
+    "de": "Diese Änderung lässt sich nicht einzeln rückgängig machen."
+  },
   "collab.join": {
     "fr": "Rejoindre",
     "en": "Join",
@@ -8736,20 +9760,20 @@
     "de": "Sitzungsname"
   },
   "collab.code": {
-    "fr": "Code temporaire",
-    "en": "Temporary code",
-    "es": "Código temporal",
-    "it": "Codice temporaneo",
-    "pt": "Código temporário",
-    "de": "Temporärer Code"
+    "fr": "Code d’équipe ou invitation de classe",
+    "en": "Team code or classroom invitation",
+    "es": "Código de equipo o invitación de clase",
+    "it": "Codice di squadra o invito alla classe",
+    "pt": "Código de equipa ou convite de turma",
+    "de": "Teamcode oder Einladung zum Klassenraum"
   },
   "collab.local_notice": {
-    "fr": "Réseau local, sans chiffrement. Choisissez un pseudonyme sans nom ni prénom.",
-    "en": "Local network without encryption. Choose a nickname without your real name.",
-    "es": "Red local sin cifrado. Usa un alias sin tu nombre real.",
-    "it": "Rete locale senza cifratura. Scegli un pseudonimo senza il tuo vero nome.",
-    "pt": "Rede local sem cifragem. Use um pseudónimo sem o seu nome real.",
-    "de": "Lokales Netz ohne Verschlüsselung. Wählen Sie einen Namen ohne Vor- oder Nachnamen."
+    "fr": "Réseau local. Les sessions d’équipe utilisent un code sans chiffrement. Pour la classe protégée, utilisez une invitation. Choisissez un pseudonyme sans nom ni prénom.",
+    "en": "Local network. Team sessions use a code without encryption. For a protected classroom, use an invitation. Choose a nickname without your real name.",
+    "es": "Red local. Las sesiones de equipo usan un código sin cifrado. Para una clase protegida, usa una invitación. Usa un alias sin tu nombre real.",
+    "it": "Rete locale. Le sessioni di squadra usano un codice senza cifratura. Per una classe protetta, usa un invito. Scegli un pseudonimo senza il tuo vero nome.",
+    "pt": "Rede local. As sessões de equipa usam um código sem cifragem. Para uma turma protegida, use um convite. Use um pseudónimo sem o seu nome real.",
+    "de": "Lokales Netz. Teamsitzungen nutzen einen Code ohne Verschlüsselung. Verwenden Sie für einen geschützten Klassenraum eine Einladung. Wählen Sie einen Namen ohne Vor- oder Nachnamen."
   },
   "collab.default_name": {
     "fr": "Poste",

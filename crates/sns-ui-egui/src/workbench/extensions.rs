@@ -182,6 +182,14 @@ impl Workbench {
                             self.extensions.draft =
                                 Some(Draft::new(None, Manifest::broadcast(broadcast.into())));
                         }
+                        if self.project().schema_version >= J9_EXTENDED_PROJECT_VERSION {
+                            let label = l.text("extension_transform");
+                            if ui.button(label).clicked() {
+                                self.extensions.diagnostic = None;
+                                self.extensions.draft =
+                                    Some(Draft::new(None, Manifest::caesar(label.into())));
+                            }
+                        }
                     });
                     for entry in self.extension_catalogue().to_vec() {
                         ui.push_id(entry.id.as_str(), |ui| {
@@ -248,6 +256,7 @@ pub(super) fn capability_key(capability: Capability) -> &'static str {
         Capability::Http => "extension_virtual_http",
         Capability::ReadFiles => "extension_files",
         Capability::Events => "extension_events",
+        Capability::Transform => "extension_transform",
     }
 }
 
@@ -261,11 +270,13 @@ fn role_key(role: Role) -> &'static str {
 
 fn draft_ui(ui: &mut egui::Ui, l: Language, draft: &mut Draft) {
     let manifest = &mut draft.manifest;
-    ui.heading(l.text(if manifest.version == 1 {
-        role_key(manifest.role)
-    } else {
-        "extension_tcp_server"
-    }));
+    ui.heading(
+        l.text(if manifest.version >= 2 && manifest.role == Role::Server {
+            "extension_tcp_server"
+        } else {
+            role_key(manifest.role)
+        }),
+    );
     ui.horizontal(|ui| {
         let label = ui.label(l.text("extension_name"));
         ui.add(
@@ -298,6 +309,19 @@ fn draft_ui(ui: &mut egui::Ui, l: Language, draft: &mut Draft) {
                     manifest.capabilities.insert(capability);
                 } else {
                     manifest.capabilities.remove(&capability);
+                }
+            }
+        }
+        if manifest.version == EXTENSION_TRANSFORM_API_VERSION {
+            let mut enabled = manifest.capabilities.contains(&Capability::Transform);
+            if ui
+                .checkbox(&mut enabled, l.text(capability_key(Capability::Transform)))
+                .changed()
+            {
+                if enabled {
+                    manifest.capabilities.insert(Capability::Transform);
+                } else {
+                    manifest.capabilities.remove(&Capability::Transform);
                 }
             }
         }

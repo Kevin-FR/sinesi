@@ -41,6 +41,12 @@ struct GatewayDraft {
     config: GatewayConfig,
     rows: Vec<(TransportProtocol, u16, String, u16)>,
 }
+#[derive(Clone)]
+struct TrustDraft {
+    issuer: String,
+    modulus: u16,
+    exponent: u16,
+}
 fn text_match(m: &IpMatch) -> String {
     match m {
         IpMatch::Any => "*".into(),
@@ -205,9 +211,99 @@ impl Workbench {
                 .id_salt(("private-network", &host.id))
                 .show(ui, |ui| self.gateway_panel(ui, &host));
         }
+        if self.expert()
+            && (!host.network.tls_trust.is_empty()
+                || self
+                    .project()
+                    .resources
+                    .iter()
+                    .any(|resource| resource.media_type == TLS_CERTIFICATE_MEDIA_TYPE))
+        {
+            egui::CollapsingHeader::new(self.language.text("tls_trust"))
+                .id_salt(("tls-trust", &host.id))
+                .show(ui, |ui| self.tls_trust_panel(ui, &host));
+        }
         egui::CollapsingHeader::new(self.language.text("firewall"))
             .id_salt(("firewall-panel", &host.id))
             .show(ui, |ui| self.firewall_panel(ui, &host));
+    }
+    fn tls_trust_panel(&mut self, ui: &mut egui::Ui, host: &Device) {
+        let l = self.language;
+        ui.label(l.text("tls_warning"));
+        let mut edited = host.clone();
+        let store = &mut edited.network.tls_trust;
+        let mut remove = None;
+        for (issuer, key) in &*store {
+            ui.push_id(issuer, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(format!(
+                        "{} · {} / {}",
+                        issuer.as_str(),
+                        key.modulus,
+                        key.exponent
+                    ));
+                    if ui
+                        .add_enabled(
+                            self.mode == Mode::Design,
+                            egui::Button::new(l.text("delete")),
+                        )
+                        .clicked()
+                    {
+                        remove = Some(issuer.clone());
+                    }
+                });
+            });
+        }
+        if let Some(issuer) = remove {
+            store.remove(&issuer);
+        }
+        if self.mode == Mode::Design {
+            let id = egui::Id::unique(("tls-trust-draft", &host.id));
+            let mut draft = ui
+                .data_mut(|data| data.get_temp::<TrustDraft>(id))
+                .unwrap_or(TrustDraft {
+                    issuer: String::new(),
+                    modulus: 3233,
+                    exponent: 17,
+                });
+            field(ui, l.text("tls_issuer"), &mut draft.issuer);
+            ui.horizontal_wrapped(|ui| {
+                let label = ui.label(l.text("tls_modulus"));
+                ui.add(egui::DragValue::new(&mut draft.modulus).range(256..=65535))
+                    .labelled_by(label.id);
+                let label = ui.label(l.text("tls_public_exponent"));
+                ui.add(egui::DragValue::new(&mut draft.exponent).range(1..=65534))
+                    .labelled_by(label.id);
+            });
+            let issuer = Id::new(draft.issuer.trim()).ok();
+            let key = TlsPublicKey {
+                modulus: draft.modulus,
+                exponent: draft.exponent,
+            };
+            let add = issuer
+                .as_ref()
+                .is_some_and(|id| store.len() < 16 || store.contains_key(id))
+                && key.validate();
+            if ui
+                .add_enabled(add, egui::Button::new(l.text("tls_store_authority")))
+                .clicked()
+                && let Some(issuer) = issuer
+            {
+                store.insert(issuer, key);
+                draft.issuer.clear();
+            }
+            ui.data_mut(|data| data.insert_temp(id, draft));
+        }
+        if edited.network.tls_trust != host.network.tls_trust {
+            let config = self
+                .project()
+                .lan
+                .get(&host.id)
+                .cloned()
+                .unwrap_or_default();
+            self.apply(Edit::Configure(Box::new(edited.clone()), config.clone()));
+            self.draft = Some((edited, config));
+        }
     }
     pub(super) fn firewall_panel(&mut self, ui: &mut egui::Ui, host: &Device) {
         let l = self.language;
@@ -398,6 +494,13 @@ impl Workbench {
                 reset = ui.button(l.text("reload_configuration")).clicked();
             }
             ui.checkbox(&mut draft.config.nat_enabled, l.text("nat_enable"));
+            if self.expert() {
+                ui.checkbox(&mut draft.config.hairpin, l.text("nat_hairpin_option"));
+                ui.checkbox(
+                    &mut draft.config.release_tcp_on_close,
+                    l.text("nat_tcp_release"),
+                );
+            }
             let label = ui.label(l.text("nat_port_start"));
             ui.add(egui::DragValue::new(&mut draft.config.port_start).range(1..=65535))
                 .labelled_by(label.id);
@@ -473,18 +576,24 @@ impl Workbench {
                     .show(ui, |ui| {
                         for m in self.worker.view.nat.iter().filter(|m| m.device == host.id) {
                             ui.monospace(format!(
-                                "{} · {} → {} · {}{} · {} · {} µs",
+                                "{} · {} → {} · {}{} · {} · {} µs{}",
                                 format!("{:?}", m.protocol).to_uppercase(),
                                 m.internal,
                                 m.external,
                                 m.remote,
                                 m.remote_port.map(|p| format!(":{p}")).unwrap_or_default(),
-                                l.text(if m.forwarded {
+                                l.text(if m.reflection.is_some() {
+                                    "nat_hairpin_option"
+                                } else if m.forwarded {
                                     "nat_static"
                                 } else {
                                     "nat_dynamic"
                                 }),
-                                m.expires_us.0.saturating_sub(self.worker.view.now)
+                                m.expires_us.0.saturating_sub(self.worker.view.now),
+                                m.reflection
+                                    .as_ref()
+                                    .map(|public| format!(" · WAN {public}"))
+                                    .unwrap_or_default()
                             ));
                         }
                     });

@@ -1,6 +1,6 @@
-use crate::wire::*;
+use crate::{classroom::*, wire::*};
 use sha2::{Digest, Sha256};
-use sns_model::{Decimal, Diagnostic, Id};
+use sns_model::{Decimal, Diagnostic, Id, Position};
 use sns_topology::{Edit, EditScope, Editor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -27,12 +27,16 @@ struct Change {
     revision: u64,
     author: Id,
     scope: EditScope,
+    inverse_positions: Option<Vec<Position>>,
 }
 
 pub struct Host {
     editor: Editor,
     initial_revision: u64,
     participants: BTreeMap<Id, String>,
+    observers: BTreeSet<Id>,
+    projection: Option<Projection>,
+    reports: BTreeMap<(Id, Id), MissionSubmission>,
     owner: Id,
     next_participant: u64,
     leases: BTreeMap<Id, (Id, u64)>,
@@ -43,6 +47,15 @@ pub struct Host {
 }
 
 impl Host {
+    pub fn from_project(
+        project: sns_model::Project,
+        revision: u64,
+        serial: u64,
+        pseudonym: String,
+    ) -> Result<Self, Diagnostic> {
+        Self::new(Editor::replica(project, revision, serial)?, pseudonym)
+    }
+
     pub fn new(editor: Editor, pseudonym: String) -> Result<Self, Diagnostic> {
         if !valid_pseudonym(&pseudonym) {
             return Err(Diagnostic::new("collab.invalid_message", "pseudonym"));
@@ -55,6 +68,9 @@ impl Host {
             initial_revision: editor.revision(),
             editor,
             participants: BTreeMap::from([(owner.clone(), pseudonym)]),
+            observers: BTreeSet::new(),
+            projection: None,
+            reports: BTreeMap::new(),
             owner,
             next_participant: 2,
             leases: BTreeMap::new(),
@@ -86,6 +102,14 @@ impl Host {
     }
 
     pub fn join(&mut self, version: u32, request: Join) -> Result<Id, Rejected> {
+        self.admit(version, request, false)
+    }
+
+    pub fn follow(&mut self, version: u32, request: Join) -> Result<Id, Rejected> {
+        self.admit(version, request, true)
+    }
+
+    fn admit(&mut self, version: u32, request: Join, observer: bool) -> Result<Id, Rejected> {
         let project = self.editor.project();
         let code = if version != VERSION
             || request.semantic_profile != project.semantic_profile
@@ -94,21 +118,70 @@ impl Host {
             "collab.incompatible_version"
         } else if !valid_pseudonym(&request.pseudonym) {
             "collab.invalid_message"
-        } else if self.participants.len() >= MAX_PARTICIPANTS {
+        } else if self.participants.len() >= MAX_CLASSROOM_PARTICIPANTS
+            || !observer && self.participants.len() - self.observers.len() >= MAX_PARTICIPANTS
+        {
             "collab.session_full"
         } else {
             let id = participant_id(self.next_participant);
             self.next_participant += 1;
             self.participants.insert(id.clone(), request.pseudonym);
+            if observer {
+                self.observers.insert(id.clone());
+            }
             return Ok(id);
         };
         Err(self.rejection(None, code, BTreeSet::new(), None, None))
+    }
+
+    pub fn projection(&self) -> Option<&Projection> {
+        self.projection
+            .as_ref()
+            .filter(|value| value.revision.0 == self.editor.revision())
+    }
+
+    pub fn publish(&mut self, author: &Id, projection: Projection) -> Result<(), Diagnostic> {
+        if author != &self.owner
+            || !projection.follows(self.projection.as_ref(), self.editor.revision())
+        {
+            return Err(Diagnostic::new("collab.projection_refused", "projection"));
+        }
+        self.projection = Some(projection);
+        Ok(())
+    }
+
+    /// Returns true only for a newly stored report. Identity stays in session memory.
+    pub fn submit_report(
+        &mut self,
+        author: &Id,
+        report: &MissionSubmission,
+    ) -> Result<bool, &'static str> {
+        if author == &self.owner || !self.participants.contains_key(author) {
+            return Err("collab.not_joined");
+        }
+        if !report.valid() {
+            return Err("collab.invalid_message");
+        }
+        let key = (author.clone(), report.id.clone());
+        if let Some(previous) = self.reports.get(&key) {
+            return if previous == report {
+                Ok(false)
+            } else {
+                Err("collab.command_id_reused")
+            };
+        }
+        if self.reports.len() == MAX_CLASSROOM_REPORTS {
+            return Err("collab.report_limit");
+        }
+        self.reports.insert(key, report.clone());
+        Ok(true)
     }
 
     pub fn leave(&mut self, author: &Id) -> Vec<LeaseState> {
         if author == &self.owner || self.participants.remove(author).is_none() {
             return Vec::new();
         }
+        self.observers.remove(author);
         let devices = self
             .leases
             .iter()
@@ -154,6 +227,15 @@ impl Host {
         let device = request.device;
         if !self.participants.contains_key(author) {
             return Err(self.rejection(None, "collab.not_joined", BTreeSet::new(), None, None));
+        }
+        if self.observers.contains(author) {
+            return Err(self.rejection(
+                None,
+                "collab.observer_read_only",
+                BTreeSet::new(),
+                None,
+                None,
+            ));
         }
         if self.editor.project().device(&device).is_none() {
             return Err(self.rejection(
@@ -221,6 +303,9 @@ impl Host {
         if !self.participants.contains_key(author) {
             return (reject(self, "collab.not_joined"), false);
         }
+        if self.observers.contains(author) {
+            return (reject(self, "collab.observer_read_only"), false);
+        }
         let key = (author.clone(), request.command_id.clone());
         let Ok(payload) = canonical_bytes(&request) else {
             return (reject(self, "collab.invalid_message"), false);
@@ -235,6 +320,12 @@ impl Host {
             } else {
                 (reject(self, "collab.command_id_reused"), false)
             };
+        }
+        if self
+            .projection()
+            .is_some_and(|projection| projection.simulation.is_some())
+        {
+            return (reject(self, "collab.simulation_locked"), false);
         }
         if self.receipts.len() == MAX_COMMANDS {
             return (reject(self, "collab.session_command_limit"), false);
@@ -271,7 +362,16 @@ impl Host {
         {
             return Err(reject(self, "collab.session_command_limit"));
         }
-        let (mut scope, leases) = intent_scope(intent, &self.editor);
+        let (mut scope, leases, inverse) = match intent {
+            Intent::UndoSelection { revision } => {
+                let (scope, operation) = self.selective_inverse(author, request, revision.0)?;
+                (scope, BTreeSet::new(), Some(operation))
+            }
+            _ => {
+                let (scope, leases) = intent_scope(intent, &self.editor);
+                (scope, leases, None)
+            }
+        };
         if let Some(change) = self.changes.iter().rev().find(|change| {
             if change.revision <= base || matches!(intent, Intent::Move { .. }) {
                 return false;
@@ -358,18 +458,26 @@ impl Host {
                 None,
             ));
         }
-        let outcome = intent.apply(&mut self.editor).map_err(|error| {
-            let mut entities = scope.entities.clone();
-            if let Some(id) = error.target.and_then(|target| Id::new(target).ok()) {
-                entities.insert(id);
-            }
-            let code = if error.code == "resource.limit_exceeded" {
-                "collab.message_too_large"
-            } else {
-                "collab.conflict"
-            };
-            self.rejection(Some(request), code, entities, None, None)
-        })?;
+        let inverse_positions = match intent {
+            Intent::Move { .. } | Intent::Align { .. } => self.original_positions(&scope),
+            _ => None,
+        };
+        let outcome = inverse
+            .as_ref()
+            .unwrap_or(intent)
+            .apply(&mut self.editor)
+            .map_err(|error| {
+                let mut entities = scope.entities.clone();
+                if let Some(id) = error.target.and_then(|target| Id::new(target).ok()) {
+                    entities.insert(id);
+                }
+                let code = if error.code == "resource.limit_exceeded" {
+                    "collab.message_too_large"
+                } else {
+                    "collab.conflict"
+                };
+                self.rejection(Some(request), code, entities, None, None)
+            })?;
         for device in leases {
             self.renew(author, device, now_ms);
         }
@@ -380,6 +488,7 @@ impl Host {
                 revision: self.editor.revision(),
                 author: author.clone(),
                 scope,
+                inverse_positions,
             });
         }
         Ok(Accepted {
@@ -391,6 +500,72 @@ impl Host {
                 .expect("validated project serializes"),
             outcome,
         })
+    }
+
+    fn original_positions(&self, scope: &EditScope) -> Option<Vec<Position>> {
+        scope
+            .entities
+            .iter()
+            .map(|id| {
+                self.editor
+                    .project()
+                    .layout
+                    .devices
+                    .iter()
+                    .find(|p| p.device_id == *id)
+                    .cloned()
+            })
+            .collect()
+    }
+
+    #[allow(clippy::result_large_err)]
+    fn selective_inverse(
+        &self,
+        author: &Id,
+        request: &Request,
+        revision: u64,
+    ) -> Result<(EditScope, Intent), Rejected> {
+        let Some(change) = self
+            .changes
+            .iter()
+            .find(|change| change.revision == revision && revision <= request.base_revision.0)
+        else {
+            return Err(self.rejection(
+                Some(request),
+                "collab.history_unsupported",
+                BTreeSet::new(),
+                None,
+                None,
+            ));
+        };
+        let reject = |code, conflict: &Change| {
+            self.rejection(
+                Some(request),
+                code,
+                change.scope.entities.clone(),
+                Some(&conflict.author),
+                Some(conflict.revision),
+            )
+        };
+        if &change.author != author {
+            return Err(reject("collab.history_owned", change));
+        }
+        let Some(positions) = &change.inverse_positions else {
+            return Err(reject("collab.history_unsupported", change));
+        };
+        if let Some(later) = self.changes.iter().rev().find(|later| {
+            later.revision > revision
+                && (later.scope.whole_project
+                    || !change.scope.entities.is_disjoint(&later.scope.entities))
+        }) {
+            return Err(reject("collab.conflict", later));
+        }
+        Ok((
+            change.scope.clone(),
+            Intent::Move {
+                positions: positions.clone(),
+            },
+        ))
     }
 
     fn record_history(&mut self, intent: &Intent, author: &Id) {
@@ -463,7 +638,7 @@ fn intent_scope(intent: &Intent, editor: &Editor) -> (EditScope, BTreeSet<Id>) {
             }
             (scope, leases)
         }
-        Intent::Undo | Intent::Redo => (
+        Intent::Undo | Intent::Redo | Intent::UndoSelection { .. } => (
             EditScope {
                 whole_project: true,
                 ..EditScope::default()
@@ -527,7 +702,7 @@ impl Replica {
             return Err(desync());
         }
         if accepted.revision.0 != revision + 1
-            || matches!(accepted.request.intent, Intent::Undo | Intent::Redo)
+            || accepted.request.intent.requires_history_snapshot()
         {
             return Err(desync());
         }

@@ -5,11 +5,15 @@ import path from "node:path";
 
 const profile = await mkdtemp(path.join(tmpdir(), "sinesi-browser-cdp-"));
 const output = process.env.SINESI_WEB_CAPTURE ?? "/tmp/sinesi-web-chromium.png";
+const traceOutput = process.env.SINESI_WEB_TRACE_OUTPUT;
 const base = process.env.SINESI_WEB_URL ?? "http://127.0.0.1:8768/?renderer=webgl";
+const graphics = process.env.SINESI_WEB_GL_NATIVE
+    ? ["--enable-gpu", "--use-angle=metal"]
+    : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const chrome = spawn(process.env.SINESI_CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", [
     "--headless", "--remote-debugging-port=0", "--no-first-run",
     "--disable-background-networking", "--disable-component-update",
-    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--window-size=1440,900",
+    ...graphics, "--window-size=1440,900",
     "--user-data-dir=" + profile, "about:blank",
 ]);
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -62,10 +66,12 @@ try {
     let status;
     while (Date.now() - start < 45000) {
         await sleep(200);
-        status = await evaluate("document.documentElement.dataset.workbench ?? null");
+        status = traceOutput
+            ? await evaluate("document.getElementById('trace')?.dataset.status ?? null")
+            : await evaluate("document.documentElement.dataset.workbench ?? null");
         if (status) break;
     }
-    console.log(JSON.stringify({
+    if (!traceOutput || status !== "ready") console.log(JSON.stringify({
         status, title: await evaluate("document.title"),
         message: await evaluate("document.getElementById('message')?.textContent"),
         size: await evaluate("[document.getElementById('workbench')?.width,document.getElementById('workbench')?.height]"),
@@ -73,7 +79,10 @@ try {
         exceptions: events.filter(item => item.method === "Runtime.exceptionThrown").map(item => item.params.exceptionDetails.text),
         requests: events.filter(item => item.method === "Network.requestWillBeSent").map(item => item.params.request.url),
     }, null, 2));
-    if (status === "ready") {
+    if (traceOutput && status === "ready") {
+        const encoded = await evaluate("document.getElementById('trace').textContent");
+        await writeFile(traceOutput, Buffer.from(encoded,"base64"));
+    } else if (status === "ready") {
         await sleep(250);
         await shot(output);
         if (process.env.SINESI_WEB_KEYBOARD) {
@@ -179,15 +188,54 @@ try {
                 await shot(path.join(directory,"quota.png"));
                 await evaluate("window.restoreSinesiTestPut()");
             }
+            const coldOffline = process.env.SINESI_WEB_PWA;
+            if (coldOffline) {
+                let controlled = false;
+                for (let attempt = 0; attempt < 100 && !controlled; attempt++) {
+                    controlled = await evaluate(
+                        'Boolean(navigator.serviceWorker.controller) && document.documentElement.dataset.offline === "ready"',
+                    );
+                    if (!controlled) await sleep(150);
+                }
+                if (!controlled) throw new Error("The offline worker did not take control.");
+                const manifest = await evaluate('fetch("./manifest.webmanifest").then(response => response.json())');
+                if (manifest.display !== "standalone" || manifest.start_url !== "./" ||
+                    !["192x192", "512x512"].every(size => manifest.icons.some(icon => icon.sizes === size))) {
+                    throw new Error("The workbench manifest is incomplete.");
+                }
+                const { installabilityErrors } = await send("Page.getInstallabilityErrors");
+                if (installabilityErrors.length) throw new Error(JSON.stringify(installabilityErrors));
+                await send("Network.emulateNetworkConditions", {
+                    offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+                });
+            }
+            const beforeReload = events.length;
             await send("Page.reload");
+            let reopened = false;
             for (let attempt=0; attempt<60; attempt++) {
                 await sleep(100);
-                if (await evaluate("document.documentElement.dataset.workbench") === "ready") break;
+                if (await evaluate("document.documentElement.dataset.workbench") === "ready") {
+                    reopened = true;
+                    break;
+                }
             }
+            if (!reopened) throw new Error("The workbench did not restart.");
             await sleep(400);
             await shot(path.join(directory,"reopened.png"));
             if ((await saved()) !== (await readFile(path.join(directory,filename),"utf8"))) {
                 throw new Error("A reload changed the stored document.");
+            }
+            if (coldOffline) {
+                const cached = events.slice(beforeReload)
+                    .filter(event => event.method === "Network.responseReceived" && event.params.response.fromServiceWorker)
+                    .map(event => new URL(event.params.response.url).pathname);
+                if (!cached.some(path => path.endsWith("sns_web_bg.wasm"))) {
+                    throw new Error("The workbench did not restart from the cached WebAssembly module.");
+                }
+                console.log(JSON.stringify({ installable: true, offlineReload: true, projectBytesPreserved: true, cached }));
+                await send("Network.emulateNetworkConditions", {
+                    offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+                });
             }
             if (process.env.SINESI_WEB_RECOVERY) {
                 const readDraft = () => evaluate(`new Promise((resolve,reject) => {
@@ -312,14 +360,18 @@ try {
                             await shot(path.join(directory,"document-exports.png"));
                             await click(501,376);
                             await sleep(550);
-                            await click(516,438);
+                            await click(501,399);
+                            await sleep(550);
+                            await click(516,467);
                             await sleep(700);
                             const png=await readFile(path.join(directory,"network.png"));
+                            const svg=await readFile(path.join(directory,"network.svg"),"utf8");
                             const pdf=await readFile(path.join(directory,"network-report.pdf"));
-                            if (png.subarray(0,4).toString("hex") !== "89504e47" || pdf.subarray(0,5).toString()!=="%PDF-") {
-                                throw new Error("The downloads are not valid PDF and PNG headers.");
+                            if (png.subarray(0,4).toString("hex") !== "89504e47" || pdf.subarray(0,5).toString()!=="%PDF-" ||
+                                !svg.startsWith("<svg") || !svg.includes("<path") || !svg.endsWith("</svg>")) {
+                                throw new Error("The PNG, SVG or PDF download has an invalid format.");
                             }
-                            console.log(JSON.stringify({pngBytes:png.length,pdfBytes:pdf.length}));
+                            console.log(JSON.stringify({pngBytes:png.length,svgBytes:Buffer.byteLength(svg),pdfBytes:pdf.length}));
                         }
                     }
                 }
@@ -333,8 +385,11 @@ try {
 } finally {
     connection?.close();
     if (chrome.exitCode === null && chrome.signalCode === null) {
+        const exited = new Promise(resolve => chrome.once("exit", resolve));
         chrome.kill("SIGTERM");
-        await new Promise(resolve => chrome.once("exit", resolve));
+        const deadline = setTimeout(() => chrome.kill("SIGKILL"), 3500);
+        await exited;
+        clearTimeout(deadline);
     }
     await rm(profile, {recursive: true, force: true});
 }

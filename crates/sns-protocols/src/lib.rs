@@ -1,4 +1,5 @@
 //! Educational Ethernet/ARP/IPv4/ICMP state machines. No OS clock or sockets.
+mod arp_policy;
 pub mod bridge;
 mod conntrack;
 pub use conntrack::ConnectionView;
@@ -7,9 +8,10 @@ pub mod firewall;
 mod forwarding;
 mod ipv6;
 mod link_conditions;
-pub use ipv6::{Icmpv6, Neighbor};
+pub use ipv6::{Icmpv6, Ipv6InterfaceView, Neighbor};
 pub mod nat;
 pub use forwarding::arp_injection_route;
+mod link_state;
 mod rip;
 pub mod routing;
 mod switching;
@@ -203,6 +205,9 @@ pub enum Action {
         device: Id,
         periodic: bool,
     },
+    LinkStateTick {
+        device: Id,
+    },
     RipSweep {
         device: Id,
     },
@@ -267,6 +272,20 @@ pub enum Action {
     },
     Ipv6PingTimeout {
         source: Id,
+    },
+    Ipv6Start,
+    Ipv6RouterAdvertise {
+        interface: Id,
+    },
+    Ipv6RouterExpire {
+        interface: Id,
+        address: std::net::Ipv6Addr,
+        expires: u64,
+    },
+    Ipv6DadComplete {
+        interface: Id,
+        address: std::net::Ipv6Addr,
+        expires: u64,
     },
     PurgeNeighbors {
         device: Id,
@@ -369,9 +388,36 @@ struct Context<'a> {
 }
 impl Context<'_> {
     fn fact(&mut self, kind: &'static str, device: &Id, value: Value) {
-        let event_schema_version = if kind.starts_with("icmpv6.")
+        let ipv6 = kind.starts_with("icmpv6.")
             || kind.starts_with("ndp.")
             || kind.starts_with("ipv6.")
+            || value
+                .pointer("/frame/payload/protocol")
+                .and_then(Value::as_str)
+                == Some("ipv6");
+        let extended_switching = self.project.switching.as_ref().is_some_and(|config| {
+            config.uses_extended_profile()
+                && (kind.starts_with("vlan.")
+                    || kind.starts_with("stp.")
+                    || value.get("vlan").is_some()
+                    || value.pointer("/frame/vlan").is_some()
+                    || value
+                        .pointer("/frame/payload/protocol")
+                        .and_then(Value::as_str)
+                        == Some("bpdu")
+                    || config.tagged_modems.contains(device) && kind.starts_with("bridge.")
+                    || value.get("reason").and_then(Value::as_str) == Some("switch.demo_limit"))
+        });
+        let event_schema_version = if extended_switching
+            || ipv6 && self.project.schema_version >= J9_EXTENDED_PROJECT_VERSION
+            || kind.starts_with("arp.protection.")
+            || kind.starts_with("nat.hairpin.")
+            || kind == "nat.tcp.released"
+            || kind.starts_with("link_state.")
+            || value.pointer("/route/origin").and_then(Value::as_str) == Some("link_state")
+        {
+            13
+        } else if ipv6
             || kind.starts_with("vlan.")
             || kind.starts_with("stp.")
             || kind.starts_with("conntrack.")
@@ -382,7 +428,8 @@ impl Context<'_> {
                     .pointer("/frame/payload/protocol")
                     .and_then(Value::as_str),
                 Some("ipv6" | "bpdu")
-            ) {
+            )
+        {
             12
         } else if kind.starts_with("simulation.link.")
             || value.get("reason").and_then(Value::as_str) == Some("simulation.link_loss")
@@ -512,6 +559,7 @@ impl Network {
             }
             Action::DhcpSweep { device } => self.dhcp_sweep(&mut c, device),
             Action::RipTick { device, periodic } => self.rip_tick(&mut c, device, *periodic)?,
+            Action::LinkStateTick { device } => self.link_state_tick(&mut c, device)?,
             Action::RipSweep { device } => self.rip_sweep(&mut c, device)?,
             Action::RipMute { device, muted } => {
                 if !project.device(device).is_some_and(|h| h.network.rip) {
@@ -574,6 +622,18 @@ impl Network {
                     )
                 {
                     return Err(Diagnostic::new("socket.port_in_use", "RIP"));
+                }
+                if host.network.link_state.is_some()
+                    && matches!(
+                        command,
+                        SocketCommand::Bind {
+                            protocol: TransportProtocol::Udp,
+                            port: link_state::PORT,
+                            ..
+                        }
+                    )
+                {
+                    return Err(Diagnostic::new("socket.port_in_use", "link_state"));
                 }
                 let routes = self.routing.views(host, now);
                 let out = self
@@ -780,7 +840,32 @@ impl Network {
                         if device.kind == DeviceKind::Switch {
                             self.stp_receive(&mut c, &device.id, interface, bpdu)?;
                         }
-                    } else if device.kind != DeviceKind::Switch && frame.vlan.is_some() {
+                    } else if device.kind == DeviceKind::Router
+                        && let Some(vid) = frame.vlan
+                    {
+                        let logical = project.switching.as_ref().and_then(|config| {
+                            config
+                                .router_subinterfaces
+                                .iter()
+                                .find_map(|(logical, sub)| {
+                                    (&sub.parent == interface && sub.vid == vid).then_some(logical)
+                                })
+                        });
+                        if let Some(logical) = logical {
+                            c.fact("vlan.tag_removed", &device.id, json!({"interface":interface,"logical_interface":logical,"vlan":vid,"frame_id":frame.frame_id}));
+                            let mut inner = frame.clone();
+                            inner.vlan = None;
+                            self.receive_host(&mut c, device, logical, &inner)?;
+                        } else {
+                            c.fact("vlan.dropped", &device.id, json!({"reason":"vlan.tagged_to_host","interface":interface,"frame":frame}));
+                        }
+                    } else if device.kind != DeviceKind::Switch
+                        && frame.vlan.is_some()
+                        && !project
+                            .switching
+                            .as_ref()
+                            .is_some_and(|config| config.tagged_modems.contains(&device.id))
+                    {
                         c.fact(
                             "vlan.dropped",
                             &device.id,
@@ -813,7 +898,9 @@ impl Network {
                                 self.bridge_output.push((
                                     device.id.clone(),
                                     BridgePacket {
-                                        version: 1,
+                                        version: SwitchingConfig::modem_version(
+                                            project, &device.id,
+                                        ),
                                         sequence: Decimal(*sequence),
                                         budget: frame.remaining_hops,
                                         frame: serde_json::to_value(frame).unwrap(),
@@ -851,6 +938,10 @@ impl Network {
             | Action::NeighborTimeout { .. }
             | Action::Ipv6PingTimeout { .. }
             | Action::PurgeNeighbors { .. }) => self.neighbor_timer(&mut c, action),
+            action @ (Action::Ipv6Start
+            | Action::Ipv6RouterAdvertise { .. }
+            | Action::Ipv6RouterExpire { .. }
+            | Action::Ipv6DadComplete { .. }) => self.autoconf_v6(&mut c, action)?,
             Action::ArpExpire {
                 interface,
                 address,
@@ -1150,7 +1241,20 @@ impl Network {
             remaining_hops: 64,
         })
     }
-    fn send(&mut self, c: &mut Context<'_>, port: &Id, frame: Frame) {
+    fn send(&mut self, c: &mut Context<'_>, port: &Id, mut frame: Frame) {
+        let subinterface = c
+            .project
+            .switching
+            .as_ref()
+            .and_then(|config| config.router_subinterfaces.get(port));
+        let port = if let Some(subinterface) = subinterface {
+            let device = &c.project.device_for_interface(port).unwrap().id;
+            frame.vlan = Some(subinterface.vid);
+            c.fact("vlan.tag_added", device, json!({"interface":subinterface.parent,"logical_interface":port,"vlan":subinterface.vid,"frame_id":frame.frame_id}));
+            &subinterface.parent
+        } else {
+            port
+        };
         let device = &c.project.device_for_interface(port).unwrap().id;
         c.fact(
             "ethernet.sent",
@@ -1251,6 +1355,25 @@ impl Network {
         let device = c.project.device_for_interface(port).unwrap();
         let nic = device.interfaces.iter().find(|i| &i.id == port).unwrap();
         let key = (port.clone(), hop);
+        if let Some(binding) = device
+            .network
+            .arp_policy
+            .as_ref()
+            .and_then(|policy| policy.binding(port, hop))
+        {
+            c.fact(
+                "arp.protection.static",
+                &device.id,
+                json!({"interface":port, "address":hop, "mac":binding.mac}),
+            );
+            let frame = self.frame(
+                nic.mac.to_ascii_lowercase(),
+                binding.mac.to_ascii_lowercase(),
+                packet,
+            )?;
+            self.send(c, port, frame);
+            return Ok(());
+        }
         if let Some(entry) = self.arp.get(&key).filter(|e| e.expires_us.0 > c.now) {
             c.fact(
                 "arp.cache.hit",
@@ -1321,6 +1444,11 @@ impl Network {
         frame: &Frame,
     ) -> Result<(), Diagnostic> {
         let stp = stp::config(c.project).is_some();
+        let demo = c
+            .project
+            .switching
+            .as_ref()
+            .is_some_and(|config| config.loop_demo);
         let ingress_state = stp.then(|| self.stp.port_state(&device.id, port));
         if ingress_state
             .is_some_and(|state| !matches!(state, PortState::Learning | PortState::Forwarding))
@@ -1350,13 +1478,16 @@ impl Network {
         } else {
             None
         };
+        if !self.inspect_arp_frame(c, device, port, frame) {
+            return Ok(());
+        }
         if frame.remaining_hops == 0
-            || !stp && !self.seen.insert((device.id.clone(), frame.frame_id.0))
+            || !stp && !demo && !self.seen.insert((device.id.clone(), frame.frame_id.0))
         {
             c.fact(
                 "ethernet.dropped",
                 &device.id,
-                json!({"reason":"switch.loop_detected","interface":port,"frame":frame}),
+                json!({"reason":if demo { "switch.demo_limit" } else { "switch.loop_detected" },"interface":port,"frame":frame}),
             );
             return Ok(());
         }
@@ -1439,7 +1570,7 @@ impl Network {
                 }
             });
         }
-        let ports: Vec<_> = ports.into_iter().filter_map(|port| {
+        let mut ports: Vec<_> = ports.into_iter().filter_map(|port| {
             let Some((config, vid)) = switching.zip(vlan) else {
                 return Some((port, None));
             };
@@ -1464,6 +1595,22 @@ impl Network {
                 }
             }
         }).collect();
+        let remaining = if demo {
+            // One shared budget for the original frame and all its copies.
+            let available = usize::from(frame.remaining_hops.min(switching::MAX_DEMO_TRANSITS) - 1);
+            if ports.len() > available {
+                c.fact(
+                    "ethernet.dropped",
+                    &device.id,
+                    json!({"reason":"switch.demo_limit","interface":port,"frame":frame,"omitted":ports.len() - available}),
+                );
+                ports.truncate(available);
+            }
+            available
+        } else {
+            usize::from(frame.remaining_hops - 1)
+        };
+        let copies = ports.len();
         let egress: Vec<_> = ports.iter().map(|(port, _)| port).collect();
         c.fact(
             if known.is_some() {
@@ -1477,7 +1624,7 @@ impl Network {
                 vlan,
             ),
         );
-        for (port, tag) in ports {
+        for (index, (port, tag)) in ports.into_iter().enumerate() {
             if tag != frame.vlan
                 && let Some(vid) = tag.or(frame.vlan)
             {
@@ -1492,7 +1639,11 @@ impl Network {
                 );
             }
             let mut frame = frame.clone();
-            frame.remaining_hops -= 1;
+            frame.remaining_hops = if demo {
+                (remaining / copies + usize::from(index < remaining % copies)) as u8
+            } else {
+                remaining as u8
+            };
             frame.vlan = tag;
             self.send(c, &port, frame);
         }
@@ -1641,6 +1792,9 @@ impl Network {
                         &device.id,
                         json!({"reason":"arp.sender_mismatch"}),
                     );
+                    return Ok(());
+                }
+                if !self.accept_arp_binding(c, device, port, *sender_ip, sender_mac) {
                     return Ok(());
                 }
                 let ours = ip(nic).is_some_and(|(a, _)| a == *target_ip);

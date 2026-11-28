@@ -19,7 +19,11 @@ L’annulation de l’édition du projet fonctionne aussi pour les extensions.
 Le projet conserve les sources et la déclaration dans une ressource
 `application/vnd.sinesi.extension+json`, référencée par une entrée `extensions`.
 L’API 1 garde les trois modèles initiaux. L’API 2 est réservée aux serveurs
-TCP et ajoute les instructions de cumul et de diffusion. Le manifeste indique
+TCP et ajoute les instructions de cumul et de diffusion. Le profil de projet
+11 accepte l’API 3 et la capacité `transform`. Dans ce profil, l’atelier
+Expert propose un modèle de transformation et permet d’éditer sa capacité.
+L’API 3 garde les instructions serveur pour les extensions TCP de rôle serveur.
+Le manifeste indique
 la même version que l’entrée du projet. Un logiciel installé référence l’identifiant de cette entrée par
 `config.sinesi_extension`. La sauvegarde conserve l’installation et
 `enabled: false`. Chaque nouvelle simulation exige sa propre activation.
@@ -43,8 +47,9 @@ les règles JSON. Le manifeste désigne le fichier d’entrée.
 | `input` | Charge la saisie du client, le bloc d’octets reçu par le serveur TCP ou le corps de la requête HTTP. |
 | `text "…"` | Remplace le tampon par du texte UTF-8. |
 | `append "…"` | Ajoute du texte au tampon. |
-| `accumulate "…"` | API 2. Lit dans le tampon un entier décimal signé sur 32 bits, ajoute cet entier et un à la somme de la connexion, puis remplace le tampon par la somme en décimal. Si la saisie est invalide, remplace le tampon par le texte fourni et conserve la somme. |
-| `broadcast` | API 2. Adresse le tampon de retour à toutes les connexions établies et ouvertes de ce serveur, émetteur compris. |
+| `accumulate "…"` | Serveurs TCP API 2 ou 3. Lit dans le tampon un entier décimal signé sur 32 bits, ajoute cet entier et un à la somme de la connexion, puis remplace le tampon par la somme en décimal. Si la saisie est invalide, remplace le tampon par le texte fourni et conserve la somme. |
+| `broadcast` | Serveurs TCP API 2 ou 3. Adresse le tampon de retour à toutes les connexions établies et ouvertes de ce serveur, émetteur compris. |
+| `transform {…}` | API 3 et capacité `transform`. Applique une opération jouet au tampon courant et le remplace par le résultat. Les paramètres sont un objet JSON typé qui indique la méthode et ses valeurs. |
 | `read "/chemin"` | Remplace le tampon par les octets du fichier sur le poste simulé. Capacité `read_files`. |
 | `event "…"` | Prépare un fait `extension.event`. Capacité `events`. |
 | `jump module.sns` | Continue au début du module indiqué. Un saut peut créer une boucle. |
@@ -83,6 +88,21 @@ La diffusion cible jusqu’à 32 connexions virtuelles du serveur, dans l’ordr
 stable de leurs identifiants. Le transport contrôle les places disponibles
 avant d’envoyer la première copie du bloc. Un dépassement ferme l’installation
 avec `extension.stopped`, comme les autres dépassements de quota.
+
+La capacité `transform` reconnaît `caesar`, `vigenere`, `xor`, `rsa`,
+`sign` et `verify`. Les primitives sont celles de l’atelier pédagogique.
+L’instruction occupe une étape. Les octets d’entrée et de résultat comptent
+tous deux dans le budget de copie. Le résultat et les événements préparés
+doivent tenir en mémoire. Une clé ou une donnée invalide arrête l’extension
+avec `extension.transform_failed`. L’instruction n’accorde aucun accès aux
+sockets ni aux fichiers. Le modèle d’écho chiffré utilise les données
+reçues sur la connexion que l’utilisateur a démarrée.
+
+```text
+input
+transform {"method":"caesar","shift":3,"decrypt":false}
+return
+```
 
 Le [scénario écho et HTTP](../../fixtures/valid/extension-scenario.json)
 porte les modèles client/serveur historiques vers ce contrat et illustre

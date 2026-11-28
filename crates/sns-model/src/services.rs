@@ -81,6 +81,34 @@ pub enum DnsType {
     A,
     Mx,
     Ns,
+    Cname,
+    Ptr,
+    Txt,
+}
+impl DnsType {
+    pub const ALL: [Self; 6] = [
+        Self::A,
+        Self::Mx,
+        Self::Ns,
+        Self::Cname,
+        Self::Ptr,
+        Self::Txt,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::A => "A",
+            Self::Mx => "MX",
+            Self::Ns => "NS",
+            Self::Cname => "CNAME",
+            Self::Ptr => "PTR",
+            Self::Txt => "TXT",
+        }
+    }
+
+    pub const fn is_advanced(self) -> bool {
+        matches!(self, Self::Cname | Self::Ptr | Self::Txt)
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -100,6 +128,19 @@ pub struct DnsConfig {
     pub recursive: bool,
     #[serde(default)]
     pub upstream: Option<Ipv4Addr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub negative_ttl_seconds: Option<u32>,
+}
+impl DnsConfig {
+    pub fn is_advanced(&self) -> bool {
+        self.negative_ttl_seconds.is_some()
+            || self.records.iter().any(|r| r.record_type.is_advanced())
+    }
+}
+
+pub fn dns_reverse_name(address: Ipv4Addr) -> String {
+    let [a, b, c, d] = address.octets();
+    format!("{d}.{c}.{b}.{a}.in-addr.arpa")
 }
 /// ASCII teaching names, case insensitive; the root is supported for referrals.
 pub fn dns_name(name: &str) -> Result<String, Diagnostic> {
@@ -132,6 +173,8 @@ pub struct HttpConfig {
     /// Declarative dynamic route: HTML-escaped form values, never executable code.
     #[serde(default)]
     pub form_path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tls: Option<TlsServerConfig>,
 }
 impl Default for HttpConfig {
     fn default() -> Self {
@@ -141,6 +184,7 @@ impl Default for HttpConfig {
             root: "/www".into(),
             virtual_hosts: BTreeMap::new(),
             form_path: Some("/submit".into()),
+            tls: None,
         }
     }
 }
@@ -181,27 +225,63 @@ impl ServiceConfig {
                 c.validate()?;
             }
             Self::Dns(c) => {
-                if kind != "dns_server" || c.records.len() > 256 {
+                if kind != "dns_server"
+                    || c.records.len() > 256
+                    || c.negative_ttl_seconds
+                        .is_some_and(|ttl| !(1..=604800).contains(&ttl))
+                {
                     return Err(bad());
                 }
                 let mut unique = BTreeSet::new();
+                let mut owners = BTreeMap::new();
                 for r in &c.records {
                     let name = dns_name(&r.name)?;
-                    if !unique.insert((name, r.record_type, r.value.to_ascii_lowercase()))
+                    let value = match r.record_type {
+                        DnsType::A => {
+                            r.value.parse::<Ipv4Addr>().map_err(|_| bad())?;
+                            r.value.clone()
+                        }
+                        DnsType::Txt
+                            if r.value.len() <= 255 && !r.value.chars().any(char::is_control) =>
+                        {
+                            r.value.clone()
+                        }
+                        DnsType::Txt => return Err(bad()),
+                        DnsType::Cname | DnsType::Ptr
+                            if name.is_empty() || dns_name(&r.value)?.is_empty() =>
+                        {
+                            return Err(bad());
+                        }
+                        DnsType::Cname | DnsType::Ptr => dns_name(&r.value)?,
+                        DnsType::Mx | DnsType::Ns => {
+                            dns_name(&r.value)?;
+                            r.value.to_ascii_lowercase()
+                        }
+                    };
+                    if r.record_type == DnsType::Ptr {
+                        let reverse = name.strip_suffix(".in-addr.arpa").ok_or_else(bad)?;
+                        let address: Ipv4Addr = reverse.parse().map_err(|_| bad())?;
+                        let [a, b, c, d] = address.octets();
+                        if name != dns_reverse_name(Ipv4Addr::new(d, c, b, a)) {
+                            return Err(bad());
+                        }
+                    }
+                    if !unique.insert((name.clone(), r.record_type, value))
                         || r.ttl_seconds > 604800
                     {
                         return Err(bad());
                     }
-                    if r.record_type == DnsType::A {
-                        r.value.parse::<Ipv4Addr>().map_err(|_| bad())?;
-                    } else {
-                        dns_name(&r.value)?;
+                    if let Some(previous) = owners.insert(name, r.record_type)
+                        && (previous == DnsType::Cname || r.record_type == DnsType::Cname)
+                    {
+                        return Err(bad());
                     }
                 }
             }
             Self::Http(c) => {
                 if kind != "web_server"
                     || c.port == 0
+                    || c.tls.is_some() && c.administration
                     || !virtual_path_valid(&c.root)
                     || c.virtual_hosts.len() > 64
                     || c.form_path.as_ref().is_some_and(|p| !virtual_path_valid(p))

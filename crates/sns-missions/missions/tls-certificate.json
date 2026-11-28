@@ -1,0 +1,420 @@
+{
+  "mission_version": 1,
+  "id": "tls-certificate",
+  "chapter": 4,
+  "order": 1,
+  "title": {
+    "fr": "Deux postes, un certificat",
+    "en": "Two computers, one certificate",
+    "es": "Dos equipos, un certificado",
+    "it": "Due computer, un certificato",
+    "pt": "Dois postos, um certificado",
+    "de": "Zwei Rechner, ein Zertifikat"
+  },
+  "brief": {
+    "fr": "Le Serveur école propose la même page HTTPS à Poste A et Poste C. En mode Tester, démarre le DNS et le service web du serveur, puis ouvre https://www.ecole.test/ dans les deux navigateurs simulés. Observe quel poste reconnaît l’autorité du certificat.",
+    "en": "Serveur école offers the same HTTPS page to Poste A and Poste C. In Test mode, start its DNS and web services, then open https://www.ecole.test/ in both simulated browsers. Observe which computer trusts the certificate authority.",
+    "es": "Serveur école ofrece la misma página HTTPS a Poste A y Poste C. En modo Probar, inicia sus servicios DNS y web y abre https://www.ecole.test/ en ambos navegadores simulados. Observa qué equipo confía en la autoridad del certificado.",
+    "it": "Serveur école offre la stessa pagina HTTPS a Poste A e Poste C. In modalità Test, avvia i servizi DNS e web e apri https://www.ecole.test/ in entrambi i browser simulati. Osserva quale computer ritiene attendibile l’autorità del certificato.",
+    "pt": "Serveur école oferece a mesma página HTTPS a Poste A e Poste C. No modo Testar, inicia os serviços DNS e web e abre https://www.ecole.test/ nos dois navegadores simulados. Observa qual dos postos confia na autoridade do certificado.",
+    "de": "Serveur école bietet Poste A und Poste C dieselbe HTTPS-Seite an. Starte im Testmodus den DNS- und den Webdienst und öffne https://www.ecole.test/ in beiden simulierten Browsern. Beobachte, welcher Rechner der Zertifizierungsstelle vertraut."
+  },
+  "project": {
+    "schema_version": 11,
+    "semantic_profile": "sns-educational-advanced-v2",
+    "project_id": "https-classroom",
+    "name": "HTTPS pédagogique et validation de certificat",
+    "devices": [
+      {
+        "id": "host-a",
+        "kind": "workstation",
+        "label": "Poste A",
+        "interfaces": [
+          {
+            "id": "host-a-p0",
+            "mac": "02:00:00:00:00:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "dhcp"
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "tls_trust": {
+            "ecole-ca": {
+              "modulus": 3233,
+              "exponent": 17
+            }
+          }
+        },
+        "applications": [
+          {
+            "id": "host-a-terminal",
+            "kind": "terminal",
+            "config": {}
+          },
+          {
+            "id": "host-a-browser",
+            "kind": "web_browser",
+            "config": {}
+          }
+        ],
+        "files": []
+      },
+      {
+        "id": "host-b",
+        "kind": "notebook",
+        "label": "Serveur école",
+        "interfaces": [
+          {
+            "id": "host-b-p0",
+            "mac": "02:00:00:00:01:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.3",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "dhcp_server": {
+            "interface": "host-b-p0",
+            "pool_start": "192.168.1.10",
+            "pool_end": "192.168.1.11",
+            "prefix_length": 24,
+            "dns": "192.168.1.3",
+            "gateway": "192.168.1.1",
+            "lease_us": "86400000000",
+            "reservations": {
+              "02:00:00:00:00:01": "192.168.1.10"
+            }
+          }
+        },
+        "applications": [
+          {
+            "id": "dns",
+            "kind": "dns_server",
+            "config": {},
+            "service": {
+              "service": "dns",
+              "settings": {
+                "records": [
+                  {
+                    "name": "www.ecole.test",
+                    "record_type": "A",
+                    "value": "192.168.1.3",
+                    "ttl_seconds": 60,
+                    "priority": 0
+                  },
+                  {
+                    "name": "autre.ecole.test",
+                    "record_type": "A",
+                    "value": "192.168.1.3",
+                    "ttl_seconds": 60,
+                    "priority": 0
+                  },
+                  {
+                    "name": "ecole.test",
+                    "record_type": "MX",
+                    "value": "www.ecole.test",
+                    "ttl_seconds": 60,
+                    "priority": 10
+                  }
+                ],
+                "recursive": true
+              }
+            }
+          },
+          {
+            "id": "web",
+            "kind": "web_server",
+            "config": {},
+            "service": {
+              "service": "http",
+              "settings": {
+                "port": 443,
+                "root": "/www",
+                "virtual_hosts": {
+                  "autre.ecole.test": "/other"
+                },
+                "form_path": "/submit",
+                "tls": {
+                  "certificate": "certificate-ecole",
+                  "private_exponent": 157
+                }
+              }
+            }
+          }
+        ],
+        "files": [
+          {
+            "path": "/www/index.html",
+            "media_type": "text/html",
+            "data_base64": "PGh0bWw+PGJvZHk+PGgxPsOJY29sZTwvaDE+PHA+UsOpc2VhdSBzaW11bMOpPC9wPjxpbWcgc3JjPSIvbG9nby5wbmciIGFsdD0iTG9nbyI+PGEgaHJlZj0iL3N1aXRlLmh0bWwiPlN1aXRlPC9hPjxmb3JtIGFjdGlvbj0iL3N1Ym1pdCIgbWV0aG9kPSJwb3N0Ij48bGFiZWw+UHLDqW5vbTxpbnB1dCBuYW1lPSJuYW1lIiB2YWx1ZT0iw6lsw6h2ZSI+PC9sYWJlbD48YnV0dG9uPkVudm95ZXI8L2J1dHRvbj48L2Zvcm0+PC9ib2R5PjwvaHRtbD4="
+          },
+          {
+            "path": "/www/suite.html",
+            "media_type": "text/html",
+            "data_base64": "PGgxPlN1aXRlPC9oMT48YSBocmVmPSIvIj5BY2N1ZWlsPC9hPg=="
+          },
+          {
+            "path": "/other/index.html",
+            "media_type": "text/html",
+            "data_base64": "PGgxPkF1dHJlIGNsYXNzZTwvaDE+"
+          },
+          {
+            "path": "/www/logo.png",
+            "media_type": "image/png",
+            "data_base64": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAN0lEQVR4nGOQnL3zPzY88YQbVkyqeoZRC0aABdQyCJf6UQtGggVDPx+MWjDwFgz9fDBqwYBbAAAtMquMU6WfQQAAAABJRU5ErkJggg=="
+          }
+        ]
+      },
+      {
+        "id": "host-c",
+        "kind": "workstation",
+        "label": "Poste C",
+        "interfaces": [
+          {
+            "id": "host-c-p0",
+            "mac": "02:00:00:00:02:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "dhcp"
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [
+          {
+            "id": "host-c-terminal",
+            "kind": "terminal",
+            "config": {}
+          },
+          {
+            "id": "host-c-browser",
+            "kind": "web_browser",
+            "config": {}
+          }
+        ],
+        "files": []
+      },
+      {
+        "id": "switch",
+        "kind": "switch",
+        "label": "Commutateur",
+        "interfaces": [
+          {
+            "id": "switch-p0",
+            "mac": "02:00:00:00:03:01",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p1",
+            "mac": "02:00:00:00:03:02",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p2",
+            "mac": "02:00:00:00:03:03",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p3",
+            "mac": "02:00:00:00:03:04",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p4",
+            "mac": "02:00:00:00:03:05",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p5",
+            "mac": "02:00:00:00:03:06",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p6",
+            "mac": "02:00:00:00:03:07",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p7",
+            "mac": "02:00:00:00:03:08",
+            "medium": "ethernet",
+            "ipv4": null
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      }
+    ],
+    "links": [
+      {
+        "id": "cable-host-a",
+        "endpoints": [
+          "host-a-p0",
+          "switch-p0"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-b",
+        "endpoints": [
+          "host-b-p0",
+          "switch-p1"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-c",
+        "endpoints": [
+          "host-c-p0",
+          "switch-p2"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      }
+    ],
+    "layout": {
+      "devices": [
+        {
+          "device_id": "host-a",
+          "x": 120,
+          "y": 100
+        },
+        {
+          "device_id": "host-b",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "device_id": "host-c",
+          "x": 420,
+          "y": 320
+        },
+        {
+          "device_id": "switch",
+          "x": 230,
+          "y": 220
+        }
+      ]
+    },
+    "annotations": [],
+    "resources": [
+      {
+        "id": "certificate-ecole",
+        "media_type": "application/vnd.sinesi.certificate+json",
+        "data_base64": "eyJuYW1lIjoid3d3LmVjb2xlLnRlc3QiLCJpc3N1ZXIiOiJlY29sZS1jYSIsInZhbGlkX2Zyb21fdXMiOiIwIiwidmFsaWRfdW50aWxfdXMiOiIxMDAwMDAwMDAiLCJwdWJsaWNfa2V5Ijp7Im1vZHVsdXMiOjI3NzMsImV4cG9uZW50IjoxN30sInNpZ25hdHVyZSI6MTc1MX0="
+      }
+    ],
+    "extensions": [],
+    "lan": {
+      "host-a": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-b": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-c": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "switch": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      }
+    }
+  },
+  "objectives": [
+    {
+      "id": "page-trusted",
+      "text": {
+        "fr": "Afficher la page HTTPS sur Poste A.",
+        "en": "Open the HTTPS page on Poste A.",
+        "es": "Abre la página HTTPS en Poste A.",
+        "it": "Apri la pagina HTTPS su Poste A.",
+        "pt": "Abre a página HTTPS no Poste A.",
+        "de": "Öffne die HTTPS-Seite auf Poste A."
+      },
+      "explain": {
+        "fr": "Poste A connaît l’autorité de l’école. Vérifie que les services sont démarrés et que l’adresse du navigateur commence par https://.",
+        "en": "Poste A trusts the school authority. Check that the services are running and that the browser address starts with https://.",
+        "es": "Poste A confía en la autoridad de la escuela. Comprueba que los servicios estén iniciados y que la dirección empiece por https://.",
+        "it": "Poste A si fida dell’autorità della scuola. Verifica che i servizi siano attivi e che l’indirizzo inizi con https://.",
+        "pt": "Poste A confia na autoridade da escola. Confirma que os serviços estão ativos e que o endereço começa por https://.",
+        "de": "Poste A vertraut der Zertifizierungsstelle der Schule. Prüfe, ob die Dienste laufen und die Adresse mit https:// beginnt."
+      },
+      "check": {
+        "kind": "tls_established",
+        "device": "host-a",
+        "name": "www.ecole.test"
+      }
+    },
+    {
+      "id": "unknown-authority",
+      "text": {
+        "fr": "Observer le refus pour autorité inconnue sur Poste C.",
+        "en": "Observe the unknown authority rejection on Poste C.",
+        "es": "Observa el rechazo por autoridad desconocida en Poste C.",
+        "it": "Osserva il rifiuto per autorità sconosciuta su Poste C.",
+        "pt": "Observa a rejeição por autoridade desconhecida no Poste C.",
+        "de": "Beobachte auf Poste C die Ablehnung wegen einer unbekannten Zertifizierungsstelle."
+      },
+      "explain": {
+        "fr": "Ouvre la même adresse sur Poste C. Ce poste n’a pas l’autorité de l’école dans son magasin de confiance.",
+        "en": "Open the same address on Poste C. The school authority is absent from this computer’s trust store.",
+        "es": "Abre la misma dirección en Poste C. La autoridad de la escuela no está en su almacén de confianza.",
+        "it": "Apri lo stesso indirizzo su Poste C. L’autorità della scuola non è nell’archivio di fiducia di questo computer.",
+        "pt": "Abre o mesmo endereço no Poste C. A autoridade da escola não está no repositório de confiança deste posto.",
+        "de": "Öffne dieselbe Adresse auf Poste C. Die Zertifizierungsstelle der Schule fehlt in seinem Vertrauensspeicher."
+      },
+      "check": {
+        "kind": "certificate_rejected",
+        "device": "host-c",
+        "reason": "unknown_issuer"
+      }
+    }
+  ],
+  "hints": [
+    {
+      "fr": "Ouvre le Bureau de Serveur école. Démarre le serveur DNS sur le port 53 et le serveur web sur le port HTTPS 443. Reprends la simulation pour laisser les postes recevoir leur configuration réseau.",
+      "en": "Open the desktop of Serveur école. Start the DNS server on port 53 and the web server on HTTPS port 443. Resume the simulation so the computers can receive their network settings.",
+      "es": "Abre el escritorio de Serveur école. Inicia el servidor DNS en el puerto 53 y el web en el puerto HTTPS 443. Reanuda la simulación para que los equipos reciban su configuración de red.",
+      "it": "Apri il desktop di Serveur école. Avvia il server DNS sulla porta 53 e quello web sulla porta HTTPS 443. Riprendi la simulazione per far ricevere ai computer la configurazione di rete.",
+      "pt": "Abre o ambiente de trabalho do Serveur école. Inicia o servidor DNS na porta 53 e o servidor web na porta HTTPS 443. Retoma a simulação para que os postos recebam as definições de rede.",
+      "de": "Öffne den Desktop von Serveur école. Starte den DNS-Server auf Port 53 und den Webserver auf HTTPS-Port 443. Setze die Simulation fort, damit die Rechner ihre Netzwerkeinstellungen erhalten."
+    },
+    {
+      "fr": "Sur chaque poste, ouvre le Navigateur du Bureau simulé. Saisis https://www.ecole.test/ et compare le cadenas et le message du navigateur.",
+      "en": "On each computer, open the browser from the simulated desktop. Enter https://www.ecole.test/ and compare the lock indicator and browser message.",
+      "es": "En cada equipo, abre el navegador del escritorio simulado. Introduce https://www.ecole.test/ y compara el candado y el mensaje.",
+      "it": "Su ogni computer apri il browser dal desktop simulato. Inserisci https://www.ecole.test/ e confronta il lucchetto e il messaggio.",
+      "pt": "Abre o navegador no ambiente de trabalho simulado de cada posto. Escreve https://www.ecole.test/ e compara o cadeado e a mensagem.",
+      "de": "Öffne auf beiden Rechnern den Browser auf dem simulierten Desktop. Gib https://www.ecole.test/ ein und vergleiche das Schloss-Symbol und die Browsermeldung."
+    }
+  ]
+}

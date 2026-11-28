@@ -582,12 +582,12 @@ Vue générée depuis [taches.json](taches.json). Les chemins sont des cibles pr
 
 ## RS-FUTURE-J9 — Études optionnelles — J9
 
-- Jalon : `J9`; état : `deferred`; taille indicative : `XL`.
+- Jalon : `J9`; état : `in_progress`; taille indicative : `XL`.
 - Exigences : [F-ADV-001](../agnostique/CATALOGUE.md#f-adv-001), [F-ADV-002](../agnostique/CATALOGUE.md#f-adv-002), [F-ADV-003](../agnostique/CATALOGUE.md#f-adv-003), [F-ADV-004](../agnostique/CATALOGUE.md#f-adv-004), [F-ADV-005](../agnostique/CATALOGUE.md#f-adv-005), [F-ADV-006](../agnostique/CATALOGUE.md#f-adv-006).
 - Prérequis : aucun.
 - Cibles : `docs/decisions`.
-- Fichiers réalisés : `docs/rust/decisions/D-018-ipv6-ndp-j9.md`, `docs/rust/decisions/D-019-vlan-stp-j9.md`, `docs/rust/decisions/D-020-protocoles-avances-j9.md`, `docs/rust/decisions/D-021-collaboration-j9.md`, `docs/rust/decisions/D-022-navigateur-j9.md`, `docs/rust/decisions/D-023-execution-sprints-j9.md`.
-- Approche : Maintenir ces lots différés; écrire une décision et des contrats avant d’ajouter dépendances ou implémentation.
+- Fichiers réalisés : `docs/rust/decisions/D-018-ipv6-ndp-j9.md`, `docs/rust/decisions/D-019-vlan-stp-j9.md`, `docs/rust/decisions/D-020-protocoles-avances-j9.md`, `docs/rust/decisions/D-021-collaboration-j9.md`, `docs/rust/decisions/D-022-navigateur-j9.md`, `docs/rust/decisions/D-023-execution-sprints-j9.md`, `docs/rust/decisions/D-025-extensions-j9.md`.
+- Approche : Suivre la passation D-023 et les extensions acceptées dans D-025. Les lots dédiés portent le code et les preuves.
 - Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
 
 <a id="rs-reporting-j9"></a>
@@ -672,4 +672,112 @@ Vue générée depuis [taches.json](taches.json). Les chemins sont des cibles pr
 - Cibles : `docs/agnostique/COLLABORATION_J9.md`, `contracts`, `fixtures`, `crates/sns-collab`, `crates/sns-topology`, `crates/sns-bridge`, `crates/sns-ui-egui`, `docs/verification`.
 - Fichiers réalisés : `docs/agnostique/COLLABORATION_J9.md`, `contracts/collab-message.schema.json`, `fixtures/valid/collaboration-intentions.json`, `crates/sns-collab/Cargo.toml`, `crates/sns-collab/src/lib.rs`, `crates/sns-collab/src/wire.rs`, `crates/sns-collab/src/session.rs`, `crates/sns-collab/tests/session.rs`, `crates/sns-topology/src/collaboration.rs`, `crates/sns-topology/src/lib.rs`, `crates/sns-topology/src/duplication.rs`, `Cargo.toml`, `Cargo.lock`, `docs/rust/layers.json`, `docs/verification/S32-S34-COLLABORATION.md`, `docs/verification/s33-collaboration-macos.log`, `docs/verification/s34-transport-macos.log`, `docs/verification/S36-RECETTE-DEUX-MACS.md`, `docs/verification/s36-simulation-collaborative-macos.log`, `docs/verification/s36-source-macos.json`, `crates/sns-bridge/Cargo.toml`, `crates/sns-bridge/src/lib.rs`, `crates/sns-bridge/src/driver.rs`, `crates/sns-bridge/src/collaboration/mod.rs`, `crates/sns-bridge/src/collaboration/host.rs`, `crates/sns-bridge/src/collaboration/connection.rs`, `crates/sns-bridge/tests/collaboration.rs`, `crates/sns-model/src/modem.rs`, `apps/sns-desktop/src/main.rs`, `crates/sns-ui-egui/src/workbench/collaboration.rs`, `crates/sns-ui-egui/src/workbench/toolbar.rs`, `crates/sns-ui-egui/src/workbench/canvas.rs`, `crates/sns-ui-egui/src/workbench/inspector.rs`, `crates/sns-i18n/locales/messages.json`, `docs/verification/S35-T09-ATELIER-COLLABORATIF.md`, `docs/verification/s35-atelier-collaboration-macos.log`, `docs/verification/t09-concurrence-macos.log`, `crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-diagram-fr.png`, `crates/sns-ui-egui/tests/snapshots/j9-collaboration-conflict-icons-de.png`, `docs/verification/s32-s40-source-macos.json`, `docs/verification/WINDOWS-DEUX-PC.md`, `docs/verification/windows-deux-pc.log`, `packaging/build.py`, `packaging/windows/Lancer-Sinesi.cmd`, `packaging/windows/LISEZ-MOI-DEUX-PC.txt`, `docs/rust/SPRINTS.md`, `docs/suivi/ETAT.md`, `packaging/test_build.py`, `xtask/src/main.rs`.
 - Approche : Contrat, séquenceur sans E/S, transport local et atelier de D-021/D-023. S32 à S36 et T09. Le pont détient les sockets et l’éditeur garde les transactions.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-svg-j9"></a>
+
+## RS-SVG-J9 — Export SVG vectoriel
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-DOC-006](../agnostique/CATALOGUE.md#f-doc-006).
+- Prérequis : aucun.
+- Cibles : `crates/sns-render`, `crates/sns-ui-egui`, `apps/sns-web`.
+- Fichiers réalisés : `apps/sns-web/verify_workbench_chromium.mjs`, `crates/sns-render/src/assets.rs`, `crates/sns-render/src/lib.rs`, `crates/sns-render/src/png.rs`, `crates/sns-render/src/svg.rs`, `crates/sns-render/tests/svg.rs`, `crates/sns-ui-egui/src/workbench/export_ui.rs`, `crates/sns-ui-egui/src/workbench/file_export.rs`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-EXPORT-SVG.md`, `docs/verification/j9-svg-export-chromium.png`.
+- Approche : D-025. Exporter la scène courante en SVG autonome dans les deux représentations.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-ipv6-routing-j9"></a>
+
+## RS-IPV6-ROUTING-J9 — Routage et autoconfiguration IPv6
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-ADV-007](../agnostique/CATALOGUE.md#f-adv-007).
+- Prérequis : aucun.
+- Cibles : `crates/sns-model`, `crates/sns-protocols`, `crates/sns-engine`, `crates/sns-ui-egui`.
+- Fichiers réalisés : `contracts/checkpoint.schema.json`, `contracts/ipv6-routed-event.schema.json`, `contracts/network-scenario.schema.json`, `contracts/project-j9.schema.json`, `contracts/recording.schema.json`, `contracts/session.schema.json`, `crates/sns-cli/src/main.rs`, `crates/sns-cli/tests/runner.rs`, `crates/sns-engine/src/lib.rs`, `crates/sns-engine/tests/checkpoint.rs`, `crates/sns-engine/tests/ipv6.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-model/src/ipv6.rs`, `crates/sns-model/src/lib.rs`, `crates/sns-project/tests/contracts.rs`, `crates/sns-protocols/src/ipv6`, `crates/sns-protocols/src/ipv6.rs`, `crates/sns-protocols/src/lib.rs`, `crates/sns-topology/src/duplication.rs`, `crates/sns-topology/src/lib.rs`, `crates/sns-topology/tests/editor.rs`, `crates/sns-ui-egui/src/workbench/inspector.rs`, `crates/sns-ui-egui/src/workbench/ipv6_ui.rs`, `crates/sns-ui-egui/tests/snapshots/j9-ipv6-routed-inspector-fr.png`, `docs/agnostique/IPV6_J9.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-IPV6-ROUTAGE.md`, `docs/verification/j9-ipv6-routage-macos.jsonl`, `fixtures/valid/ipv6-routed-scenario.json`.
+- Approche : D-025. Router IPv6 entre deux LAN et préparer un poste par annonces ou par configuration statique.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-switching-extended-j9"></a>
+
+## RS-SWITCHING-EXTENDED-J9 — Commutation, pont VLAN et RSTP
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-ADV-008](../agnostique/CATALOGUE.md#f-adv-008).
+- Prérequis : aucun.
+- Cibles : `crates/sns-model`, `crates/sns-protocols`, `crates/sns-bridge`, `crates/sns-ui-egui`.
+- Fichiers réalisés : `contracts/checkpoint.schema.json`, `contracts/network-scenario.schema.json`, `contracts/project-j9.schema.json`, `contracts/recording.schema.json`, `contracts/session.schema.json`, `contracts/switching-extended-event.schema.json`, `crates/sns-bridge/src/driver.rs`, `crates/sns-bridge/src/lib.rs`, `crates/sns-bridge/tests/bridge.rs`, `crates/sns-engine/tests/switching.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-model/src/lib.rs`, `crates/sns-model/src/switching.rs`, `crates/sns-project/tests/contracts.rs`, `crates/sns-protocols/src/bridge.rs`, `crates/sns-protocols/src/forwarding.rs`, `crates/sns-protocols/src/stp.rs`, `crates/sns-protocols/src/switching.rs`, `crates/sns-topology/src/duplication.rs`, `crates/sns-topology/src/lib.rs`, `crates/sns-topology/tests/editor.rs`, `crates/sns-ui-egui/src/workbench/inspector.rs`, `crates/sns-ui-egui/src/workbench/stp_ui.rs`, `crates/sns-ui-egui/src/workbench/switching_ui.rs`, `crates/sns-ui-egui/src/workbench/worker.rs`, `crates/sns-ui-egui/tests/switching_extended.rs`, `docs/agnostique/COMMUTATION_ETENDUE_J9.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-COMMUTATION-ETENDUE.md`, `fixtures/valid/rstp-triangle.json`, `fixtures/valid/vlan-router-on-stick.json`.
+- Approche : D-025. Étendre les exercices VLAN avec sous-interfaces, pont étiqueté, boucle bornée et RSTP pédagogique.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-advanced-network-j9"></a>
+
+## RS-ADVANCED-NETWORK-J9 — DNS avancé et cache négatif
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-ADV-009](../agnostique/CATALOGUE.md#f-adv-009), [F-ADV-013](../agnostique/CATALOGUE.md#f-adv-013).
+- Prérequis : aucun.
+- Cibles : `crates/sns-apps`, `crates/sns-model`, `crates/sns-ui-egui`.
+- Fichiers réalisés : `contracts/checkpoint.schema.json`, `contracts/dns-advanced-event.schema.json`, `contracts/link-state-event.schema.json`, `contracts/nat-advanced-command.schema.json`, `contracts/nat-advanced-event.schema.json`, `contracts/network-scenario.schema.json`, `contracts/project-j9.schema.json`, `contracts/recording.schema.json`, `contracts/session.schema.json`, `crates/sns-apps/src/admin.rs`, `crates/sns-apps/src/dns.rs`, `crates/sns-apps/src/terminal.rs`, `crates/sns-engine/tests/private.rs`, `crates/sns-engine/tests/routing.rs`, `crates/sns-engine/tests/services.rs`, `crates/sns-filius-import/src/security.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-model/src/routing.rs`, `crates/sns-model/src/security.rs`, `crates/sns-model/src/services.rs`, `crates/sns-protocols/src/link_state.rs`, `crates/sns-protocols/src/nat.rs`, `crates/sns-protocols/src/rip.rs`, `crates/sns-protocols/src/routing.rs`, `crates/sns-ui-egui/src/workbench/desktop/services_ui.rs`, `crates/sns-ui-egui/src/workbench/desktop/terminal_text.rs`, `crates/sns-ui-egui/src/workbench/routing_ui.rs`, `crates/sns-ui-egui/src/workbench/security_ui.rs`, `crates/sns-ui-egui/tests/lan.rs`, `docs/agnostique/RESEAU_AVANCE_J9.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-RESEAU-AVANCE.md`, `fixtures/valid/dns-advanced-scenario.json`, `fixtures/valid/link-state-scenario.json`, `fixtures/valid/nat-advanced-scenario.json`.
+- Approche : D-025. Résoudre les alias et les enregistrements PTR et TXT, mémoriser les refus DNS pour une durée virtuelle configurable.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-security-lessons-j9"></a>
+
+## RS-SECURITY-LESSONS-J9 — Observation et défense ARP
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-ADV-010](../agnostique/CATALOGUE.md#f-adv-010), [F-ADV-011](../agnostique/CATALOGUE.md#f-adv-011), [F-ADV-012](../agnostique/CATALOGUE.md#f-adv-012).
+- Prérequis : aucun.
+- Cibles : `crates/sns-model`, `crates/sns-protocols`, `crates/sns-ui-egui`.
+- Fichiers réalisés : `contracts/arp-protection-event.schema.json`, `contracts/checkpoint.schema.json`, `contracts/crypto-command.schema.json`, `contracts/crypto-event.schema.json`, `contracts/network-scenario.schema.json`, `contracts/project-j9.schema.json`, `contracts/recording.schema.json`, `contracts/session.schema.json`, `contracts/tls-certificate.schema.json`, `contracts/tls-classroom-event.schema.json`, `crates/sns-apps/src/crypto.rs`, `crates/sns-apps/src/lib.rs`, `crates/sns-apps/src/tls_classroom.rs`, `crates/sns-apps/src/web.rs`, `crates/sns-engine/src/lib.rs`, `crates/sns-engine/tests/arp_policy.rs`, `crates/sns-engine/tests/crypto.rs`, `crates/sns-engine/tests/https.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-model/src/apps.rs`, `crates/sns-model/src/arp_policy.rs`, `crates/sns-model/src/lib.rs`, `crates/sns-model/src/tls.rs`, `crates/sns-protocols/src/arp_policy.rs`, `crates/sns-report/src/content.rs`, `crates/sns-topology/src/lib.rs`, `crates/sns-ui-egui/src/workbench/arp_ui.rs`, `crates/sns-ui-egui/src/workbench/desktop/crypto_ui.rs`, `crates/sns-ui-egui/src/workbench/desktop/mod.rs`, `crates/sns-ui-egui/src/workbench/inspector.rs`, `crates/sns-ui-egui/tests/lan.rs`, `crates/sns-ui-egui/tests/snapshots/j9-crypto-workshop-fr.png`, `crates/sns-ui-egui/tests/student.rs`, `docs/agnostique/DEFENSE_ARP_CRYPTO_J9.md`, `docs/agnostique/HTTPS_PEDAGOGIQUE_J9.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-DEFENSE-ARP-CRYPTO.md`, `docs/verification/J9-HTTPS.md`, `fixtures/valid/https-classroom-scenario.json`.
+- Approche : D-025. Observer les métadonnées des trames ARP et filtrer les associations selon les déclarations et les baux DHCP.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-collab-classroom-j9"></a>
+
+## RS-COLLAB-CLASSROOM-J9 — Session de classe et simulation partagée
+
+- Jalon : `J9`; état : `in_progress`; taille indicative : `L`.
+- Exigences : [F-ADV-014](../agnostique/CATALOGUE.md#f-adv-014).
+- Prérequis : aucun.
+- Cibles : `crates/sns-collab`, `crates/sns-bridge`, `crates/sns-ui-egui`.
+- Fichiers réalisés : `Cargo.lock`, `Cargo.toml`, `contracts/collab-message.schema.json`, `crates/sns-bridge/Cargo.toml`, `crates/sns-bridge/src/collaboration`, `crates/sns-bridge/tests/collaboration.rs`, `crates/sns-collab/src/classroom.rs`, `crates/sns-collab/src/lib.rs`, `crates/sns-collab/src/session.rs`, `crates/sns-collab/src/wire.rs`, `crates/sns-collab/tests/session.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-ui-egui/src/workbench/collaboration.rs`, `crates/sns-ui-egui/src/workbench/collaboration/classroom_ui.rs`, `crates/sns-ui-egui/src/workbench/mod.rs`, `crates/sns-ui-egui/src/workbench/runtime_ui.rs`, `docs/agnostique/COLLABORATION_CLASSE_J9.md`, `docs/agnostique/COLLABORATION_J9.md`, `docs/rust/DEPENDANCES.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-COLLABORATION-CLASSE.md`, `fixtures/valid/collaboration-intentions.json`.
+- Approche : D-025. Suivre un enseignant, utiliser une simulation à autorité hôte, remettre volontairement un rapport et annuler des changements sélectionnés.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-web-install-j9"></a>
+
+## RS-WEB-INSTALL-J9 — Atelier web installable
+
+- Jalon : `J9`; état : `verified`; taille indicative : `L`.
+- Exigences : [F-ADV-015](../agnostique/CATALOGUE.md#f-adv-015).
+- Prérequis : aucun.
+- Cibles : `apps/sns-web`.
+- Fichiers réalisés : `.github/workflows/ci.yml`, `apps/sns-web/README.md`, `apps/sns-web/build.py`, `apps/sns-web/src/lib.rs`, `apps/sns-web/static/icon-192.png`, `apps/sns-web/static/icon-512.png`, `apps/sns-web/static/index.html`, `apps/sns-web/static/manifest.webmanifest`, `apps/sns-web/static/service-worker.js`, `apps/sns-web/static/startup.js`, `apps/sns-web/test_pwa.mjs`, `apps/sns-web/verify_trace.py`, `apps/sns-web/verify_workbench_chromium.mjs`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-WEB-INSTALLABLE.md`.
+- Approche : D-025. Installer l’atelier sur un navigateur compatible et le redémarrer hors ligne.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-ext-transforms-j9"></a>
+
+## RS-EXT-TRANSFORMS-J9 — Transformations jouets dans les extensions
+
+- Jalon : `J9`; état : `verified`; taille indicative : `M`.
+- Exigences : [F-ADV-016](../agnostique/CATALOGUE.md#f-adv-016).
+- Prérequis : aucun.
+- Cibles : `crates/sns-extension-host`, `crates/sns-apps`, `contracts`.
+- Fichiers réalisés : `contracts/checkpoint.schema.json`, `contracts/extension.schema.json`, `contracts/network-scenario.schema.json`, `contracts/project-j9.schema.json`, `contracts/recording.schema.json`, `contracts/session.schema.json`, `crates/sns-apps/src/crypto.rs`, `crates/sns-apps/src/lib.rs`, `crates/sns-extension-host/src/lib.rs`, `crates/sns-extension-host/tests/limits.rs`, `crates/sns-i18n/locales/messages.json`, `crates/sns-model/src/lib.rs`, `crates/sns-topology/src/lib.rs`, `crates/sns-topology/tests/extensions.rs`, `crates/sns-ui-egui/src/workbench/extensions.rs`, `crates/sns-ui-egui/tests/student.rs`, `docs/agnostique/EXTENSIONS_J8.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-TRANSFORM-EXTENSIONS.md`.
+- Approche : D-025. Donner à une extension volontairement active un droit de transformation explicite sur son tampon et conserver ses limites.
+- Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
+
+<a id="rs-defence-missions-j9"></a>
+
+## RS-DEFENCE-MISSIONS-J9 — Missions de défense ARP et de confiance HTTPS
+
+- Jalon : `J9`; état : `verified`; taille indicative : `M`.
+- Exigences : [F-ADV-017](../agnostique/CATALOGUE.md#f-adv-017).
+- Prérequis : aucun.
+- Cibles : `crates/sns-missions`, `contracts`, `docs/verification`.
+- Fichiers réalisés : `contracts/mission.schema.json`, `crates/sns-missions/missions/arp-binding-conflict.json`, `crates/sns-missions/missions/tls-certificate.json`, `crates/sns-missions/src/lib.rs`, `crates/sns-missions/tests/contracts.rs`, `crates/sns-missions/tests/missions.rs`, `docs/agnostique/MISSIONS.md`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-MISSIONS-SECURITE.md`.
+- Approche : D-025. Ajouter des missions aux exercices intégrés avec des objectifs typés, traduits et vérifiés sur les faits du moteur.
 - Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.

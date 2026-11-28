@@ -1,4 +1,7 @@
-use super::{Code, Failure, Profile, private_address};
+use super::{
+    Code, Failure, Profile, private_address,
+    secure::{self, ProtectedTransport},
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -6,7 +9,7 @@ use sns_collab::{Envelope, MAX_FRAME_BYTES, MAX_SNAPSHOT_BYTES, Message, VERSION
 use sns_model::Id;
 use std::{
     collections::BTreeMap,
-    io::{ErrorKind, Read, Write},
+    io::{ErrorKind, Read},
     net::{SocketAddr, TcpStream},
     time::{Duration, Instant},
 };
@@ -26,6 +29,8 @@ pub(super) enum Frame {
     Hello { magic: String, nonce: [u8; 32] },
     Challenge { nonce: [u8; 32], proof: [u8; 32] },
     Authenticate { proof: [u8; 32] },
+    SecureHello(String),
+    SecureReply(String),
     Ready(Profile),
     Packet(Envelope),
     SnapshotRequest,
@@ -40,6 +45,7 @@ pub(super) struct Connection {
     stream: TcpStream,
     input: Vec<u8>,
     assembly: Option<Transfer>,
+    protected: Option<ProtectedTransport>,
 }
 struct Transfer {
     bytes: usize,
@@ -59,6 +65,7 @@ impl Connection {
             stream,
             input: Vec::new(),
             assembly: None,
+            protected: None,
         })
     }
 
@@ -76,14 +83,22 @@ impl Connection {
         if bytes.len() > MAX_FRAME_BYTES {
             return Err("collab.message_too_large");
         }
-        self.stream
-            .write_all(&(bytes.len() as u32).to_be_bytes())
-            .and_then(|()| self.stream.write_all(&bytes))
-            .map_err(|_| "collab.host_lost")
+        if let Some(protected) = &mut self.protected {
+            protected.send(&mut self.stream, &bytes)
+        } else {
+            secure::write_record(&mut self.stream, &bytes)
+        }
+    }
+
+    pub(super) fn version(&self) -> u32 {
+        if self.protected.is_some() { VERSION } else { 1 }
     }
 
     pub(super) fn send_message(&mut self, message: Message) -> Result<(), Failure> {
-        let envelope = Envelope::new(message);
+        let envelope = Envelope {
+            protocol_version: self.version(),
+            message,
+        };
         let bytes = envelope
             .encode(MAX_SNAPSHOT_BYTES)
             .map_err(|_| "collab.message_too_large")?;
@@ -111,6 +126,10 @@ impl Connection {
             .assembly
             .as_ref()
             .is_some_and(|t| Instant::now() >= t.deadline)
+            || self
+                .protected
+                .as_ref()
+                .is_some_and(ProtectedTransport::expired)
         {
             return Err("collab.io_error");
         }
@@ -147,8 +166,9 @@ impl Connection {
                 if !secure_equal(&transfer.digest, &Sha256::digest(&transfer.buffer).into()) {
                     return Err("collab.desync");
                 }
-                let envelope = Envelope::decode(&transfer.buffer, MAX_SNAPSHOT_BYTES)
-                    .map_err(|_| "collab.invalid_message")?;
+                let envelope =
+                    Envelope::decode_version(&transfer.buffer, MAX_SNAPSHOT_BYTES, self.version())
+                        .map_err(|_| "collab.invalid_message")?;
                 if !matches!(
                     envelope.message,
                     Message::Accepted(_) | Message::Snapshot(_)
@@ -169,14 +189,32 @@ impl Connection {
         for _ in 0..9 {
             if self.input.len() >= 4 {
                 let size = u32::from_be_bytes(self.input[..4].try_into().unwrap()) as usize;
-                if !(1..=MAX_FRAME_BYTES).contains(&size) {
+                let limit = if self.protected.is_some() {
+                    secure::MAX_RECORD_BYTES
+                } else {
+                    MAX_FRAME_BYTES
+                };
+                if !(1..=limit).contains(&size) {
                     return Err("collab.message_too_large");
                 }
                 if self.input.len() >= size + 4 {
-                    let frame = serde_json::from_slice(&self.input[4..size + 4])
-                        .map_err(|_| "collab.invalid_message")?;
+                    let bytes = &self.input[4..size + 4];
+                    let decode = |bytes: &[u8]| {
+                        serde_json::from_slice(bytes).map_err(|_| "collab.invalid_message")
+                    };
+                    let frame = if let Some(protected) = &mut self.protected {
+                        protected
+                            .decode(bytes)?
+                            .map(|bytes| decode(&bytes))
+                            .transpose()?
+                    } else {
+                        Some(decode(bytes)?)
+                    };
                     self.input.drain(..size + 4);
-                    return Ok(Some(frame));
+                    if frame.is_some() {
+                        return Ok(frame);
+                    }
+                    continue;
                 }
             }
             match self.stream.read(&mut buffer) {
@@ -204,6 +242,9 @@ impl Connection {
 
     pub(super) fn server_authenticate(&mut self, code: &Code) -> Result<(), Failure> {
         let deadline = Instant::now() + HANDSHAKE;
+        if let Some(secret) = &code.secret {
+            return self.authenticate_secure_server(secret, deadline);
+        }
         let Frame::Hello {
             magic,
             nonce: client,
@@ -230,6 +271,10 @@ impl Connection {
 
     pub(super) fn client_authenticate(&mut self, code: &Code) -> Result<Profile, Failure> {
         let deadline = Instant::now() + HANDSHAKE;
+        if let Some(secret) = &code.secret {
+            self.authenticate_secure_client(secret, deadline)?;
+            return self.await_ready(deadline);
+        }
         let client = random()?;
         self.send(&Frame::Hello {
             magic: MAGIC.into(),
@@ -246,6 +291,10 @@ impl Connection {
         self.send(&Frame::Authenticate {
             proof: proof(code, &client, &server, b"client"),
         })?;
+        self.await_ready(deadline)
+    }
+
+    fn await_ready(&mut self, deadline: Instant) -> Result<Profile, Failure> {
         match self.awaited(deadline)? {
             Frame::Ready(profile) => Ok(profile),
             Frame::Bye(reason) => Err(super::remote_failure(&reason)),
@@ -253,15 +302,75 @@ impl Connection {
         }
     }
 
-    pub(super) fn await_join(&mut self) -> Result<sns_collab::Join, Failure> {
+    fn authenticate_secure_server(
+        &mut self,
+        secret: &[u8; 32],
+        deadline: Instant,
+    ) -> Result<(), Failure> {
+        let Frame::SecureHello(request) = self.awaited(deadline)? else {
+            let _ = self.send(&Frame::Bye("collab.protection_required".into()));
+            return Err("collab.incompatible_version");
+        };
+        let mut handshake = secure::handshake(secret, false)?;
+        if let Err(error) = receive_handshake(&mut handshake, &request) {
+            let _ = self.send(&Frame::Bye(error.into()));
+            return Err(error);
+        }
+        self.send(&Frame::SecureReply(send_handshake(&mut handshake)?))?;
+        self.protected = Some(ProtectedTransport::new(handshake)?);
+        Ok(())
+    }
+
+    fn authenticate_secure_client(
+        &mut self,
+        secret: &[u8; 32],
+        deadline: Instant,
+    ) -> Result<(), Failure> {
+        let mut handshake = secure::handshake(secret, true)?;
+        self.send(&Frame::SecureHello(send_handshake(&mut handshake)?))?;
+        let reply = match self.awaited(deadline)? {
+            Frame::SecureReply(reply) => reply,
+            Frame::Bye(code) => return Err(super::remote_failure(&code)),
+            _ => return Err("collab.incompatible_version"),
+        };
+        receive_handshake(&mut handshake, &reply)?;
+        self.protected = Some(ProtectedTransport::new(handshake)?);
+        Ok(())
+    }
+
+    pub(super) fn await_join(&mut self) -> Result<(sns_collab::Join, bool), Failure> {
+        let version = self.version();
         match self.awaited(Instant::now() + HANDSHAKE)? {
             Frame::Packet(Envelope {
-                protocol_version: VERSION,
+                protocol_version,
                 message: Message::Join(join),
-            }) => Ok(join),
+            }) if protocol_version == version => Ok((join, false)),
+            Frame::Packet(Envelope {
+                protocol_version: VERSION,
+                message: Message::Follow(join),
+            }) if version == VERSION => Ok((join, true)),
             _ => Err("collab.incompatible_version"),
         }
     }
+}
+
+fn send_handshake(handshake: &mut snow::HandshakeState) -> Result<String, Failure> {
+    let mut bytes = [0; 64];
+    let written = handshake
+        .write_message(&[], &mut bytes)
+        .map_err(|_| "collab.auth_failed")?;
+    Ok(STANDARD.encode(&bytes[..written]))
+}
+
+fn receive_handshake(handshake: &mut snow::HandshakeState, encoded: &str) -> Result<(), Failure> {
+    if encoded.len() > 88 {
+        return Err("collab.auth_failed");
+    }
+    let bytes = STANDARD.decode(encoded).map_err(|_| "collab.auth_failed")?;
+    handshake
+        .read_message(&bytes, &mut [])
+        .map_err(|_| "collab.auth_failed")?;
+    Ok(())
 }
 
 pub(super) fn random<const SIZE: usize>() -> Result<[u8; SIZE], Failure> {
@@ -273,7 +382,11 @@ pub(super) fn random<const SIZE: usize>() -> Result<[u8; SIZE], Failure> {
 fn proof(code: &Code, client: &[u8; 32], server: &[u8; 32], role: &[u8]) -> [u8; 32] {
     let mut inner_pad = [0x36_u8; 64];
     let mut outer_pad = [0x5c_u8; 64];
-    for ((inner, outer), key) in inner_pad.iter_mut().zip(&mut outer_pad).zip(code.0.bytes()) {
+    for ((inner, outer), key) in inner_pad
+        .iter_mut()
+        .zip(&mut outer_pad)
+        .zip(code.as_str().bytes())
+    {
         *inner ^= key;
         *outer ^= key;
     }

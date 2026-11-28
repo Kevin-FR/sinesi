@@ -7024,9 +7024,9 @@
       "title": "Export SVG historique retiré",
       "origin": "filius",
       "baseline": "removed",
-      "requirement": "Tracer l’ancien export SVG comme fonction retirée de l’interface; une réintroduction est optionnelle.",
+      "requirement": "Tracer le retrait historique de l’export SVG dans Filius et son effet dans le périmètre initial de Sinesi.",
       "acceptance": [
-        "La matrice distingue export SVG retiré et export PNG actif sans annoncer SVG livré."
+        "La matrice distingue le retrait historique de Filius du nouvel export vectoriel Sinesi, suivi par F-DOC-006."
       ],
       "component": "reporting",
       "milestone": "J9",
@@ -10944,6 +10944,406 @@
             "docs/verification/J8-TROIS-OS.md",
             "docs/verification/j8-native-linux-mission.png",
             "docs/verification/j8-native-linux-expert.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-DOC-006",
+      "domain": "DOC",
+      "title": "Export SVG vectoriel",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Exporter la scène courante en SVG autonome dans les deux représentations.",
+      "acceptance": [
+        "Une scène annotée est exportée depuis le bureau et le navigateur, avec des tracés vectoriels et une géométrie équivalente à la scène de référence."
+      ],
+      "component": "reporting",
+      "milestone": "J9",
+      "depends_on": [
+        "F-TOP-001",
+        "F-DOC-003"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "SVG autonome des deux vues, sélecteur et téléchargement",
+          "command": "cargo test -p sns-render --test svg --locked --offline && cargo test -p sns-ui-egui --lib file_export --locked --offline && SINESI_WEB_GL_NATIVE=1 SINESI_WEB_URL='http://127.0.0.1:8769/?renderer=webgl' SINESI_WEB_PWA=1 SINESI_WEB_FLOW=/tmp/sinesi-web-preuve SINESI_WEB_COURSE=1 SINESI_WEB_STAGE=cable SINESI_WEB_COMPLETE=1 SINESI_WEB_EXPORT=1 node apps/sns-web/verify_workbench_chromium.mjs",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, Chromium 158.0.8127.37, WebGL2 ANGLE Metal",
+          "revision": "sha256:060ed0aa76e7eaadd15bf8be57c42068997381a16c5ec71eecf14e8cf26e8efe",
+          "artifacts": [
+            "docs/verification/J9-EXPORT-SVG.md",
+            "crates/sns-render/tests/svg.rs",
+            "docs/verification/j9-svg-export-chromium.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-007",
+      "domain": "ADV",
+      "title": "Routage et autoconfiguration IPv6",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Router IPv6 entre deux LAN et préparer un poste par annonces ou par configuration statique.",
+      "acceptance": [
+        "Deux réseaux IPv6 atteignent leur destination. Les erreurs ICMPv6, les annonces, le conflit DAD et le rejeu sont vérifiés."
+      ],
+      "component": "ipv6",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-001"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "IPv6 seul, routage, NDP, SLAAC, DAD, reprise, CLI et inspecteur",
+          "command": "cargo test -p sns-engine --test ipv6 -p sns-topology --test editor --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-cli --test runner ipv6_ping_can_prepare_slaac_and_route_across_two_routers --locked --offline && UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --test student --features ui-snapshots routed_ipv6_controls_commit_and_show_the_learned_address --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:3839556efcaa536ce55f857e31a8c7cce43163b23d15805ccf7ddce65c0fdeb8",
+          "artifacts": [
+            "docs/verification/J9-IPV6-ROUTAGE.md",
+            "docs/verification/j9-ipv6-routage-macos.jsonl",
+            "fixtures/valid/ipv6-routed-scenario.json",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-routed-inspector-fr.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-008",
+      "domain": "ADV",
+      "title": "Commutation, pont VLAN et RSTP",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Étendre les exercices VLAN avec sous-interfaces, pont étiqueté, boucle bornée et RSTP pédagogique.",
+      "acceptance": [
+        "Les recettes vérifient l’isolation et le routage par sous-interface, la négociation du pont et la convergence reproductible."
+      ],
+      "component": "switching",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-002"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Trunk routé, pont v2, rejet des versions incompatibles, boucle bornée et RSTP",
+          "command": "cargo test -p sns-engine --test switching -p sns-bridge --test bridge -p sns-project --test contracts -p sns-topology --test editor --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:8202a78ab7fc96fe49bb40f8a071853b06989abe9c67c2f953e073f4c1645adc",
+          "artifacts": [
+            "docs/verification/J9-COMMUTATION-ETENDUE.md",
+            "fixtures/valid/vlan-router-on-stick.json",
+            "fixtures/valid/rstp-triangle.json",
+            "crates/sns-ui-egui/tests/switching_extended.rs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-009",
+      "domain": "ADV",
+      "title": "DNS avancé et cache négatif",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Résoudre les alias et les enregistrements PTR et TXT, mémoriser les refus DNS pour une durée virtuelle configurable.",
+      "acceptance": [
+        "Les requêtes, les boucles d’alias, les refus et leur expiration passent dans l’atelier et le moteur sans altérer le corpus historique."
+      ],
+      "component": "dns",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-003"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "CNAME, PTR, TXT, erreurs, expiration, reprise et atelier",
+          "command": "cargo test -p sns-engine --test services --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:04e2d9c336df9a8a438ae32b86cebab084db9e6662ddab6407b42d069c6b38e2",
+          "artifacts": [
+            "docs/verification/J9-RESEAU-AVANCE.md",
+            "fixtures/valid/dns-advanced-scenario.json",
+            "crates/sns-engine/tests/services.rs",
+            "crates/sns-ui-egui/tests/lan.rs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-010",
+      "domain": "ADV",
+      "title": "Observation et défense ARP",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Observer les métadonnées des trames ARP et filtrer les associations selon les déclarations et les baux DHCP.",
+      "acceptance": [
+        "Les cas synthétiques montrent les conflits, la règle responsable des refus, le maintien d’associations statiques et les réponses permises."
+      ],
+      "component": "security",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-003"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Baux actifs, règles statiques, conflits synthétiques et observation de métadonnées",
+          "command": "cargo test -p sns-engine --test arp_policy --locked --offline && cargo test -p sns-project --test contracts --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:4b17403b11971b1a209ca5c1c504aaff30379eaebcec5b5ce833f6a2f8532445",
+          "artifacts": [
+            "docs/verification/J9-DEFENSE-ARP-CRYPTO.md",
+            "crates/sns-engine/tests/arp_policy.rs",
+            "contracts/arp-protection-event.schema.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-011",
+      "domain": "ADV",
+      "title": "Atelier de cryptographie pédagogique",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Appliquer les fonctions jouets aux fichiers du poste simulé, pour le chiffrement, la signature et la vérification.",
+      "acceptance": [
+        "Des vecteurs fixes et le parcours d’atelier vérifient les transformations, les limites et les erreurs."
+      ],
+      "component": "security",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-003"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Vecteurs jouets, limites, rejeu et installation dans le bureau simulé",
+          "command": "cargo test -p sns-engine --test crypto --locked --offline && cargo test -p sns-project --test contracts --locked --offline && UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --test student --features ui-snapshots crypto_workshop_opens_from_expert_catalogue_and_executes_in_the_simulated_desktop --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:4b17403b11971b1a209ca5c1c504aaff30379eaebcec5b5ce833f6a2f8532445",
+          "artifacts": [
+            "docs/verification/J9-DEFENSE-ARP-CRYPTO.md",
+            "crates/sns-engine/tests/crypto.rs",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-crypto-workshop-fr.png"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-012",
+      "domain": "ADV",
+      "title": "HTTPS et certificats pédagogiques",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Illustrer une négociation HTTPS dans la pile simulée, avec magasin de confiance et validité à l’horloge virtuelle.",
+      "acceptance": [
+        "Le navigateur ouvre un service simulé valide et explique les certificats rejetés. La trace élève présente les échanges opaques."
+      ],
+      "component": "security",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-003",
+        "F-ADV-011"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Certificat, erreurs de confiance, opacité des faits et aperçu Expert",
+          "command": "cargo test -p sns-engine --test https --test services --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:c45a3fbb2dd3f14e1bde1d9dee48b1b289e9d705e7f1638abbee5cff45888dc4",
+          "artifacts": [
+            "docs/verification/J9-HTTPS.md",
+            "fixtures/valid/https-classroom-scenario.json",
+            "crates/sns-engine/tests/https.rs",
+            "crates/sns-ui-egui/tests/lan.rs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-013",
+      "domain": "ADV",
+      "title": "Routage à état de liens et options NAT",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Illustrer les annonces à état de liens, le hairpin NAT et la libération des mappings à la fermeture TCP.",
+      "acceptance": [
+        "Les routes convergent et se retirent de façon déterministe. Les essais NAT vérifient la redirection, le retour et la fermeture."
+      ],
+      "component": "routing",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-003"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Convergence et retrait, NAT hairpin, fermeture TCP, reprise et atelier",
+          "command": "cargo test -p sns-engine --test private --test routing --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:04e2d9c336df9a8a438ae32b86cebab084db9e6662ddab6407b42d069c6b38e2",
+          "artifacts": [
+            "docs/verification/J9-RESEAU-AVANCE.md",
+            "fixtures/valid/nat-advanced-scenario.json",
+            "fixtures/valid/link-state-scenario.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-014",
+      "domain": "ADV",
+      "title": "Session de classe et simulation partagée",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Suivre un enseignant, utiliser une simulation à autorité hôte, remettre volontairement un rapport et annuler des changements sélectionnés.",
+      "acceptance": [
+        "Les répliques et projections convergent, les rapports restent soumis à l’action du participant et les conflits d’annulation sont expliqués."
+      ],
+      "component": "collaboration",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-005"
+      ],
+      "status": "implemented",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Rôles, simulation à autorité hôte, remise volontaire, annulation sélective et transport protégé",
+          "command": "cargo test -p sns-collab -p sns-bridge --locked --offline && cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:28371c49895c79b72203a418991cb94e5021a6a24e13c4e066755732f2e65743",
+          "artifacts": [
+            "docs/verification/J9-COLLABORATION-CLASSE.md",
+            "crates/sns-collab/tests/session.rs",
+            "crates/sns-bridge/tests/collaboration.rs",
+            "crates/sns-ui-egui/src/workbench/collaboration.rs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-015",
+      "domain": "ADV",
+      "title": "Atelier web installable",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Installer l’atelier sur un navigateur compatible et le redémarrer hors ligne.",
+      "acceptance": [
+        "La validation automatisée vérifie cache initial, redémarrage hors ligne, passage entre versions, projets IndexedDB et intégrité du moteur."
+      ],
+      "component": "web",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-006"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Cache, mise à jour intègre, démarrage hors ligne et projet IndexedDB",
+          "command": "node --test apps/sns-web/test_pwa.mjs && SINESI_WEB_GL_NATIVE=1 SINESI_WEB_URL='http://127.0.0.1:8769/?renderer=webgl' SINESI_WEB_PWA=1 SINESI_WEB_FLOW=/tmp/sinesi-web-preuve SINESI_WEB_COURSE=1 SINESI_WEB_STAGE=cable SINESI_WEB_COMPLETE=1 SINESI_WEB_EXPORT=1 node apps/sns-web/verify_workbench_chromium.mjs",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, Node 26.7.0, wasm-bindgen 0.2.130, Chromium 158.0.8127.37, WebGL2 ANGLE Metal",
+          "revision": "sha256:92ce2a479accf34c477aeb7c4bea3d70fc6b8f0056a3cb89385e7ad2fec815e8",
+          "artifacts": [
+            "docs/verification/J9-WEB-INSTALLABLE.md",
+            "apps/sns-web/test_pwa.mjs",
+            "apps/sns-web/verify_workbench_chromium.mjs",
+            "apps/sns-web/verify_trace.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-016",
+      "domain": "ADV",
+      "title": "Transformations jouets dans les extensions",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Permettre à une extension pédagogique de transformer les octets de son tampon sous une capacité déclarée.",
+      "acceptance": [
+        "Une extension transforme un vecteur fixe, conserve les quotas et rejoue à l’identique. Les anciennes versions et une extension sans capacité gardent leur contrat."
+      ],
+      "component": "extensions",
+      "milestone": "J9",
+      "depends_on": [
+        "F-EXT-004",
+        "F-EXT-006",
+        "F-ADV-011"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Capacité déclarée, budgets, vecteur fixe et rejeu de l’API 3",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:bb7231268b145a776b5557f2a93623f0fc64769d605cff88e0f46e940f6bf087",
+          "artifacts": [
+            "docs/verification/J9-TRANSFORM-EXTENSIONS.md",
+            "crates/sns-extension-host/tests/limits.rs",
+            "crates/sns-topology/tests/extensions.rs",
+            "contracts/extension.schema.json"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F-ADV-017",
+      "domain": "ADV",
+      "title": "Missions de défense ARP et de confiance HTTPS",
+      "origin": "extension_optionnelle",
+      "baseline": "absent_du_referentiel",
+      "requirement": "Évaluer les observations de défense ARP et les décisions de confiance HTTPS dans des exercices de la pile simulée.",
+      "acceptance": [
+        "Les missions dans les six langues expliquent les objectifs non atteints et obtiennent une correction à partir de faits effectivement produits par le moteur."
+      ],
+      "component": "missions",
+      "milestone": "J9",
+      "depends_on": [
+        "F-ADV-004",
+        "F-ADV-010",
+        "F-ADV-012"
+      ],
+      "status": "verified",
+      "evidence": [],
+      "verification": [
+        {
+          "recipe": "Missions intégrées, six langues, objectifs sur les faits et correction",
+          "command": "cargo test -p sns-missions --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:187c6180b0d2f37c31920d7783b220c8c86d5c03b74495ad8ad2c861c4fcd947",
+          "artifacts": [
+            "docs/verification/J9-MISSIONS-SECURITE.md",
+            "crates/sns-missions/missions/arp-binding-conflict.json",
+            "crates/sns-missions/missions/tls-certificate.json",
+            "crates/sns-missions/tests/missions.rs",
+            "contracts/mission.schema.json"
           ]
         }
       ]

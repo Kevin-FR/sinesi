@@ -1,0 +1,267 @@
+{
+  "scenario_schema_version": 2,
+  "project": {
+    "schema_version": 11,
+    "semantic_profile": "sns-educational-advanced-v2",
+    "project_id": "ipv6-routed",
+    "name": "IPv6 routé",
+    "devices": [
+      {
+        "id": "host-a",
+        "kind": "workstation",
+        "label": "A",
+        "interfaces": [
+          {
+            "id": "a0",
+            "mac": "02:00:00:00:00:01",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [],
+              "slaac": true
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "r1",
+        "kind": "router",
+        "label": "R1",
+        "interfaces": [
+          {
+            "id": "r1-lan",
+            "mac": "02:00:00:00:00:02",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:1::1",
+                  "prefix_length": 64
+                }
+              ],
+              "advertise_prefix": "2001:db8:1::",
+              "link_local": "fe80::1"
+            }
+          },
+          {
+            "id": "r1-transit",
+            "mac": "02:00:00:00:00:03",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:10::1",
+                  "prefix_length": 64
+                }
+              ],
+              "link_local": "fe80::11"
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "ipv6_forwarding": true,
+          "ipv6_routes": [
+            {
+              "network": "2001:db8:2::",
+              "prefix": 64,
+              "gateway": "fe80::12",
+              "interface": "r1-transit"
+            }
+          ]
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "r2",
+        "kind": "router",
+        "label": "R2",
+        "interfaces": [
+          {
+            "id": "r2-transit",
+            "mac": "02:00:00:00:00:04",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:10::2",
+                  "prefix_length": 64
+                }
+              ],
+              "link_local": "fe80::12"
+            }
+          },
+          {
+            "id": "r2-lan",
+            "mac": "02:00:00:00:00:05",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:2::1",
+                  "prefix_length": 64
+                }
+              ],
+              "link_local": "fe80::21"
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "ipv6_forwarding": true,
+          "ipv6_routes": [
+            {
+              "network": "::",
+              "prefix": 0,
+              "gateway": "fe80::11",
+              "interface": "r2-transit"
+            }
+          ]
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "host-b",
+        "kind": "workstation",
+        "label": "B",
+        "interfaces": [
+          {
+            "id": "b0",
+            "mac": "02:00:00:00:00:06",
+            "medium": "ethernet",
+            "ipv4": null,
+            "ipv6": {
+              "addresses": [
+                {
+                  "address": "2001:db8:2::2",
+                  "prefix_length": 64
+                }
+              ]
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "ipv6_gateway": {
+            "address": "fe80::21",
+            "interface": "b0"
+          }
+        },
+        "applications": [],
+        "files": []
+      }
+    ],
+    "links": [
+      {
+        "id": "lan-a",
+        "endpoints": [
+          "a0",
+          "r1-lan"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "transit",
+        "endpoints": [
+          "r1-transit",
+          "r2-transit"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "lan-b",
+        "endpoints": [
+          "r2-lan",
+          "b0"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      }
+    ],
+    "layout": {
+      "devices": [
+        {
+          "device_id": "host-a",
+          "x": 100,
+          "y": 200
+        },
+        {
+          "device_id": "r1",
+          "x": 270,
+          "y": 200
+        },
+        {
+          "device_id": "r2",
+          "x": 440,
+          "y": 200
+        },
+        {
+          "device_id": "host-b",
+          "x": 610,
+          "y": 200
+        }
+      ]
+    },
+    "annotations": [],
+    "resources": [],
+    "extensions": []
+  },
+  "seed": "42",
+  "actions": [],
+  "prototype_servers": [],
+  "network_actions": [
+    {
+      "id": "reach-b",
+      "at_us": "1100000",
+      "command": {
+        "type": "icmpv6.ping",
+        "payload": {
+          "source": "host-a",
+          "destination": "2001:db8:2::2",
+          "hop_limit": 64
+        }
+      }
+    },
+    {
+      "id": "ttl-on-r1",
+      "at_us": "1200000",
+      "command": {
+        "type": "icmpv6.ping",
+        "payload": {
+          "source": "host-a",
+          "destination": "2001:db8:2::2",
+          "hop_limit": 1
+        }
+      }
+    },
+    {
+      "id": "route-missing",
+      "at_us": "1300000",
+      "command": {
+        "type": "icmpv6.ping",
+        "payload": {
+          "source": "host-a",
+          "destination": "2001:db8:99::42",
+          "hop_limit": 64
+        }
+      }
+    }
+  ]
+}

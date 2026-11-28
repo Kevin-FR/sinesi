@@ -213,7 +213,29 @@ impl Workbench {
             egui::ScrollArea::both()
                 .id_salt("trace-details")
                 .show(ui, |ui| {
-                    if self.traffic.layered {
+                    if event.kind == "tls.application_data" {
+                        ui.label(language.text("tls_warning"));
+                        let ciphertext = event.payload["ciphertext_base64"].as_str().unwrap_or("");
+                        ui.label(language.text("tls_ciphertext"));
+                        ui.monospace(ciphertext);
+                        if self.expert()
+                            && let Some(socket) = event.payload["socket"]
+                                .as_str()
+                                .and_then(|socket| Id::new(socket).ok())
+                            && let Some(&key) = self
+                                .worker
+                                .view
+                                .classroom_keys
+                                .get(&(event.device_id.clone(), socket))
+                            && let Some(clear) = sns_apps::preview_tls_classroom(ciphertext, key)
+                        {
+                            ui.collapsing(language.text("tls_reveal_key"), |ui| {
+                                ui.monospace(key.to_string());
+                                ui.label(language.text("tls_plaintext"));
+                                ui.monospace(String::from_utf8_lossy(&clear));
+                            });
+                        }
+                    } else if self.traffic.layered {
                         let value = serde_json::to_value(event).unwrap();
                         let frame = value.pointer("/payload/frame");
                         let packet = frame.and_then(|v| v.get("payload"));

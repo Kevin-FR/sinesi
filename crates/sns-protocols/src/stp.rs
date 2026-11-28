@@ -20,7 +20,16 @@ impl std::fmt::Display for BridgeId {
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Bpdu {
     Configuration(ConfigurationBpdu),
-    TopologyChange { sender: BridgeId, port: u16 },
+    TopologyChange {
+        sender: BridgeId,
+        port: u16,
+    },
+    Agreement {
+        sender: BridgeId,
+        target: BridgeId,
+        port: u16,
+        proposal: Decimal,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -34,6 +43,8 @@ pub struct ConfigurationBpdu {
     pub timers: StpTimers,
     pub tc: bool,
     pub tca: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposal: Option<Decimal>,
 }
 impl ConfigurationBpdu {
     fn vector(&self) -> (BridgeId, u32, BridgeId, u16) {
@@ -60,6 +71,7 @@ pub enum PortState {
     Disabled,
     Blocking,
     Listening,
+    Discarding,
     Learning,
     Forwarding,
 }
@@ -70,6 +82,7 @@ pub enum PortRole {
     Root,
     Designated,
     Blocked,
+    Alternate,
 }
 
 #[derive(Clone, Debug)]
@@ -82,6 +95,7 @@ pub struct StpPortView {
     pub role: PortRole,
     pub state: PortState,
     pub transition_us: Option<Decimal>,
+    pub edge: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -99,6 +113,33 @@ struct Port {
     transition_us: Option<u64>,
     received: Option<Received>,
     acknowledge_change: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    rapid: Option<RapidPort>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct RapidPort {
+    point_to_point: bool,
+    edge: bool,
+    generation: u64,
+    accepted: Option<Decimal>,
+}
+
+impl Port {
+    fn synchronize(&mut self) {
+        if let Some(rapid) = &mut self.rapid {
+            rapid.generation += 1;
+            rapid.accepted = None;
+            self.transition_us = None;
+            self.state = PortState::Discarding;
+        }
+    }
+
+    fn point_to_point(&self) -> bool {
+        self.rapid
+            .as_ref()
+            .is_some_and(|rapid| rapid.point_to_point)
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -153,6 +194,7 @@ impl Network {
                     role: port.role,
                     state: port.state,
                     transition_us: port.transition_us.map(Decimal),
+                    edge: port.rapid.as_ref().is_some_and(|rapid| rapid.edge),
                 })
             })
             .collect()
@@ -186,11 +228,21 @@ impl Network {
                 .into_iter()
                 .enumerate()
                 .map(|(index, port)| {
-                    let active = c
+                    let link = c
                         .project
                         .links
                         .iter()
-                        .any(|link| link.endpoints.contains(port));
+                        .find(|link| link.endpoints.contains(port));
+                    let active = link.is_some();
+                    let rapid = config.rapid.then(|| RapidPort {
+                        point_to_point: link
+                            .and_then(|link| link.endpoints.iter().find(|peer| *peer != port))
+                            .and_then(|peer| c.project.device_for_interface(peer))
+                            .is_some_and(|peer| peer.kind == DeviceKind::Switch),
+                        edge: config.edge_ports.contains(port),
+                        generation: 1,
+                        accepted: None,
+                    });
                     (
                         port.clone(),
                         Port {
@@ -200,14 +252,16 @@ impl Network {
                             } else {
                                 PortRole::Disabled
                             },
-                            state: if active {
-                                PortState::Listening
-                            } else {
-                                PortState::Disabled
+                            state: match (active, &rapid) {
+                                (false, _) => PortState::Disabled,
+                                (true, Some(rapid)) if rapid.edge => PortState::Forwarding,
+                                (true, Some(_)) => PortState::Discarding,
+                                (true, None) => PortState::Listening,
                             },
                             transition_us: None,
                             received: None,
                             acknowledge_change: false,
+                            rapid,
                         },
                     )
                 })
@@ -259,6 +313,10 @@ impl Network {
         timers: StpTimers,
     ) -> Result<(), Diagnostic> {
         let bridge = &self.stp.0[device];
+        let synchronized = bridge
+            .root_port
+            .as_ref()
+            .is_none_or(|port| bridge.ports[port].state == PortState::Forwarding);
         let age = bridge
             .root_port
             .as_ref()
@@ -273,6 +331,7 @@ impl Network {
             .ports
             .iter()
             .filter(|(_, port)| port.role == PortRole::Designated)
+            .filter(|(_, port)| !port.rapid.as_ref().is_some_and(|rapid| rapid.edge))
             .map(|(id, port)| {
                 (
                     id.clone(),
@@ -285,6 +344,15 @@ impl Network {
                         timers,
                         tc: bridge.topology_change_active(c.now),
                         tca: port.acknowledge_change,
+                        proposal: port
+                            .rapid
+                            .as_ref()
+                            .filter(|rapid| {
+                                rapid.point_to_point
+                                    && synchronized
+                                    && port.state == PortState::Discarding
+                            })
+                            .map(|rapid| Decimal(rapid.generation)),
                     }),
                 )
             })
@@ -320,8 +388,14 @@ impl Network {
         let Some(config) = config(c.project) else {
             return Ok(());
         };
-        let Bpdu::Configuration(bpdu) = message else {
-            return self.stp_receive_notification(c, device, port, message);
+        let bpdu = match message {
+            Bpdu::Configuration(bpdu) => bpdu,
+            Bpdu::Agreement { .. } => {
+                return self.rstp_receive_agreement(c, device, port, message);
+            }
+            Bpdu::TopologyChange { .. } => {
+                return self.stp_receive_notification(c, device, port, message);
+            }
         };
         let Some(bridge) = self.stp.0.get_mut(device) else {
             return Ok(());
@@ -364,7 +438,13 @@ impl Network {
                 deadline,
             },
         )?;
-        self.stp_elect(c, device)
+        self.stp_elect(c, device)?;
+        if config.rapid
+            && let Some(proposal) = bpdu.proposal
+        {
+            self.rstp_receive_proposal(c, device, port, bpdu, proposal)?;
+        }
+        Ok(())
     }
 
     pub(super) fn stp_expire(
@@ -392,6 +472,113 @@ impl Network {
         state.received = None;
         c.fact("stp.bpdu.expired", device, json!({"interface":port}));
         self.stp_elect(c, device)
+    }
+
+    fn rstp_receive_proposal(
+        &mut self,
+        c: &mut Context<'_>,
+        device: &Id,
+        port: &Id,
+        bpdu: &ConfigurationBpdu,
+        proposal: Decimal,
+    ) -> Result<(), Diagnostic> {
+        let bridge = self.stp.0.get_mut(device).unwrap();
+        let state = &bridge.ports[port];
+        if state.role != PortRole::Root || !state.point_to_point() {
+            return Ok(());
+        }
+        let new_proposal = state.rapid.as_ref().unwrap().accepted != Some(proposal);
+        if new_proposal {
+            for (id, state) in &mut bridge.ports {
+                if state.role == PortRole::Designated && state.point_to_point() {
+                    state.synchronize();
+                    Self::stp_port_transition(c, bpdu.timers, device, id, state)?;
+                }
+            }
+            let state = bridge.ports.get_mut(port).unwrap();
+            state.rapid.as_mut().unwrap().accepted = Some(proposal);
+            state.state = PortState::Forwarding;
+            Self::stp_port_transition(c, bpdu.timers, device, port, state)?;
+        }
+        let message = Bpdu::Agreement {
+            sender: bridge.id,
+            target: bpdu.sender,
+            port: bpdu.port,
+            proposal,
+        };
+        let nic = c
+            .project
+            .device(device)
+            .unwrap()
+            .interfaces
+            .iter()
+            .find(|nic| &nic.id == port)
+            .unwrap();
+        let frame = self.frame(
+            nic.mac.to_ascii_lowercase(),
+            MULTICAST.into(),
+            Payload::Bpdu { bpdu: message },
+        )?;
+        self.send(c, port, frame);
+        if new_proposal {
+            self.stp_advertise(c, device, bpdu.timers)?;
+        }
+        Ok(())
+    }
+
+    fn rstp_receive_agreement(
+        &mut self,
+        c: &mut Context<'_>,
+        device: &Id,
+        port: &Id,
+        message: &Bpdu,
+    ) -> Result<(), Diagnostic> {
+        let Bpdu::Agreement {
+            target,
+            port: target_port,
+            proposal,
+            ..
+        } = message
+        else {
+            unreachable!();
+        };
+        let Some(config) = config(c.project).filter(|config| config.rapid) else {
+            return Ok(());
+        };
+        let Some(bridge) = self
+            .stp
+            .0
+            .get_mut(device)
+            .filter(|bridge| bridge.id == *target)
+        else {
+            return Ok(());
+        };
+        if bridge
+            .root_port
+            .as_ref()
+            .is_some_and(|port| bridge.ports[port].state != PortState::Forwarding)
+        {
+            return Ok(());
+        }
+        let Some(state) = bridge.ports.get_mut(port).filter(|state| {
+            state.number == *target_port
+                && state.role == PortRole::Designated
+                && state.state == PortState::Discarding
+                && state
+                    .rapid
+                    .as_ref()
+                    .is_some_and(|rapid| rapid.point_to_point && rapid.generation == proposal.0)
+        }) else {
+            return Ok(());
+        };
+        c.fact(
+            "stp.bpdu.received",
+            device,
+            json!({"interface":port,"bpdu":message}),
+        );
+        state.state = PortState::Forwarding;
+        Self::stp_port_transition(c, config.timers, device, port, state)?;
+        self.stp_note_change(c, device, "port_forwarding")
     }
 
     fn stp_elect(&mut self, c: &mut Context<'_>, device: &Id) -> Result<(), Diagnostic> {
@@ -427,7 +614,9 @@ impl Network {
         let (root, cost, port) = root.map_or((bridge.id, 0, None), |(root, cost, _, _, _, id)| {
             (root, cost, Some(id))
         });
-        let mut changed = (bridge.root, bridge.root_cost, &bridge.root_port) != (root, cost, &port);
+        let root_changed =
+            (bridge.root, bridge.root_cost, &bridge.root_port) != (root, cost, &port);
+        let mut changed = root_changed;
         if changed {
             bridge.root = root;
             bridge.root_cost = cost;
@@ -449,11 +638,21 @@ impl Network {
                 heard.expires_us > c.now
                     && heard.bpdu.vector() < (root, cost, bridge.id, state.number)
             }) {
-                PortRole::Blocked
+                if config.rapid {
+                    PortRole::Alternate
+                } else {
+                    PortRole::Blocked
+                }
             } else {
                 PortRole::Designated
             };
-            if role != state.role {
+            if state.point_to_point() && (role != state.role || root_changed) {
+                blocked_forwarding |= state.state == PortState::Forwarding;
+                state.role = role;
+                state.synchronize();
+                Self::stp_port_transition(c, config.timers, device, id, state)?;
+                changed = true;
+            } else if role != state.role {
                 blocked_forwarding |=
                     role == PortRole::Blocked && state.state == PortState::Forwarding;
                 state.role = role;
@@ -485,7 +684,8 @@ impl Network {
     ) -> Result<(), Diagnostic> {
         let delay = SECOND * u64::from(timers.forward_delay_s);
         let mut transition = None;
-        if matches!(state.state, PortState::Listening | PortState::Learning)
+        if (matches!(state.state, PortState::Listening | PortState::Learning)
+            || state.state == PortState::Discarding && !state.point_to_point())
             && state.transition_us.is_none()
         {
             let deadline = c
@@ -494,11 +694,17 @@ impl Network {
                 .ok_or_else(|| Diagnostic::new("simulation.time_overflow", "stp"))?;
             state.transition_us = Some(deadline);
             transition = Some(deadline);
-        } else if matches!(state.state, PortState::Blocking | PortState::Disabled) {
+        } else if matches!(
+            state.state,
+            PortState::Blocking | PortState::Disabled | PortState::Forwarding
+        ) {
             state.transition_us = None;
         }
-        c.fact("stp.port_state", device,
-            json!({"interface":port,"role":state.role,"state":state.state,"transition_us":state.transition_us.map(Decimal)}));
+        let mut payload = json!({"interface":port,"role":state.role,"state":state.state,"transition_us":state.transition_us.map(Decimal)});
+        if let Some(rapid) = &state.rapid {
+            payload["edge"] = json!(rapid.edge);
+        }
+        c.fact("stp.port_state", device, payload);
         if let Some(deadline) = transition {
             c.timer(
                 delay,
@@ -535,7 +741,7 @@ impl Network {
         }
         state.transition_us = None;
         state.state = match state.state {
-            PortState::Listening => PortState::Learning,
+            PortState::Listening | PortState::Discarding => PortState::Learning,
             PortState::Learning => PortState::Forwarding,
             _ => return Ok(()),
         };
@@ -672,7 +878,11 @@ impl Network {
     }
 
     fn stp_age_sat(&mut self, c: &mut Context<'_>, device: &Id) -> Result<(), Diagnostic> {
-        let delay = self.stp_retention(c, device, u64::MAX);
+        let delay = if config(c.project).is_some_and(|config| config.rapid) {
+            0
+        } else {
+            self.stp_retention(c, device, u64::MAX)
+        };
         let expires = c
             .now
             .checked_add(delay)

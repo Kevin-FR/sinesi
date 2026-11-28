@@ -35,6 +35,172 @@ fn ping(source: &str, destination: &str) -> Command {
     }
 }
 
+const ROUTED: &str = include_str!("../../../fixtures/valid/ipv6-routed-scenario.json");
+
+#[test]
+fn ipv6_only_routes_through_two_routers_and_returns_icmpv6_errors() {
+    let scenario: Scenario = serde_json::from_str(ROUTED).unwrap();
+    let mut engine = Engine::new(scenario, None, Limits::default()).unwrap();
+    engine.run(5000, Some(1_500_000)).unwrap();
+    let trace = engine.trace();
+    let facts = |flow: &'static str, kind: &'static str| {
+        trace
+            .iter()
+            .filter(move |fact| fact.correlation_id.as_str() == flow && fact.kind == kind)
+    };
+    let address = trace
+        .iter()
+        .find(|fact| fact.kind == "ipv6.slaac.configured")
+        .unwrap();
+    assert_eq!(address.payload["address"], "2001:db8:1::ff:fe00:1");
+    assert_eq!(address.time_us, Decimal(1_001_000));
+    assert!(
+        trace
+            .iter()
+            .any(|fact| fact.kind == "ndp.router_solicitation.sent")
+    );
+    let hops = facts("reach-b", "ipv6.forwarded")
+        .filter(|fact| fact.payload["destination"] == "2001:db8:2::2")
+        .map(|fact| {
+            (
+                fact.device_id.as_str(),
+                fact.payload["hop_limit"].as_u64().unwrap(),
+                fact.payload["next_hop"].as_str().unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(hops, [("r1", 63, "fe80::12"), ("r2", 62, "2001:db8:2::2")]);
+    assert_eq!(facts("reach-b", "icmpv6.echo.reply").count(), 1);
+    assert!(
+        facts("reach-b", "ipv6.forwarded")
+            .any(|fact| fact.device_id == id("r2") && fact.payload["next_hop"] == "fe80::11")
+    );
+    for (flow, reason, kind) in [
+        ("ttl-on-r1", "ipv6.hop_limit", 3),
+        ("route-missing", "ipv6.no_route", 1),
+    ] {
+        let failed = facts(flow, "icmpv6.error").collect::<Vec<_>>();
+        assert_eq!(failed.len(), 1);
+        assert_eq!(failed[0].device_id, id("host-a"));
+        assert_eq!(failed[0].payload["icmp_type"], kind);
+        assert_eq!(failed[0].payload["icmp_code"], 0);
+        assert_eq!(failed[0].payload["reason"], reason);
+    }
+    assert!(
+        trace
+            .iter()
+            .filter(|fact| fact.kind.starts_with("ndp.")
+                || fact.kind.starts_with("ipv6.")
+                || fact.kind.starts_with("icmpv6."))
+            .all(|fact| fact.event_schema_version == 13)
+    );
+    assert!(!trace.iter().any(|fact| fact.kind.starts_with("arp.")));
+}
+
+#[test]
+fn duplicate_slaac_candidate_stays_unusable_and_tentative_checkpoint_resumes() {
+    let mut scenario: Scenario = serde_json::from_str(ROUTED).unwrap();
+    let mut uninterrupted = Engine::new(scenario.clone(), None, Limits::default()).unwrap();
+    uninterrupted.run(5000, Some(500_000)).unwrap();
+    assert!(
+        uninterrupted
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ipv6.dad.started")
+    );
+    let mut restored = uninterrupted.checkpoint().unwrap().restore().unwrap();
+    uninterrupted.run(5000, Some(12_000_000)).unwrap();
+    restored.run(5000, Some(12_000_000)).unwrap();
+    assert_eq!(uninterrupted.canonical_trace(), restored.canonical_trace());
+    assert!(
+        uninterrupted
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ndp.router_advertisement.sent"
+                && fact.time_us == Decimal(10_000_000))
+    );
+
+    let router = scenario
+        .project
+        .devices
+        .iter_mut()
+        .find(|device| device.id == id("r1"))
+        .unwrap();
+    router.interfaces[0]
+        .ipv6
+        .as_mut()
+        .unwrap()
+        .addresses
+        .push(Ipv6StaticAddress {
+            address: "2001:db8:1::ff:fe00:1".parse().unwrap(),
+            prefix_length: 64,
+        });
+    let mut conflict = Engine::new(scenario, None, Limits::default()).unwrap();
+    conflict.run(5000, Some(1_500_000)).unwrap();
+    assert!(
+        conflict
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ipv6.dad.conflict"
+                && fact.device_id == id("host-a")
+                && fact.time_us == Decimal(3_000))
+    );
+    assert!(
+        !conflict
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ipv6.slaac.configured" || fact.kind == "icmpv6.echo.reply")
+    );
+}
+
+#[test]
+fn learned_router_ages_after_link_loss_and_keeps_the_acquired_address() {
+    let scenario: Scenario = serde_json::from_str(ROUTED).unwrap();
+    let mut engine = Engine::new(scenario, None, Limits::default()).unwrap();
+    engine.run(5000, Some(2_000_000)).unwrap();
+    let address = id("a0");
+    let before = engine.network().ipv6_interface_view(&address, engine.now());
+    assert_eq!(before.autoconfigured.len(), 1);
+    assert_eq!(before.default_router, Some("fe80::1".parse().unwrap()));
+    apply(
+        &mut engine,
+        "drop-lan",
+        Command::ConfigureLink {
+            link: id("lan-a"),
+            conditions: LinkConditions {
+                delay_us: Decimal(1_000),
+                jitter_us: Decimal(0),
+                loss_ppm: 1_000_000,
+            },
+        },
+    )
+    .unwrap();
+    engine.run(5000, Some(32_000_000)).unwrap();
+    let after = engine.network().ipv6_interface_view(&address, engine.now());
+    assert_eq!(after.autoconfigured, before.autoconfigured);
+    assert_eq!(after.default_router, None);
+    assert!(
+        engine
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ndp.router.expired" && fact.time_us == Decimal(30_002_000))
+    );
+    apply(
+        &mut engine,
+        "without-router",
+        ping("host-a", "2001:db8:2::2"),
+    )
+    .unwrap();
+    assert!(
+        engine
+            .trace()
+            .iter()
+            .any(|fact| fact.correlation_id == id("without-router")
+                && fact.kind == "icmpv6.error"
+                && fact.payload["reason"] == "ipv6.no_route")
+    );
+}
+
 #[test]
 fn terminal_uses_the_dual_stack_and_reads_the_live_neighbor_cache() {
     let mut engine = engine();

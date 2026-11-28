@@ -193,6 +193,36 @@ fn independent_lan_processes_ping_and_reuse_arp_cache() {
     assert_eq!(fail.status.code(), Some(1));
 }
 #[test]
+fn ipv6_ping_can_prepare_slaac_and_route_across_two_routers() {
+    let scenario = sns_project::parse_scenario(include_bytes!(
+        "../../../fixtures/valid/ipv6-routed-scenario.json"
+    ))
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("ipv6.sinesi");
+    sns_project::save_project(&path, &scenario.project).unwrap();
+    let ping = |prepare: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_sinesi"))
+            .arg("ping")
+            .arg(&path)
+            .args(["--source", "host-a", "--target", "2001:db8:2::2"])
+            .args(prepare)
+            .output()
+            .unwrap()
+    };
+    assert_eq!(ping(&[]).status.code(), Some(1));
+    let ready = ping(&["--prepare-until-us", "1100000"]);
+    assert!(
+        ready.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ready.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&ready.stdout).unwrap();
+    assert_eq!(result["replies"], 1);
+    assert_eq!(result["neighbor_solicitations"], 4);
+}
+
+#[test]
 fn filius_import_cli_emits_report_and_keeps_source_unchanged() {
     let dir = tempfile::tempdir().unwrap();
     let src = dir.path().join("source.fls");

@@ -75,7 +75,8 @@ impl Driver {
             e.run_id().as_str(),
             self.serial
         ))?;
-        let transport = Bridge::start(config.clone())?;
+        let version = SwitchingConfig::modem_version(e.project(), d);
+        let transport = Bridge::start_version(config.clone(), version)?;
         self.sessions.insert(
             d.clone(),
             Session {

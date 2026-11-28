@@ -20,6 +20,14 @@ struct Pending {
     server: Ipv4Addr,
     purpose: Purpose,
     token: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    alias: Option<AliasPath>,
+}
+#[derive(Clone, serde::Serialize)]
+struct AliasPath {
+    first_server: Ipv4Addr,
+    first_id: u64,
+    records: Vec<DnsRecord>,
 }
 #[derive(Clone, serde::Serialize)]
 pub(super) enum Purpose {
@@ -59,7 +67,37 @@ pub(super) struct Wire {
     additional: Vec<DnsRecord>,
     referral: Option<Ipv4Addr>,
     server: Option<Ipv4Addr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    negative_ttl_seconds: Option<u32>,
 }
+impl Wire {
+    fn is_negative(&self) -> bool {
+        matches!(self.code.as_str(), "nxdomain" | "nodata")
+    }
+
+    fn is_advanced(&self) -> bool {
+        self.record_type.is_advanced()
+            || self.negative_ttl_seconds.is_some()
+            || self.records.iter().any(|r| r.record_type.is_advanced())
+    }
+
+    fn cache_ttl(&self) -> Option<u32> {
+        let expire = self
+            .records
+            .iter()
+            .chain(&self.additional)
+            .map(|r| r.ttl_seconds);
+        match self.code.as_str() {
+            "ok" => expire.min(),
+            "nxdomain" | "nodata" => expire
+                .chain(std::iter::once(self.negative_ttl_seconds?))
+                .min(),
+            _ => None,
+        }
+        .filter(|ttl| *ttl > 0)
+    }
+}
+const MAX_DNS_HOPS: usize = 8;
 impl Runtime {
     #[expect(
         clippy::too_many_arguments,
@@ -96,13 +134,28 @@ impl Runtime {
             for r in reply.records.iter_mut().chain(&mut reply.additional) {
                 r.ttl_seconds = r.ttl_seconds.min(ttl);
             }
-            fact(
-                out,
-                device,
-                flow,
-                "dns.cache.hit",
-                json!({"name":name,"record_type":record_type}),
-            );
+            if reply.is_negative() {
+                reply.negative_ttl_seconds = Some(ttl);
+                fact(
+                    out,
+                    device,
+                    flow,
+                    "dns.advanced.cache.negative_hit",
+                    json!({"name":name,"record_type":record_type,"code":reply.code,"ttl_seconds":ttl}),
+                );
+            } else {
+                fact(
+                    out,
+                    device,
+                    flow,
+                    if reply.is_advanced() {
+                        "dns.advanced.cache.hit"
+                    } else {
+                        "dns.cache.hit"
+                    },
+                    json!({"name":name,"record_type":record_type}),
+                );
+            }
             return self.dns_done(project, net, now, device, app, purpose, reply, flow, out);
         }
         let effective = net.effective_project(project);
@@ -134,6 +187,7 @@ impl Runtime {
             additional: vec![],
             referral: None,
             server: Some(server),
+            negative_ttl_seconds: None,
         };
         let p = Pending {
             device: device.clone(),
@@ -143,6 +197,7 @@ impl Runtime {
             server,
             purpose,
             token,
+            alias: None,
         };
         socket(
             out,
@@ -185,7 +240,11 @@ impl Runtime {
             out,
             &p.device,
             &p.flow,
-            "dns.query.sent",
+            if p.wire.is_advanced() || p.alias.is_some() {
+                "dns.advanced.query.sent"
+            } else {
+                "dns.query.sent"
+            },
             json!({"name":p.wire.name,"record_type":p.wire.record_type,"server":p.server,"socket":id}),
         );
         Ok(())
@@ -238,7 +297,7 @@ impl Runtime {
         let Ok(mut w) = serde_json::from_slice::<Wire>(&bytes) else {
             return Ok(true);
         };
-        if w.path.len() > 8 || w.name.len() > 253 {
+        if w.path.len() > MAX_DNS_HOPS || w.name.len() > 253 {
             return Ok(true);
         }
         if let Some(mut pending) = self.dns.pending.get(&n.socket).cloned() {
@@ -251,8 +310,49 @@ impl Runtime {
             {
                 return Ok(true);
             }
+            if w.code == "alias" && !matches!(pending.purpose, Purpose::Forward { .. }) {
+                let alias = pending.alias.get_or_insert_with(|| AliasPath {
+                    first_server: pending.wire.server.unwrap_or(pending.server),
+                    first_id: pending.wire.id,
+                    records: Vec::new(),
+                });
+                if let [record] = w.records.as_slice()
+                    && record.record_type == DnsType::Cname
+                    && record.name == w.name
+                    && let Ok(target) = dns_name(&record.value)
+                    && !target.is_empty()
+                    && target != w.name
+                    && alias.records.len() < MAX_DNS_HOPS
+                    && alias.records.iter().all(|r| r.name != target)
+                {
+                    alias.records.push(record.clone());
+                    self.serial = self
+                        .serial
+                        .checked_add(1)
+                        .ok_or_else(|| diag("simulation.sequence_overflow", "dns_alias"))?;
+                    pending.token = self.serial;
+                    pending.server = alias.first_server;
+                    pending.wire.id = self.serial;
+                    pending.wire.name = target;
+                    pending.wire.path.clear();
+                    fact(
+                        out,
+                        &n.device,
+                        &pending.flow,
+                        "dns.advanced.alias.follow",
+                        json!({"name":w.name,"target":pending.wire.name,"server":pending.server}),
+                    );
+                    self.dns_send(&n.socket, &pending, out)?;
+                    self.dns.pending.insert(n.socket.clone(), pending);
+                    return Ok(true);
+                }
+                w.code = "loop".into();
+                w.records.clear();
+                w.additional.clear();
+                w.referral = None;
+            }
             if let Some(server) = w.referral {
-                if pending.wire.path.len() >= 8
+                if pending.wire.path.len() >= MAX_DNS_HOPS
                     || pending.wire.path.contains(&server)
                     || server == pending.server
                 {
@@ -268,6 +368,20 @@ impl Runtime {
                     return Ok(true);
                 }
             }
+            if let Some(alias) = pending.alias {
+                if let Some(first) = alias.records.first() {
+                    w.name.clone_from(&first.name);
+                }
+                w.id = alias.first_id;
+                w.records.splice(..0, alias.records);
+            }
+            if !w.is_negative()
+                || !w
+                    .negative_ttl_seconds
+                    .is_some_and(|ttl| (1..=604_800).contains(&ttl))
+            {
+                w.negative_ttl_seconds = None;
+            }
             self.dns.pending.remove(&n.socket);
             socket(
                 out,
@@ -278,15 +392,7 @@ impl Runtime {
                     force: false,
                 },
             );
-            if w.code == "ok"
-                && let Some(ttl) = w
-                    .records
-                    .iter()
-                    .chain(&w.additional)
-                    .map(|r| r.ttl_seconds)
-                    .min()
-                    .filter(|t| *t > 0)
-            {
+            if let Some(ttl) = w.cache_ttl() {
                 if self.dns.cache.len() >= 1024 {
                     self.dns.cache.retain(|_, c| c.expires > now);
                     if self.dns.cache.len() >= 1024 {
@@ -306,7 +412,11 @@ impl Runtime {
                 out,
                 &n.device,
                 &pending.flow,
-                "dns.response.received",
+                if w.is_advanced() || w.code == "alias" {
+                    "dns.advanced.response.received"
+                } else {
+                    "dns.response.received"
+                },
                 json!({"server":source,"response":w}),
             );
             self.dns_done(
@@ -341,6 +451,7 @@ impl Runtime {
             w.records.clear();
             w.additional.clear();
             w.referral = None;
+            w.negative_ttl_seconds = None;
             w.records = cfg
                 .records
                 .iter()
@@ -351,9 +462,21 @@ impl Runtime {
                 .collect();
             for r in &mut w.records {
                 r.name = dns_name(&r.name)?;
-                if r.record_type != DnsType::A {
+                if !matches!(r.record_type, DnsType::A | DnsType::Txt) {
                     r.value = dns_name(&r.value)?;
                 }
+            }
+            if w.records.is_empty()
+                && let Some(record) = cfg.records.iter().find(|r| {
+                    r.record_type == DnsType::Cname
+                        && dns_name(&r.name).ok().as_ref() == Some(&name)
+                })
+            {
+                let mut record = record.clone();
+                record.name = name.clone();
+                record.value = dns_name(&record.value)?;
+                w.records.push(record);
+                w.code = "alias".into();
             }
             for r in &w.records {
                 if r.record_type == DnsType::Mx {
@@ -389,7 +512,7 @@ impl Runtime {
                     .and_then(|a| a.value.parse().ok())
                     .or(cfg.upstream);
                 if let Some(server) = next {
-                    if original.path.contains(&server) || original.path.len() >= 8 {
+                    if original.path.contains(&server) || original.path.len() >= MAX_DNS_HOPS {
                         w.code = "loop".into();
                     } else if cfg.recursive && original.recursive {
                         self.dns_query_forward(n, source, original, server, out)?;
@@ -409,6 +532,7 @@ impl Runtime {
                         "nxdomain"
                     }
                     .into();
+                    w.negative_ttl_seconds = cfg.negative_ttl_seconds;
                 }
             }
             Self::dns_reply(out, n, &w, source);
@@ -422,6 +546,7 @@ impl Runtime {
             w.records.clear();
             w.additional.clear();
             w.referral = None;
+            w.negative_ttl_seconds = None;
         }
         socket(
             out,
@@ -438,7 +563,11 @@ impl Runtime {
             out,
             &n.device,
             &n.correlation,
-            "dns.response.sent",
+            if w.is_advanced() || w.code == "alias" {
+                "dns.advanced.response.sent"
+            } else {
+                "dns.response.sent"
+            },
             json!({"client":client,"response":w}),
         );
     }
@@ -471,6 +600,7 @@ impl Runtime {
                 query,
             },
             token,
+            alias: None,
         };
         socket(
             out,
@@ -629,13 +759,24 @@ impl Runtime {
                 },
             );
             let mut reply = p.wire;
+            if let Some(alias) = p.alias {
+                if let Some(first) = alias.records.first() {
+                    reply.name.clone_from(&first.name);
+                }
+                reply.id = alias.first_id;
+                reply.records = alias.records;
+            }
             reply.code = "timeout".into();
             reply.referral = None;
             fact(
                 &mut out,
                 &p.device,
                 &p.flow,
-                "dns.timeout",
+                if reply.is_advanced() {
+                    "dns.advanced.timeout"
+                } else {
+                    "dns.timeout"
+                },
                 json!({"server":p.server,"name":reply.name}),
             );
             self.dns_done(

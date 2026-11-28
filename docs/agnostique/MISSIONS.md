@@ -30,6 +30,12 @@ elle ne lance, n’avance ni ne modifie aucune simulation.
 | `echo_reply` | trace | l’équipement a reçu une réponse d’écho de l’adresse |
 | `dns_resolved` | trace | l’équipement a reçu une réponse DNS réussie, non vide, pour le nom |
 | `service_listening` | trace | l’application a ouvert son point d’écoute sur l’équipement |
+| `ipv6_address` | configuration | l’interface porte l’adresse IPv6 et le préfixe attendus |
+| `stp_port_role` | trace | le dernier état connu du port indique le rôle demandé |
+| `tls_established` | trace | le poste a reçu une réponse HTTPS principale après l’acceptation du certificat du nom demandé sur la même connexion |
+| `certificate_rejected` | trace | le poste a émis une alerte de certificat avec la cause attendue |
+| `arp_static_binding` | configuration | le poste déclare l’association d’adresse IP et de MAC sur l’interface demandée |
+| `arp_conflict_detected` | trace | le poste a relevé une association contradictoire pour l’interface et l’adresse IP demandées |
 
 Les contrôles de configuration sont réévalués en permanence : défaire une réparation
 rend l’objectif de nouveau incomplet. Un contrôle de trace observé pendant la mission
@@ -66,6 +72,10 @@ débloquée; rouvrir une mission de même identifiant la remplace.
 | 1 | Le câble oublié | un poste sans câble | câble posé, ping réussi |
 | 1 | La passerelle oubliée | hôte sans passerelle, deux routeurs | passerelle, ping routé |
 | 2 | L’annuaire en panne | service DNS arrêté, mauvais serveur DNS | service démarré, serveur DNS, nom résolu |
+| 3 | Le voisin IPv6 introuvable | un voisin absent | adresse IPv6 et réponse d’écho |
+| 3 | Le port de secours | un triangle de commutateurs | rôle du port bloqué et réponse d’écho |
+| 4 | Deux postes, un certificat | un poste ne connaît pas l’autorité de l’école | page HTTPS sur Poste A, refus motivé sur Poste C |
+| 4 | L’ancienne carte réseau | une association ARP conserve la MAC d’une carte remplacée | conflit observé, association corrigée, réponse d’écho |
 
 ## Recettes
 
@@ -77,3 +87,5 @@ débloquée; rouvrir une mission de même identifiant la remplace.
 | R-MIS-004 | Dans l’atelier, en six langues : carte, mission verrouillée, vérification expliquée, indice, réparation par le câble guidé, ping, réussite à deux étoiles enregistrées, explication retirée après réparation, mission suivante débloquée et chargée après confirmation. |
 | R-MIS-006 | Une mission d’enseignant valide s’ouvre, installe son projet, démarre et figure une seule fois dans « De la classe » même rouverte; une mission invalide est refusée sans changer le projet; un résultat devenu périmé est ignoré. |
 | R-MIS-005 | La ligne de commande produit la correction incomplète (code 2) puis réussie (code 0) après une réparation et une trace de ping réelles; une langue inconnue est refusée. |
+| R-MIS-007 | Le navigateur simulé de Poste A reçoit la page HTTPS, puis Poste C relève l’autorité inconnue. Une ressource secondaire seule ne valide pas la page et une autre alerte ne valide pas le refus attendu. |
+| R-MIS-008 | Un ping ordinaire fait apparaître le conflit d’association sur Poste A. Après correction de la MAC, le ping réussi et le conflit précédemment relevé valident la mission. |

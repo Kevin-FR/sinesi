@@ -58,3 +58,41 @@ impl StaticRoute {
         Ok(())
     }
 }
+pub const MAX_LINK_STATE_ROUTERS: usize = 32;
+
+/// An empty cost table enables all static IPv4 Ethernet interfaces at cost 1.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LinkStateConfig {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub interface_costs: BTreeMap<Id, u8>,
+}
+
+impl LinkStateConfig {
+    pub fn validate(&self, device: &Device) -> Result<(), Diagnostic> {
+        let eligible = |nic: &Interface| {
+            nic.medium == Medium::Ethernet && matches!(nic.ipv4, Some(Ipv4Config::Static { .. }))
+        };
+        if device.kind != DeviceKind::Router
+            || device.network.forwarding == Some(false)
+            || !device.interfaces.iter().any(eligible)
+            || self.interface_costs.iter().any(|(id, cost)| {
+                !(1..=100).contains(cost)
+                    || !device
+                        .interfaces
+                        .iter()
+                        .any(|nic| &nic.id == id && eligible(nic))
+            })
+        {
+            return Err(Diagnostic::new(
+                "link_state.invalid_config",
+                device.id.as_str(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub fn interface_cost(&self, id: &Id) -> u8 {
+        self.interface_costs.get(id).copied().unwrap_or(1)
+    }
+}

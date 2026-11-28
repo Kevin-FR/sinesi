@@ -12,6 +12,7 @@ pub enum Origin {
     Direct,
     Static,
     Default,
+    LinkState,
     Rip,
 }
 #[derive(Clone, Debug, Serialize)]
@@ -21,7 +22,7 @@ pub struct RouteView {
     pub gateway: Option<Ipv4Addr>,
     pub interface: Option<Id>,
     pub origin: Origin,
-    pub metric: u8,
+    pub metric: u16,
     pub expires_us: Option<Decimal>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -52,6 +53,8 @@ pub struct Routing {
     pub started: BTreeSet<Id>,
     pub muted: BTreeSet<Id>,
     pub triggered: BTreeSet<Id>,
+    #[serde(skip_serializing_if = "super::link_state::State::is_empty")]
+    pub(super) link_state: super::link_state::State,
 }
 fn matches(address: Ipv4Addr, network: Ipv4Addr, prefix: u8) -> bool {
     subnet(address, prefix).is_ok_and(|(n, _)| n == network)
@@ -117,7 +120,10 @@ pub fn configured(host: &Device) -> Vec<RouteView> {
 }
 pub fn select(rows: &[RouteView], target: Ipv4Addr) -> Option<&RouteView> {
     rows.iter()
-        .filter(|r| r.metric < RIP_INFINITY && matches(target, r.network, r.prefix))
+        .filter(|r| {
+            (r.origin != Origin::Rip || r.metric < u16::from(RIP_INFINITY))
+                && matches(target, r.network, r.prefix)
+        })
         .min_by(|a, b| {
             b.prefix
                 .cmp(&a.prefix)
@@ -161,10 +167,17 @@ impl Routing {
                         gateway: Some(r.neighbor),
                         interface: Some(r.interface.clone()),
                         origin: Origin::Rip,
-                        metric: if r.expires <= now { 16 } else { r.entry.metric },
+                        metric: if r.expires <= now {
+                            16
+                        } else {
+                            u16::from(r.entry.metric)
+                        },
                         expires_us: Some(Decimal(r.expires)),
                     }),
             );
+        }
+        if host.network.link_state.is_some() {
+            rows.extend(self.link_state.routes(&host.id, now));
         }
         rows.sort_by(|a, b| {
             a.network

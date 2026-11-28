@@ -2345,3 +2345,201 @@ fn enlarged_keyboard_only_project_roundtrip_and_ping_match_in_all_views() {
         }
     }
 }
+
+#[test]
+fn j9_advanced_nat_and_routing_commit_from_the_expert_inspector() {
+    use sns_i18n::Language;
+    use sns_model::{Id, J9_EXTENDED_PROJECT_VERSION};
+    let l = Language::Fr;
+    let mut h = private_harness(l);
+    h.run();
+    h.get_by_label(l.text("level_expert")).click_accesskit();
+    h.run();
+    h.get_by_label("Équipement Routeur domestique")
+        .click_accesskit();
+    h.run();
+    h.get_by_label(l.text("private_network")).click_accesskit();
+    h.run();
+    h.get_by_label(l.text("nat_hairpin_option"))
+        .click_accesskit();
+    h.run();
+    h.get_by_label(l.text("nat_tcp_release")).click_accesskit();
+    h.run();
+    h.get_by_label(l.text("apply_nat")).click_accesskit();
+    h.run();
+    let project = h.state().project();
+    assert_eq!(project.schema_version, J9_EXTENDED_PROJECT_VERSION);
+    let nat = project
+        .device(&Id::new("gateway").unwrap())
+        .unwrap()
+        .network
+        .gateway
+        .as_ref()
+        .unwrap();
+    assert!(nat.hairpin && nat.release_tcp_on_close);
+
+    let project =
+        sns_project::parse_project(include_bytes!("../../../fixtures/valid/rip.json")).unwrap();
+    let mut app = Workbench::from_project(project).unwrap();
+    app.choose_language(l);
+    let mut h = Harness::builder()
+        .with_max_steps(20)
+        .with_size((1500., 1100.))
+        .build_ui_state(|ui, workbench| workbench.show(ui), app);
+    h.run();
+    h.get_by_label(l.text("level_expert")).click_accesskit();
+    h.run();
+    h.get_by_label("Équipement R1").click_accesskit();
+    h.run();
+    h.get_by_label(l.text("link_state_enable"))
+        .click_accesskit();
+    h.run();
+    let project = h.state().project();
+    assert_eq!(project.schema_version, J9_EXTENDED_PROJECT_VERSION);
+    assert!(
+        project
+            .device(&Id::new("r1").unwrap())
+            .unwrap()
+            .network
+            .link_state
+            .is_some()
+    );
+    h.get_by_label(l.text("link_state_timers"));
+    #[cfg(feature = "ui-snapshots")]
+    if let Some(path) = std::env::var_os("SNS_LINK_STATE_UI_CAPTURE") {
+        h.get_by_label(l.text("link_state_timers")).scroll_to_me();
+        h.run();
+        h.render().unwrap().save(path).unwrap();
+    }
+}
+
+#[test]
+fn j9_advanced_dns_opens_the_cache_setting_and_all_record_types() {
+    use sns_i18n::Language;
+    let l = Language::Fr;
+    let mut h = services_harness();
+    h.get_by_label(l.text("level_expert")).click_accesskit();
+    h.run();
+    h.get_by_label("Tester · F3").click_accesskit();
+    settle(&mut h);
+    h.get_by_label(l.text("desktop")).click_accesskit();
+    h.run();
+    h.get_by_label("Serveur école").click_accesskit();
+    h.run();
+    h.get_by_label(&format!("{} · {}", l.text("open"), l.text("dns_software")))
+        .click_accesskit();
+    settle(&mut h);
+    assert!(
+        h.get_all_by_label(l.text("dns_negative_ttl"))
+            .next()
+            .is_some()
+    );
+    h.get_all_by_role_and_label(egui::Role::ComboBox, l.text("dns_record_type"))
+        .next()
+        .unwrap()
+        .click_accesskit();
+    h.run();
+    for label in ["CNAME", "PTR", "TXT"] {
+        h.get_by_label(label);
+    }
+    #[cfg(feature = "ui-snapshots")]
+    if let Some(path) = std::env::var_os("SNS_DNS_ADVANCED_UI_CAPTURE") {
+        h.render().unwrap().save(path).unwrap();
+    }
+}
+
+#[test]
+fn j9_classroom_https_replay_keeps_student_trace_opaque_and_reveals_the_expert_view() {
+    use sns_i18n::Language;
+    use sns_settings::display::Level;
+    let l = Language::Fr;
+    let scenario = sns_project::parse_scenario(include_bytes!(
+        "../../../fixtures/valid/https-classroom-scenario.json"
+    ))
+    .unwrap();
+    let mut engine = sns_engine::Engine::new(scenario, None, Default::default()).unwrap();
+    engine.run(10_000, Some(3_000_000)).unwrap();
+    let recording = serde_json::to_vec(&engine.recording().unwrap()).unwrap();
+    let mut h = harness();
+    h.state_mut().choose_level(Level::Student);
+    h.state_mut().begin_recording_replay(recording).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    while h.state().runtime_busy() {
+        h.step();
+        assert!(std::time::Instant::now() < deadline, "replay timeout");
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    h.run();
+    if let Some(close) = h.query_by_label(l.text("close_view")) {
+        close.click();
+        h.run();
+    }
+    h.get_by_label(l.text("exchanges")).click();
+    h.run();
+    h.get_by_label(l.text("filter")).focus();
+    h.run();
+    h.get_by_label(l.text("filter"))
+        .type_text("tls.application_data");
+    h.run();
+    h.get_all_by_label("tls.application_data")
+        .next()
+        .unwrap()
+        .click();
+    h.run();
+    h.get_by_label(l.text("tls_ciphertext"));
+    assert!(h.query_by_label(l.text("tls_reveal_key")).is_none());
+    let jsonl = h
+        .state()
+        .filtered_trace_bytes(sns_trace::ExportFormat::Jsonl)
+        .unwrap();
+    assert!(!String::from_utf8(jsonl).unwrap().contains("classroom_key"));
+
+    h.state_mut().choose_level(Level::Expert);
+    h.run();
+    h.get_by_label(l.text("tls_reveal_key")).click();
+    h.run();
+    h.get_by_label(l.text("tls_plaintext"));
+    #[cfg(feature = "ui-snapshots")]
+    if let Some(path) = std::env::var_os("SNS_TLS_UI_CAPTURE") {
+        h.render().unwrap().save(path).unwrap();
+    }
+}
+
+#[test]
+fn j9_classroom_https_authority_is_configurable_in_design() {
+    use sns_i18n::Language;
+    use sns_model::Id;
+    use sns_settings::display::Level;
+    let l = Language::Fr;
+    let scenario = sns_project::parse_scenario(include_bytes!(
+        "../../../fixtures/valid/https-classroom-scenario.json"
+    ))
+    .unwrap();
+    let mut workbench = Workbench::from_project(scenario.project).unwrap();
+    workbench.choose_language(l);
+    workbench.choose_level(Level::Expert);
+    let mut h = Harness::builder()
+        .with_max_steps(20)
+        .with_size((1500., 1180.))
+        .build_ui_state(|ui, state| state.show(ui), workbench);
+    h.run();
+    h.get_by_label("Équipement Poste A").click();
+    h.run();
+    h.get_by_label(l.text("tls_trust")).click_accesskit();
+    h.run();
+    h.get_by_label(l.text("tls_issuer")).focus();
+    h.run();
+    h.get_by_label(l.text("tls_issuer"))
+        .type_text("autre-autorite");
+    h.run();
+    h.get_by_label(l.text("tls_store_authority"))
+        .click_accesskit();
+    h.run();
+    let project = h.state().project();
+    let host = project.device(&Id::new("host-a").unwrap()).unwrap();
+    assert!(
+        host.network
+            .tls_trust
+            .contains_key(&Id::new("autre-autorite").unwrap())
+    );
+}

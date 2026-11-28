@@ -1,0 +1,333 @@
+{
+  "mission_version": 1,
+  "id": "arp-binding-conflict",
+  "chapter": 4,
+  "order": 2,
+  "title": {
+    "fr": "L’ancienne carte réseau",
+    "en": "The old network card",
+    "es": "La antigua tarjeta de red",
+    "it": "La vecchia scheda di rete",
+    "pt": "A antiga placa de rede",
+    "de": "Die alte Netzwerkkarte"
+  },
+  "brief": {
+    "fr": "Portable B a changé de carte réseau. Poste A conserve l’ancienne adresse MAC dans une association ARP statique. Depuis Portable B, lance un ping ordinaire vers Poste A (192.168.1.2) pour observer le conflit. Mets ensuite l’association de Poste A à jour et vérifie que le ping répond.",
+    "en": "Portable B has a replacement network card. Poste A still has the old MAC address in a static ARP binding. Send an ordinary ping from Portable B to Poste A (192.168.1.2) to observe the conflict. Then update the binding on Poste A and check that the ping receives a reply.",
+    "es": "Portable B ha cambiado de tarjeta de red. Poste A conserva la MAC anterior en una asociación ARP estática. Envía un ping normal desde Portable B a Poste A (192.168.1.2) para observar el conflicto. Actualiza la asociación en Poste A y comprueba la respuesta.",
+    "it": "Portable B ha una nuova scheda di rete. Poste A conserva il vecchio MAC in un’associazione ARP statica. Invia un normale ping da Portable B a Poste A (192.168.1.2) per osservare il conflitto. Aggiorna l’associazione su Poste A e verifica la risposta.",
+    "pt": "O Portable B tem uma nova placa de rede. O Poste A ainda guarda o MAC antigo numa associação ARP estática. Envia um ping normal do Portable B ao Poste A (192.168.1.2) para observar o conflito. Atualiza a associação no Poste A e confirma a resposta.",
+    "de": "Portable B hat eine neue Netzwerkkarte. Poste A speichert noch die alte MAC-Adresse in einem statischen ARP-Eintrag. Sende einen normalen Ping von Portable B an Poste A (192.168.1.2), um den Konflikt zu beobachten. Aktualisiere dann den Eintrag auf Poste A und prüfe die Antwort."
+  },
+  "project": {
+    "schema_version": 11,
+    "semantic_profile": "sns-educational-advanced-v2",
+    "project_id": "arp-binding-conflict",
+    "name": "Association ARP à mettre à jour",
+    "devices": [
+      {
+        "id": "host-a",
+        "kind": "workstation",
+        "label": "Poste A",
+        "interfaces": [
+          {
+            "id": "host-a-p0",
+            "mac": "02:00:00:00:00:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.2",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null,
+          "arp_policy": {
+            "detect_conflicts": true,
+            "bindings": [
+              {
+                "interface": "host-a-p0",
+                "address": "192.168.1.3",
+                "mac": "02:00:00:00:00:ff"
+              }
+            ]
+          }
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "host-b",
+        "kind": "notebook",
+        "label": "Portable B",
+        "interfaces": [
+          {
+            "id": "host-b-p0",
+            "mac": "02:00:00:00:01:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.3",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "host-c",
+        "kind": "workstation",
+        "label": "Poste C",
+        "interfaces": [
+          {
+            "id": "host-c-p0",
+            "mac": "02:00:00:00:02:01",
+            "medium": "ethernet",
+            "ipv4": {
+              "mode": "static",
+              "address": "192.168.1.4",
+              "prefix_length": 24
+            }
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      },
+      {
+        "id": "switch",
+        "kind": "switch",
+        "label": "Commutateur",
+        "interfaces": [
+          {
+            "id": "switch-p0",
+            "mac": "02:00:00:00:03:01",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p1",
+            "mac": "02:00:00:00:03:02",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p2",
+            "mac": "02:00:00:00:03:03",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p3",
+            "mac": "02:00:00:00:03:04",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p4",
+            "mac": "02:00:00:00:03:05",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p5",
+            "mac": "02:00:00:00:03:06",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p6",
+            "mac": "02:00:00:00:03:07",
+            "medium": "ethernet",
+            "ipv4": null
+          },
+          {
+            "id": "switch-p7",
+            "mac": "02:00:00:00:03:08",
+            "medium": "ethernet",
+            "ipv4": null
+          }
+        ],
+        "network": {
+          "default_gateway": null,
+          "dns_server": null
+        },
+        "applications": [],
+        "files": []
+      }
+    ],
+    "links": [
+      {
+        "id": "cable-host-a",
+        "endpoints": [
+          "host-a-p0",
+          "switch-p0"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-b",
+        "endpoints": [
+          "host-b-p0",
+          "switch-p1"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      },
+      {
+        "id": "cable-host-c",
+        "endpoints": [
+          "host-c-p0",
+          "switch-p2"
+        ],
+        "latency_us": "1000",
+        "jitter_us": "0"
+      }
+    ],
+    "layout": {
+      "devices": [
+        {
+          "device_id": "host-a",
+          "x": 120,
+          "y": 100
+        },
+        {
+          "device_id": "host-b",
+          "x": 420,
+          "y": 100
+        },
+        {
+          "device_id": "host-c",
+          "x": 420,
+          "y": 320
+        },
+        {
+          "device_id": "switch",
+          "x": 230,
+          "y": 220
+        }
+      ]
+    },
+    "annotations": [],
+    "resources": [],
+    "extensions": [],
+    "lan": {
+      "host-a": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-b": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "host-c": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      },
+      "switch": {
+        "display": "name",
+        "sat_retention_us": "300000000"
+      }
+    }
+  },
+  "objectives": [
+    {
+      "id": "notice-conflict",
+      "text": {
+        "fr": "Relever le conflit sur Poste A.",
+        "en": "Observe the conflict on Poste A.",
+        "es": "Observa el conflicto en Poste A.",
+        "it": "Osserva il conflitto su Poste A.",
+        "pt": "Observa o conflito no Poste A.",
+        "de": "Beobachte den Konflikt auf Poste A."
+      },
+      "explain": {
+        "fr": "Teste le ping depuis Portable B avant de modifier l’association. Le conflit est affiché sur Poste A.",
+        "en": "Send the ping from Portable B before updating the binding. The conflict appears on Poste A.",
+        "es": "Prueba el ping desde Portable B antes de cambiar la asociación. El conflicto aparece en Poste A.",
+        "it": "Invia il ping da Portable B prima di aggiornare l’associazione. Il conflitto compare su Poste A.",
+        "pt": "Testa o ping a partir do Portable B antes de alterar a associação. O conflito aparece no Poste A.",
+        "de": "Sende den Ping von Portable B vor der Änderung des Eintrags. Der Konflikt erscheint auf Poste A."
+      },
+      "check": {
+        "kind": "arp_conflict_detected",
+        "device": "host-a",
+        "interface": "host-a-p0",
+        "address": "192.168.1.3"
+      }
+    },
+    {
+      "id": "update-binding",
+      "text": {
+        "fr": "Déclarer la MAC actuelle de Portable B sur Poste A.",
+        "en": "Set the current MAC of Portable B on Poste A.",
+        "es": "Declara la MAC actual de Portable B en Poste A.",
+        "it": "Imposta il MAC attuale di Portable B su Poste A.",
+        "pt": "Define o MAC atual do Portable B no Poste A.",
+        "de": "Trage die aktuelle MAC-Adresse von Portable B auf Poste A ein."
+      },
+      "explain": {
+        "fr": "En mode Construire au niveau Expert, modifie l’association statique dans Protection ARP sur Poste A puis applique les paramètres. Garde l’adresse IP de Portable B.",
+        "en": "In Build mode at Expert level, update the static binding under ARP protection on Poste A and apply the settings. Keep the IP address of Portable B.",
+        "es": "En modo Construir y nivel Experto, cambia la asociación estática en Protección ARP de Poste A y aplica los ajustes. Conserva la IP de Portable B.",
+        "it": "In modalità Costruisci e livello Esperto, aggiorna l’associazione statica in Protezione ARP su Poste A e applica le impostazioni. Mantieni l’IP di Portable B.",
+        "pt": "No modo Construir e nível Especialista, atualiza a associação estática em Proteção ARP no Poste A e aplica as definições. Mantém o IP do Portable B.",
+        "de": "Ändere im Baumodus auf Expertenstufe den statischen Eintrag unter ARP-Schutz auf Poste A und übernimm die Einstellungen. Behalte die IP-Adresse von Portable B bei."
+      },
+      "check": {
+        "kind": "arp_static_binding",
+        "device": "host-a",
+        "binding": {
+          "interface": "host-a-p0",
+          "address": "192.168.1.3",
+          "mac": "02:00:00:00:01:01"
+        }
+      }
+    },
+    {
+      "id": "verify-reply",
+      "text": {
+        "fr": "Obtenir une réponse au ping depuis Portable B.",
+        "en": "Receive a ping reply on Portable B.",
+        "es": "Recibe una respuesta de ping en Portable B.",
+        "it": "Ricevi una risposta al ping su Portable B.",
+        "pt": "Recebe uma resposta de ping no Portable B.",
+        "de": "Empfange auf Portable B eine Ping-Antwort."
+      },
+      "explain": {
+        "fr": "Repasse en mode Tester et relance le ping vers Poste A à 192.168.1.2 depuis Portable B.",
+        "en": "Return to Test mode and send the ping from Portable B to Poste A at 192.168.1.2 again.",
+        "es": "Vuelve al modo Probar y repite el ping de Portable B a Poste A en 192.168.1.2.",
+        "it": "Torna alla modalità Test e ripeti il ping da Portable B a Poste A all’indirizzo 192.168.1.2.",
+        "pt": "Volta ao modo Testar e repete o ping do Portable B para o Poste A em 192.168.1.2.",
+        "de": "Wechsle zurück in den Testmodus und sende erneut einen Ping von Portable B an Poste A unter 192.168.1.2."
+      },
+      "check": {
+        "kind": "echo_reply",
+        "device": "host-b",
+        "from": "192.168.1.2"
+      }
+    }
+  ],
+  "hints": [
+    {
+      "fr": "Dans l’inspecteur de Portable B, lis l’adresse MAC de son interface. La ligne à enregistrer sur Poste A est host-a-p0 192.168.1.3 02:00:00:00:01:01.",
+      "en": "Read the interface MAC in the inspector of Portable B. Enter the line host-a-p0 192.168.1.3 02:00:00:00:01:01 on Poste A.",
+      "es": "Lee la MAC de la interfaz en el inspector de Portable B. Introduce la línea host-a-p0 192.168.1.3 02:00:00:00:01:01 en Poste A.",
+      "it": "Leggi il MAC dell’interfaccia nell’ispettore di Portable B. Inserisci la riga host-a-p0 192.168.1.3 02:00:00:00:01:01 su Poste A.",
+      "pt": "Lê o MAC da interface no inspetor do Portable B. Introduz a linha host-a-p0 192.168.1.3 02:00:00:00:01:01 no Poste A.",
+      "de": "Lies die MAC-Adresse der Schnittstelle im Inspektor von Portable B ab. Trage auf Poste A die Zeile host-a-p0 192.168.1.3 02:00:00:00:01:01 ein."
+    }
+  ]
+}

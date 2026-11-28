@@ -18,7 +18,7 @@ fn main() -> ExitCode {
 fn execute(args: Vec<String>) -> Result<u8, String> {
     if args.is_empty() || matches!(args[0].as_str(), "--help" | "-h" | "help") {
         println!(
-            "Sinesi — Simple network simulator\n\nUsage:\n  sinesi run <scenario.json> [--seed N] [--rtt-factor 1..5] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi resume <checkpoint.json> [--continuation recording.json] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi replay <recording.json> [--trace FILE] [--checkpoint FILE]\n  sinesi ping <project.json> --source ID --target IPv4|IPv6 [--interface ID] [--count N] [--ttl N] [--rtt-factor 1..5] [--trace FILE]\n  sinesi render-png <project.json> --output <network.png> [--view icons|diagram] [--size 256..4096] [--background transparent|canvas]\n  sinesi report-pdf <input.json> --output <report.pdf> [--input project|checkpoint] [--view icons|diagram] [--language fr|en|es|it|pt|de]\n  sinesi validate <project.json>\n  sinesi migrate <v0-project.json>\n  sinesi import-filius <source.fls> --output <project.json> --report <report.json>\n  sinesi mission-check <mission.json> [--project P] [--trace FILE] [--hints N] [--language fr|en|es|it|pt|de] [--output report.json]\n\nrun: scenario 1 = isolated J0 prototype; scenario 2 = scheduled simulated network commands. Replay is offline."
+            "Sinesi — Simple network simulator\n\nUsage:\n  sinesi run <scenario.json> [--seed N] [--rtt-factor 1..5] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi resume <checkpoint.json> [--continuation recording.json] [--until-us N] [--max-events N] [--trace FILE] [--checkpoint FILE] [--recording FILE]\n  sinesi replay <recording.json> [--trace FILE] [--checkpoint FILE]\n  sinesi ping <project.json> --source ID --target IPv4|IPv6 [--interface ID] [--prepare-until-us N] [--count N] [--ttl N] [--rtt-factor 1..5] [--trace FILE]\n  sinesi render-png <project.json> --output <network.png> [--view icons|diagram] [--size 256..4096] [--background transparent|canvas]\n  sinesi report-pdf <input.json> --output <report.pdf> [--input project|checkpoint] [--view icons|diagram] [--language fr|en|es|it|pt|de]\n  sinesi validate <project.json>\n  sinesi migrate <v0-project.json>\n  sinesi import-filius <source.fls> --output <project.json> --report <report.json>\n  sinesi mission-check <mission.json> [--project P] [--trace FILE] [--hints N] [--language fr|en|es|it|pt|de] [--output report.json]\n\nrun: scenario 1 = isolated J0 prototype; scenario 2 = scheduled simulated network commands. Replay is offline."
         );
         return Ok(0);
     }
@@ -58,6 +58,7 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
     let mut ttl = 64_u8;
     let mut wait_factor = sns_model::WaitFactor::default();
     let mut trace = None;
+    let mut prepare_until_us = None;
     let mut seen = std::collections::BTreeSet::new();
     let mut flags = args.chunks_exact(2);
     for pair in &mut flags {
@@ -76,6 +77,9 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
             "--count" => count = pair[1].parse().map_err(|_| "invalid --count")?,
             "--ttl" => ttl = pair[1].parse().map_err(|_| "invalid --ttl")?,
             "--trace" => trace = Some(PathBuf::from(&pair[1])),
+            "--prepare-until-us" => {
+                prepare_until_us = Some(pair[1].parse().map_err(|_| "invalid --prepare-until-us")?)
+            }
             flag => return Err(format!("unknown option: {flag}")),
         }
     }
@@ -120,6 +124,14 @@ fn run_ping(path: &std::path::Path, args: &[String]) -> Result<u8, String> {
     let project = load_project(path).map_err(|e| e.to_string())?;
     let mut e = Engine::from_project_with_wait_factor(project, 42, Limits::default(), wait_factor)
         .map_err(|e| e.to_string())?;
+    if let Some(prepare_until_us) = prepare_until_us {
+        let report = e
+            .run(100_000, Some(prepare_until_us))
+            .map_err(|e| e.to_string())?;
+        if report.termination == Termination::EventBudget {
+            return Err("event budget exceeded".into());
+        }
+    }
     for index in 0..count {
         e.command(CommandEnvelope {
             api_version: 1,

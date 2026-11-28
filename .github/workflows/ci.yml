@@ -22,3 +22,6 @@ jobs:
         run: cargo fetch --locked
       - name: Shared quality gate
         run: cargo xtask ci
+      - name: Offline web release tests
+        if: runner.os == 'Linux'
+        run: node --test apps/sns-web/test_pwa.mjs

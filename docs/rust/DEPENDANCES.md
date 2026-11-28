@@ -11,6 +11,12 @@ via `wasm-bindgen-futures` 0.4.80, `js-sys` et `web-sys` 0.3.107, ainsi que
 repli WebGL2. Les versions sont fixées dans le lockfile existant.
 La session collaborative utilise SHA-256 dans le séquenceur et ajoute dans
 le pont natif l’accès à l’entropie système via `getrandom` 0.4.3.
+La classe protégée ajoute `snow` 0.10.0 (Apache-2.0 ou MIT) au seul pont natif.
+Le résolveur utilise les fonctions X25519, ChaCha20-Poly1305, SHA-256 et
+l’entropie requises par le profil Noise de la classe. Cette dépendance reste
+hors du graphe wasm32 et des couches de simulation.
+[Documentation Snow 0.10.0](https://docs.rs/snow/0.10.0/snow/) ·
+[Contrat de la classe protégée](../agnostique/COLLABORATION_CLASSE_J9.md)
 
 ## État courant de l’adaptateur
 

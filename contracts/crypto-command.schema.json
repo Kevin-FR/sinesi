@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/crypto-command.schema.json",
+  "title": "Sinesi virtual cryptography workshop command",
+  "$ref": "#/$defs/crypto_command",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "crypto_command": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "const": "crypto"
+        },
+        "application": {
+          "$ref": "#/$defs/id"
+        },
+        "crypto": {
+          "$ref": "#/$defs/crypto_operation"
+        },
+        "input": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 4096
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "overwrite": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operation",
+        "application",
+        "crypto",
+        "input",
+        "destination",
+        "overwrite"
+      ],
+      "additionalProperties": false
+    },
+    "crypto_operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "caesar"
+            },
+            "shift": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 25
+            },
+            "decrypt": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "method",
+            "shift",
+            "decrypt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "vigenere"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{1,64}$"
+            },
+            "decrypt": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "method",
+            "key",
+            "decrypt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "xor"
+            },
+            "key_base64": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 88
+            }
+          },
+          "required": [
+            "method",
+            "key_base64"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "rsa"
+            },
+            "modulus": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 65535
+            },
+            "exponent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "decrypt": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "method",
+            "modulus",
+            "exponent",
+            "decrypt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "dh_public"
+            },
+            "prime": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 65535
+            },
+            "base": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 65535
+            },
+            "secret": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          },
+          "required": [
+            "method",
+            "prime",
+            "base",
+            "secret"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "dh_shared"
+            },
+            "prime": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 65535
+            },
+            "peer_public": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 65535
+            },
+            "secret": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          },
+          "required": [
+            "method",
+            "prime",
+            "peer_public",
+            "secret"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "sign"
+            },
+            "modulus": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 65535
+            },
+            "exponent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          },
+          "required": [
+            "method",
+            "modulus",
+            "exponent"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "verify"
+            },
+            "modulus": {
+              "type": "integer",
+              "minimum": 256,
+              "maximum": 65535
+            },
+            "exponent": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "signature": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          },
+          "required": [
+            "method",
+            "modulus",
+            "exponent",
+            "signature"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

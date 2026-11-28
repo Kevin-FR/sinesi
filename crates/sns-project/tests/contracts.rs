@@ -84,6 +84,91 @@ fn schema(name: &str) -> jsonschema::Validator {
 }
 
 #[test]
+fn arp_and_workshop_contracts_require_the_extended_version_and_typed_commands() {
+    let projects = schema("project-j9");
+    let mut project: Value =
+        serde_json::from_slice(include_bytes!("../../../fixtures/valid/lan.json")).unwrap();
+    project["schema_version"] = serde_json::json!(10);
+    project["semantic_profile"] = serde_json::json!("sns-educational-advanced-v1");
+    projects.validate(&project).unwrap();
+    project["devices"][0]["network"]["arp_policy"] = serde_json::json!({
+        "detect_conflicts": true,
+        "bindings": [{"interface":"host-a-p0","address":"192.168.1.3","mac":"02:00:00:00:01:01"}]
+    });
+    assert!(!projects.is_valid(&project));
+    project["schema_version"] = serde_json::json!(11);
+    project["semantic_profile"] = serde_json::json!("sns-educational-advanced-v2");
+    projects.validate(&project).unwrap();
+    sns_project::parse_project(&serde_json::to_vec(&project).unwrap()).unwrap();
+
+    let command = sns_model::AppCommand::Crypto {
+        application: sns_model::Id::new("workshop").unwrap(),
+        crypto: sns_model::CryptoOperation::DhPublic {
+            prime: 23,
+            base: 5,
+            secret: 6,
+        },
+        input: None,
+        destination: "/partage.txt".into(),
+        overwrite: false,
+    };
+    let commands = schema("crypto-command");
+    let mut serialized = serde_json::to_value(command).unwrap();
+    commands.validate(&serialized).unwrap();
+    serialized["crypto"]["prime"] = serde_json::json!(65536);
+    assert!(!commands.is_valid(&serialized));
+}
+
+#[test]
+fn extended_switching_fixtures_and_events_use_their_versioned_contracts() {
+    let projects = schema("project-j9");
+    let events = schema("switching-extended-event");
+    for bytes in [
+        include_bytes!("../../../fixtures/valid/vlan-router-on-stick.json").as_slice(),
+        include_bytes!("../../../fixtures/valid/rstp-triangle.json").as_slice(),
+    ] {
+        let mut value: Value = serde_json::from_slice(bytes).unwrap();
+        projects.validate(&value).unwrap();
+        let project = sns_project::parse_project(bytes).unwrap();
+        let router = project.switching.as_ref().unwrap().stp.is_none();
+        let mut e =
+            sns_engine::Engine::from_project(project, 42, sns_engine::Limits::default()).unwrap();
+        if router {
+            e.command(sns_model::CommandEnvelope {
+                api_version: 1,
+                project_id: e.project().project_id.clone(),
+                run_id: e.run_id().clone(),
+                command_id: sns_model::Id::new("v13-route").unwrap(),
+                expected_revision: sns_model::Decimal(e.revision()),
+                command: sns_model::Command::Ping {
+                    source: sns_model::Id::new("host-a").unwrap(),
+                    destination: "192.168.20.2".into(),
+                    ttl: 64,
+                },
+            })
+            .unwrap();
+        }
+        e.run(1_000, Some(100_000)).unwrap();
+        let mut count = 0;
+        for fact in e
+            .trace()
+            .iter()
+            .filter(|fact| fact.event_schema_version == 13)
+        {
+            let value = serde_json::to_value(fact).unwrap();
+            let failures: Vec<_> = events.iter_errors(&value).collect();
+            assert!(failures.is_empty(), "{failures:?} for {value}");
+            count += 1;
+        }
+        assert!(count > 0);
+        value["schema_version"] = serde_json::json!(10);
+        value["semantic_profile"] = serde_json::json!("sns-educational-advanced-v1");
+        assert!(!projects.is_valid(&value));
+        assert!(sns_project::parse_project(&serde_json::to_vec(&value).unwrap()).is_err());
+    }
+}
+
+#[test]
 fn recovery_session_contract_is_versioned_bounded_and_validates_project_and_selection() {
     use sns_project::session::SessionRecord;
     let fixture: Value =
@@ -1202,4 +1287,145 @@ fn ipv6_actions_facts_and_checkpoint_match_the_portable_contracts() {
         let failures: Vec<_> = event.iter_errors(&value).collect();
         assert!(failures.is_empty(), "{failures:?} for {value}");
     }
+}
+
+#[test]
+fn routed_ipv6_project_facts_and_resume_match_versioned_contracts() {
+    let source = include_bytes!("../../../fixtures/valid/ipv6-routed-scenario.json");
+    let value: Value = serde_json::from_slice(source).unwrap();
+    schema("project-j9").validate(&value["project"]).unwrap();
+    schema("network-scenario").validate(&value).unwrap();
+    let mut downgraded = value["project"].clone();
+    downgraded["schema_version"] = 10.into();
+    downgraded["semantic_profile"] = "sns-educational-advanced-v1".into();
+    assert!(!schema("project-j9").is_valid(&downgraded));
+    assert!(sns_project::parse_project(&serde_json::to_vec(&downgraded).unwrap()).is_err());
+
+    let mut engine = sns_engine::Engine::new(
+        sns_project::parse_scenario(source).unwrap(),
+        None,
+        Default::default(),
+    )
+    .unwrap();
+    engine.run(5000, Some(1_500_000)).unwrap();
+    let validator = schema("ipv6-routed-event");
+    let mut count = 0;
+    for event in engine
+        .trace()
+        .iter()
+        .filter(|event| event.event_schema_version == 13)
+    {
+        let value = serde_json::to_value(event).unwrap();
+        let failures: Vec<_> = validator.iter_errors(&value).collect();
+        assert!(failures.is_empty(), "{failures:?} for {value}");
+        count += 1;
+    }
+    assert!(count > 20);
+    let checkpoint = serde_json::to_value(engine.checkpoint().unwrap()).unwrap();
+    schema("checkpoint").validate(&checkpoint).unwrap();
+    let recording = serde_json::to_value(engine.recording().unwrap()).unwrap();
+    schema("recording").validate(&recording).unwrap();
+}
+
+#[test]
+fn advanced_dns_nat_and_link_state_scenarios_match_their_contracts() {
+    let scenario_schema = schema("network-scenario");
+    let project_schema = schema("project-j9");
+    for (source, family, until_us, last_fact) in [
+        (
+            include_bytes!("../../../fixtures/valid/dns-advanced-scenario.json").as_slice(),
+            "dns-advanced",
+            5_000_000,
+            "dns.advanced.cache.negative_hit",
+        ),
+        (
+            include_bytes!("../../../fixtures/valid/nat-advanced-scenario.json").as_slice(),
+            "nat-advanced",
+            3_000_000,
+            "nat.tcp.released",
+        ),
+        (
+            include_bytes!("../../../fixtures/valid/link-state-scenario.json").as_slice(),
+            "link-state",
+            18_000_000,
+            "link_state.route.withdrawn",
+        ),
+    ] {
+        let value: Value = serde_json::from_slice(source).unwrap();
+        project_schema.validate(&value["project"]).unwrap();
+        scenario_schema.validate(&value).unwrap();
+        let mut downgraded = value["project"].clone();
+        downgraded["schema_version"] = 10.into();
+        downgraded["semantic_profile"] = "sns-educational-advanced-v1".into();
+        assert!(!project_schema.is_valid(&downgraded), "{family}");
+        assert!(sns_project::parse_project(&serde_json::to_vec(&downgraded).unwrap()).is_err());
+        let scenario = sns_project::parse_scenario(source).unwrap();
+        let mut engine = Engine::new(scenario, None, Limits::default()).unwrap();
+        engine.run(10_000, Some(until_us)).unwrap();
+        let events = schema(&format!("{family}-event"));
+        assert!(
+            engine.trace().iter().any(|event| event.kind == last_fact),
+            "{family}"
+        );
+        for event in engine
+            .trace()
+            .iter()
+            .filter(|event| event.event_schema_version == 13)
+        {
+            let value = serde_json::to_value(event).unwrap();
+            let failures: Vec<_> = events.iter_errors(&value).collect();
+            assert!(failures.is_empty(), "{family}: {failures:?} for {value}");
+        }
+        for (contract, value) in [
+            (
+                "checkpoint",
+                serde_json::to_value(engine.checkpoint().unwrap()).unwrap(),
+            ),
+            (
+                "recording",
+                serde_json::to_value(engine.recording().unwrap()).unwrap(),
+            ),
+        ] {
+            schema(contract).validate(&value).unwrap();
+        }
+    }
+}
+
+#[test]
+fn classroom_https_certificate_and_trace_match_versioned_contracts() {
+    use sns_model::{Id, TlsCertificate};
+    let source = include_bytes!("../../../fixtures/valid/https-classroom-scenario.json");
+    let value: Value = serde_json::from_slice(source).unwrap();
+    schema("project-j9").validate(&value["project"]).unwrap();
+    schema("network-scenario").validate(&value).unwrap();
+    let scenario = sns_project::parse_scenario(source).unwrap();
+    let certificate =
+        TlsCertificate::read(&scenario.project, &Id::new("certificate-ecole").unwrap()).unwrap();
+    schema("tls-certificate")
+        .validate(&serde_json::to_value(certificate).unwrap())
+        .unwrap();
+
+    let mut downgraded = value["project"].clone();
+    downgraded["schema_version"] = 10.into();
+    downgraded["semantic_profile"] = "sns-educational-advanced-v1".into();
+    assert!(!schema("project-j9").is_valid(&downgraded));
+    assert!(sns_project::parse_project(&serde_json::to_vec(&downgraded).unwrap()).is_err());
+    let mut engine = Engine::new(scenario, None, Limits::default()).unwrap();
+    engine.run(10_000, Some(3_000_000)).unwrap();
+    let events = schema("tls-classroom-event");
+    let mut count = 0;
+    for event in engine
+        .trace()
+        .iter()
+        .filter(|event| event.kind.starts_with("tls."))
+    {
+        let value = serde_json::to_value(event).unwrap();
+        let failures: Vec<_> = events.iter_errors(&value).collect();
+        assert!(failures.is_empty(), "{failures:?} for {value}");
+        count += 1;
+    }
+    assert!(count > 10);
+    schema("checkpoint")
+        .validate(&serde_json::to_value(engine.checkpoint().unwrap()).unwrap())
+        .unwrap();
 }

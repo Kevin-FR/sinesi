@@ -1,5 +1,6 @@
 //! Product workbench state and coordination; panels own presentation only.
 mod annotations;
+mod arp_ui;
 mod canvas;
 mod chrome;
 #[cfg(not(target_arch = "wasm32"))]
@@ -115,7 +116,7 @@ pub struct Workbench {
     page: Page,
     selected: BTreeSet<Id>,
     draft: Option<(Device, LanConfig)>,
-    ipv6_inputs: std::collections::BTreeMap<Id, String>,
+    ipv6_inputs: ipv6_ui::Inputs,
     vlan_draft: Option<switching_ui::VlanDraft>,
     stp_draft: Option<stp_ui::StpDraft>,
     cable: Option<Id>,
@@ -436,10 +437,20 @@ impl Workbench {
         if self.mode == mode {
             return;
         }
+        if mode == Mode::Simulation && self.classroom_read_only() {
+            self.error = Some("collab.observer_read_only".into());
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         if self.collaboration.shared() {
             if self.worker.pending_commands() {
                 self.error = Some("state.pending_commands".into());
+                return;
+            }
+            if self.mode == Mode::Simulation
+                && let Err(error) = self.end_classroom_projection()
+            {
+                self.error = Some(error.code);
                 return;
             }
             if self.mode == Mode::Simulation
@@ -476,6 +487,17 @@ impl Workbench {
         self.preview.clear();
         self.drag = None;
         self.annotations.cancel_gesture();
+    }
+
+    fn classroom_read_only(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.collaboration.is_observer()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
     }
 }
 fn kind_label(language: Language, kind: DeviceKind) -> &'static str {

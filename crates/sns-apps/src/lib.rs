@@ -5,9 +5,12 @@ mod mail;
 pub use mail::MailView;
 mod dns;
 mod web;
-pub use web::{BrowserView, ImageResource};
+pub use tls_classroom::preview as preview_tls_classroom;
+pub use web::{BrowserView, ImageResource, TlsView};
+mod crypto;
 mod extensions;
 mod terminal;
+mod tls_classroom;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -142,6 +145,10 @@ struct Host {
 }
 #[derive(Clone, Default, serde::Serialize)]
 pub struct Runtime {
+    #[serde(skip)]
+    classroom_seed: u64,
+    #[serde(skip)]
+    classroom_keys: std::sync::Arc<BTreeMap<(Id, Id), u16>>,
     p2p: p2p::P2p,
     mail: mail::Mail,
     dns: dns::Dns,
@@ -189,6 +196,11 @@ pub struct Timer {
     pub correlation: Id,
 }
 pub enum Effect {
+    ClassroomKey {
+        device: Id,
+        socket: Id,
+        key: u16,
+    },
     Files {
         device: Id,
         files: Vec<VirtualFile>,
@@ -219,7 +231,12 @@ fn diag(code: &str, target: impl Into<String>) -> Diagnostic {
 }
 fn fact(out: &mut Output, device: &Id, flow: &Id, kind: &'static str, value: Value) {
     out.facts.push(Fact {
-        event_schema_version: if kind.starts_with("extension.") {
+        event_schema_version: if kind.starts_with("dns.advanced.")
+            || kind.starts_with("tls.")
+            || kind.starts_with("crypto.toy.")
+        {
+            13
+        } else if kind.starts_with("extension.") {
             11
         } else if kind.starts_with("p2p.")
             || kind.starts_with("mail.")
@@ -315,7 +332,7 @@ impl Runtime {
         Some(program.checkpoint_modules())
     }
 
-    pub fn new(project: &Project) -> Result<Self, Diagnostic> {
+    pub fn new(project: &Project, classroom_seed: u64) -> Result<Self, Diagnostic> {
         let mut hosts = BTreeMap::new();
         for d in &project.devices {
             if matches!(
@@ -340,6 +357,8 @@ impl Runtime {
             }
         }
         Ok(Self {
+            classroom_seed,
+            classroom_keys: Default::default(),
             p2p: p2p::P2p::default(),
             hosts,
             serial: 0,
@@ -347,6 +366,18 @@ impl Runtime {
             dns: Default::default(),
             web: Default::default(),
         })
+    }
+    pub fn classroom_keys(&self) -> std::sync::Arc<BTreeMap<(Id, Id), u16>> {
+        self.classroom_keys.clone()
+    }
+    pub fn remember_classroom_key(&mut self, device: Id, socket: Id, key: u16) {
+        const LIMIT: usize = 32_768;
+        let keys = std::sync::Arc::make_mut(&mut self.classroom_keys);
+        let identity = (device, socket);
+        if !keys.contains_key(&identity) && keys.len() >= LIMIT {
+            keys.pop_first();
+        }
+        keys.insert(identity, key);
     }
     pub fn startup(&mut self, project: &Project) -> Result<Output, Diagnostic> {
         let mut out = Output::default();
@@ -499,6 +530,9 @@ impl Runtime {
             if software == Software::Firewall {
                 private_profile(project);
             }
+            if software == Software::CryptoWorkshop {
+                promote_extended_j9(project);
+            }
             if matches!(
                 software,
                 Software::DnsServer | Software::WebServer | Software::WebBrowser
@@ -529,7 +563,8 @@ impl Runtime {
             return Ok(out);
         }
         let application = match command {
-            AppCommand::P2p { application, .. }
+            AppCommand::Crypto { application, .. }
+            | AppCommand::P2p { application, .. }
             | AppCommand::Mail { application, .. }
             | AppCommand::ConfigureService { application, .. }
             | AppCommand::Navigate { application, .. }
@@ -569,6 +604,57 @@ impl Runtime {
             return Err(diag("extension.inactive", application.as_str()));
         }
         match command {
+            AppCommand::Crypto {
+                crypto,
+                input,
+                destination,
+                overwrite,
+                ..
+            } => {
+                if software != Some(Software::CryptoWorkshop) {
+                    return Err(diag("application.invalid_operation", application.as_str()));
+                }
+                let input_bytes = match input {
+                    Some(path) => self.hosts[device].files.read(path)?,
+                    None => &[],
+                };
+                if input.is_some() != crypto.requires_input() {
+                    return Err(diag("crypto.invalid_input", application.as_str()));
+                }
+                let bytes = crypto::apply(crypto, input_bytes)?;
+                let size = bytes.len();
+                let media_type = if std::str::from_utf8(&bytes).is_ok() {
+                    "text/plain"
+                } else {
+                    "application/octet-stream"
+                };
+                self.file(
+                    project,
+                    device,
+                    &FileCommand::Write {
+                        path: destination.clone(),
+                        media_type: media_type.into(),
+                        data_base64: STANDARD.encode(bytes),
+                        overwrite: *overwrite,
+                    },
+                )?;
+                set_config(
+                    project,
+                    device,
+                    application,
+                    "toy_crypto",
+                    serde_json::to_string(crypto).unwrap(),
+                );
+                fact(
+                    &mut out,
+                    device,
+                    flow,
+                    "crypto.toy.applied",
+                    json!({
+                        "application": application, "method": crypto.method(), "bytes": size,
+                    }),
+                );
+            }
             AppCommand::SetExtensionActive { active: true, .. } => {
                 self.state(device, application)?.extension =
                     Some(extensions::activate(&metadata, project)?);
@@ -627,6 +713,12 @@ impl Runtime {
             }
             AppCommand::ConfigureService { config, .. } => {
                 config.validate(&metadata.kind)?;
+                if matches!(config, ServiceConfig::Dns(c) if c.is_advanced()) {
+                    promote_extended_j9(project);
+                }
+                if matches!(config, ServiceConfig::Http(c) if c.tls.is_some()) {
+                    promote_extended_j9(project);
+                }
                 // An extension page never serves the administration interface.
                 if metadata.config.contains_key(EXTENSION_CONFIG_KEY)
                     && matches!(config, ServiceConfig::Http(c) if c.administration)

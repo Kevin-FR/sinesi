@@ -25,3 +25,25 @@ Ouvrir [l’atelier local](http://127.0.0.1:8769/) après lancement.
 Enregistrer écrit dans le navigateur. Enregistrer sous télécharge un
 fichier `.sinesi`. Le format se relit sur le bureau. Une fois l’atelier
 chargé, le moteur simulé et les missions intégrées fonctionnent hors ligne.
+
+## Installation et redémarrage hors ligne
+
+Un navigateur compatible propose l’installation de Sinesi depuis son
+menu. La première visite dans un contexte sécurisé prend en charge la mise
+en cache de l’atelier. Les lancements suivants utilisent les fichiers de la
+même révision et les projets restent dans IndexedDB. Une nouvelle version
+entre en service après la fermeture des pages de la version courante.
+Les déploiements incomplets sont détectés lors de la vérification des
+empreintes des fichiers statiques. [Manifeste Web](https://www.w3.org/TR/appmanifest/) ·
+[Service Workers](https://www.w3.org/TR/service-workers/)
+
+Les icônes utilisent le [pictogramme de routeur](../../assets/network/icon/router.svg)
+rastérisé à 192 et 512 pixels. Le constructeur ajoute le manifeste de
+fichiers au service worker et publie celui-ci après les ressources.
+
+```sh
+node --test apps/sns-web/test_pwa.mjs
+SINESI_WEB_URL='http://127.0.0.1:8769/?renderer=webgl' \
+SINESI_WEB_FLOW=/tmp/web-pwa SINESI_WEB_PWA=1 \
+node apps/sns-web/verify_workbench_chromium.mjs
+```

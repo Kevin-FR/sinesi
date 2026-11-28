@@ -1,20 +1,31 @@
+mod classroom_ui;
+
 use super::*;
 use sns_bridge::collaboration::{Action, Code, JoinSession, Session, SessionEvent};
 use sns_collab::{
-    Host, Intent, LeaseAction, LeaseRequest, LeaseState, QUEUE_CAPACITY, Rejected, Replica,
-    Request, Snapshot,
+    Intent, LeaseAction, LeaseRequest, LeaseState, MAX_OBSERVED_EVENTS, MissionSubmission,
+    ObservedEvent, Projection, QUEUE_CAPACITY, Rejected, Replica, Request, SimulationObservation,
+    Snapshot,
 };
 use std::{
     collections::{BTreeMap, VecDeque},
     net::SocketAddr,
     sync::Arc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Role {
     Host,
     Participant,
+    Observer,
+}
+
+enum StartSession {
+    Team,
+    Classroom,
+    Join,
+    Follow,
 }
 
 #[derive(Default)]
@@ -22,6 +33,7 @@ pub(super) struct CollaborationUi {
     pub(super) available: bool,
     open: bool,
     role: Option<Role>,
+    protected: bool,
     session: Option<Session>,
     actor: Option<Id>,
     participants: BTreeMap<Id, String>,
@@ -40,6 +52,15 @@ pub(super) struct CollaborationUi {
     code: String,
     pseudonym: String,
     listening: Option<(SocketAddr, Code)>,
+    broadcast: bool,
+    published: Option<(u64, Projection)>,
+    sent_at: Option<Instant>,
+    projection: Option<Projection>,
+    mission_to_submit: Option<sns_missions::Report>,
+    report_pending: Option<Id>,
+    report_delivered: bool,
+    reports: Vec<(String, MissionSubmission)>,
+    recent_moves: VecDeque<u64>,
 }
 
 impl CollaborationUi {
@@ -61,7 +82,11 @@ impl CollaborationUi {
     }
 
     fn is_participant(&self) -> bool {
-        self.role == Some(Role::Participant)
+        matches!(self.role, Some(Role::Participant | Role::Observer))
+    }
+
+    pub(super) fn is_observer(&self) -> bool {
+        self.role == Some(Role::Observer)
     }
 
     pub(super) fn shared(&self) -> bool {
@@ -79,7 +104,11 @@ impl CollaborationUi {
     }
 
     fn lease_request(&mut self, target: Option<Id>) {
-        if !self.ready || self.session.is_none() || self.requested_device == target {
+        if self.is_observer()
+            || !self.ready
+            || self.session.is_none()
+            || self.requested_device == target
+        {
             return;
         }
         if let Some(device) = self.requested_device.take() {
@@ -98,6 +127,9 @@ impl CollaborationUi {
     }
 
     fn submit(&mut self, revision: u64, intent: Intent) -> Result<(), Diagnostic> {
+        if self.is_observer() {
+            return Err(Diagnostic::new("collab.observer_read_only", "session"));
+        }
         if self.offline || !self.ready || self.needs_snapshot || self.pending.is_some() {
             return Err(Diagnostic::new(
                 if self.offline {
@@ -132,16 +164,36 @@ impl Workbench {
         endpoint: SocketAddr,
         pseudonym: String,
     ) -> Result<(), Diagnostic> {
+        self.host_collaboration_with_protection(endpoint, pseudonym, false)
+    }
+
+    pub fn host_classroom(
+        &mut self,
+        endpoint: SocketAddr,
+        pseudonym: String,
+    ) -> Result<(), Diagnostic> {
+        self.host_collaboration_with_protection(endpoint, pseudonym, true)
+    }
+
+    fn host_collaboration_with_protection(
+        &mut self,
+        endpoint: SocketAddr,
+        pseudonym: String,
+        protected: bool,
+    ) -> Result<(), Diagnostic> {
         self.collaboration_start_allowed()?;
-        let editor = Editor::replica(
+        let session = Session::host_project(
+            endpoint,
             self.project().clone(),
             self.editor.revision(),
             self.editor.identity_serial(),
+            pseudonym,
+            protected,
         )?;
-        let session = Session::host(endpoint, Host::new(editor, pseudonym)?)?;
         self.collaboration.reset();
         self.collaboration.available = true;
         self.collaboration.role = Some(Role::Host);
+        self.collaboration.protected = protected;
         self.collaboration.session = Some(session);
         Ok(())
     }
@@ -152,20 +204,52 @@ impl Workbench {
         code: Code,
         pseudonym: String,
     ) -> Result<(), Diagnostic> {
+        self.connect_collaboration(endpoint, code, pseudonym, Role::Participant)
+    }
+
+    pub fn follow_collaboration(
+        &mut self,
+        endpoint: SocketAddr,
+        code: Code,
+        pseudonym: String,
+    ) -> Result<(), Diagnostic> {
+        self.connect_collaboration(endpoint, code, pseudonym, Role::Observer)
+    }
+
+    fn connect_collaboration(
+        &mut self,
+        endpoint: SocketAddr,
+        code: Code,
+        pseudonym: String,
+        role: Role,
+    ) -> Result<(), Diagnostic> {
         self.collaboration_start_allowed()?;
         if self.editor.dirty() || self.desktop.dirty() {
             return Err(Diagnostic::new("collab.save_first", "project"));
         }
-        let session = Session::join(JoinSession {
+        let protected = code.is_protected();
+        let join = JoinSession {
             endpoint,
             code,
             pseudonym,
             expected_profile: None,
-        })?;
+        };
+        let session = if role == Role::Observer {
+            Session::follow(join)
+        } else {
+            Session::join(join)
+        }?;
+        let report = if protected {
+            self.mission_report()
+        } else {
+            None
+        };
         self.collaboration.reset();
         self.collaboration.available = true;
-        self.collaboration.role = Some(Role::Participant);
+        self.collaboration.role = Some(role);
+        self.collaboration.protected = protected;
         self.collaboration.session = Some(session);
+        self.collaboration.mission_to_submit = report;
         Ok(())
     }
 
@@ -283,6 +367,7 @@ impl Workbench {
                 self.handle_collaboration(event);
             }
         }
+        self.publish_classroom_projection();
         if self.mode != Mode::Simulation {
             while let Some(event) = self.collaboration.queued.pop_front() {
                 self.handle_collaboration(event);
@@ -316,6 +401,33 @@ impl Workbench {
                     .leases
                     .insert(lease.device.clone(), lease);
             }
+            SessionEvent::Projection(projection) => {
+                if projection.follows(
+                    self.collaboration.projection.as_ref(),
+                    self.editor.revision(),
+                ) {
+                    self.collaboration.projection = Some(projection);
+                }
+            }
+            SessionEvent::ReportReceived { pseudonym, report } => {
+                self.collaboration.reports.push((pseudonym, report))
+            }
+            SessionEvent::ReportReceipt(receipt) => {
+                if self.collaboration.report_pending.as_ref() == Some(&receipt.id) {
+                    self.collaboration.report_pending = None;
+                    self.collaboration.report_delivered = receipt.error.is_none();
+                    self.collaboration.problem = receipt.error;
+                }
+            }
+            SessionEvent::ClassroomError(code) => {
+                self.collaboration.broadcast = false;
+                self.collaboration.published = self
+                    .collaboration
+                    .projection
+                    .clone()
+                    .map(|confirmed| (self.worker.view.epoch, confirmed));
+                self.collaboration.problem = Some(code);
+            }
             SessionEvent::Accepted(accepted) => {
                 let own = self.collaboration.actor.as_ref() == Some(&accepted.author);
                 if own
@@ -330,6 +442,7 @@ impl Workbench {
                 if !self.collaboration.ready || accepted.revision.0 < self.editor.revision() {
                     return;
                 }
+                let before = self.editor.revision();
                 let old_draft = self
                     .draft
                     .as_ref()
@@ -341,6 +454,23 @@ impl Workbench {
                     return;
                 }
                 if own {
+                    match &accepted.request.intent {
+                        Intent::Move { .. } | Intent::Align { .. }
+                            if before < accepted.revision.0 =>
+                        {
+                            if self.collaboration.recent_moves.len() == 12 {
+                                self.collaboration.recent_moves.pop_front();
+                            }
+                            self.collaboration
+                                .recent_moves
+                                .push_back(accepted.revision.0);
+                        }
+                        Intent::UndoSelection { revision } => self
+                            .collaboration
+                            .recent_moves
+                            .retain(|old| *old != revision.0),
+                        _ => {}
+                    }
                     self.duplicate_omitted = accepted.outcome.omitted_links.len();
                     if !accepted.outcome.created.is_empty() {
                         self.selected.clone_from(&accepted.outcome.created);
@@ -365,6 +495,11 @@ impl Workbench {
             SessionEvent::Closed(code) => {
                 self.collaboration.session = None;
                 self.collaboration.listening = None;
+                self.collaboration.report_pending = None;
+                self.collaboration.reports.clear();
+                self.collaboration.projection = None;
+                self.collaboration.published = None;
+                self.collaboration.broadcast = false;
                 if self.collaboration.pending.take().is_some() {
                     self.collaboration.problem = Some("collab.unconfirmed_edit".into());
                 } else {
@@ -473,6 +608,7 @@ impl Workbench {
         let mut copy = false;
         let mut exclude = None;
         let mut review = None;
+        let mut classroom = classroom_ui::ClassroomActions::default();
         egui::Window::new(l.text("collab.open"))
             .id(egui::Id::unique("local-collaboration"))
             .default_width(420.)
@@ -480,18 +616,25 @@ impl Workbench {
             .show(ctx, |ui| {
                 if self.collaboration.shared() {
                     let host = self.collaboration.role == Some(Role::Host);
-                    ui.label(l.text(if host {
-                        "collab.host_role"
-                    } else {
-                        "collab.participant_role"
+                    ui.label(l.text(match self.collaboration.role {
+                        Some(Role::Host) => "collab.host_role",
+                        Some(Role::Observer) => "collab.observer_role",
+                        _ => "collab.participant_role",
                     }));
                     ui.label(self.collaboration_status());
                     if let Some((endpoint, code)) = self.collaboration_endpoint() {
-                        let copyable = format!("{endpoint} / {}", code.as_str());
-                        ui.add(
-                            egui::TextEdit::singleline(&mut copyable.as_str())
-                                .desired_width(f32::INFINITY),
-                        );
+                        if code.is_protected() {
+                            ui.label(format!("{} · {endpoint}", l.text("collab.address")));
+                            if ui.button(l.text("collab.copy_invitation")).clicked() {
+                                ui.ctx().copy_text(code.as_str().to_owned());
+                            }
+                        } else {
+                            let copyable = format!("{endpoint} / {}", code.as_str());
+                            ui.add(
+                                egui::TextEdit::singleline(&mut copyable.as_str())
+                                    .desired_width(f32::INFINITY),
+                            );
+                        }
                     }
                     for (actor, name) in &self.collaboration.participants {
                         ui.horizontal(|ui| {
@@ -504,6 +647,7 @@ impl Workbench {
                             }
                         });
                     }
+                    classroom = self.classroom_controls(ui, host);
                     if self.collaboration.copy_required()
                         && ui.button(l.text("collab.save_copy")).clicked()
                     {
@@ -533,16 +677,22 @@ impl Workbench {
                     let code = ui.label(l.text("collab.code"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.collaboration.code)
-                            .char_limit(8)
+                            .char_limit(48)
                             .password(true),
                     )
                     .labelled_by(code.id);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         if ui.button(l.text("collab.host")).clicked() {
-                            start = Some(Role::Host);
+                            start = Some(StartSession::Team);
+                        }
+                        if ui.button(l.text("collab.host_classroom")).clicked() {
+                            start = Some(StartSession::Classroom);
                         }
                         if ui.button(l.text("collab.join")).clicked() {
-                            start = Some(Role::Participant);
+                            start = Some(StartSession::Join);
+                        }
+                        if ui.button(l.text("collab.follow")).clicked() {
+                            start = Some(StartSession::Follow);
                         }
                     });
                 }
@@ -582,7 +732,7 @@ impl Workbench {
             });
         self.collaboration.open = open;
         if let Some(role) = start {
-            let default = if role == Role::Host {
+            let default = if matches!(role, StartSession::Team | StartSession::Classroom) {
                 "127.0.0.1:9456"
             } else {
                 ""
@@ -600,16 +750,37 @@ impl Workbench {
                 .parse()
                 .map_err(|_| Diagnostic::new("collab.invalid_address", "session"))
                 .and_then(|address| match role {
-                    Role::Host => self.host_collaboration(address, name),
-                    Role::Participant => {
+                    StartSession::Team => self.host_collaboration(address, name),
+                    StartSession::Classroom => self.host_classroom(address, name),
+                    StartSession::Join => {
                         let code = Code::parse(&self.collaboration.code)?;
                         self.join_collaboration(address, code, name)
+                    }
+                    StartSession::Follow => {
+                        let code = Code::parse(&self.collaboration.code)?;
+                        self.follow_collaboration(address, code, name)
                     }
                 });
             self.collaboration.problem = result.err().map(|error| error.code);
         }
         if let Some(actor) = exclude {
             let _ = self.collaboration.send(Action::Exclude(actor));
+        }
+        if let Some(enabled) = classroom.broadcast {
+            self.collaboration.problem = self
+                .broadcast_classroom_simulation(enabled)
+                .err()
+                .map(|error| error.code);
+        }
+        if classroom.hand_in {
+            self.collaboration.problem =
+                self.hand_in_mission_report().err().map(|error| error.code);
+        }
+        if let Some(revision) = classroom.undo_revision {
+            self.collaboration.problem = self
+                .undo_collaboration_revision(revision)
+                .err()
+                .map(|error| error.code);
         }
         if copy {
             self.save(true);
@@ -699,6 +870,128 @@ mod tests {
             workbench.collaboration_revision() == Some(0)
         });
         (first, second)
+    }
+
+    #[test]
+    fn following_a_protected_class_shows_the_host_run_and_hands_in_only_on_action() {
+        let language = Language::Fr;
+        let mut teacher = Workbench::from_project(fixture()).unwrap();
+        teacher.choose_language(language);
+        teacher
+            .host_classroom("127.0.0.1:0".parse().unwrap(), "Enseignant".into())
+            .unwrap();
+        let mut teacher = harness(teacher);
+        wait(&mut teacher, |workbench| {
+            workbench.collaboration_revision() == Some(0)
+        });
+        let (endpoint, invitation) = teacher.state().collaboration_endpoint().unwrap();
+
+        let mut student = Workbench::new().unwrap();
+        student.choose_language(language);
+        let project = student.mission_project(0).unwrap();
+        student.install_document(Editor::new(project).unwrap(), None);
+        student.begin_mission(0);
+        student.wait_for_worker().unwrap();
+        let report = student.mission_report().unwrap();
+        student
+            .follow_collaboration(endpoint, invitation.clone(), "Poste anonyme".into())
+            .unwrap();
+        student.collaboration.open = true;
+        let mut student = harness(student);
+        wait(&mut student, |workbench| {
+            workbench.collaboration_revision() == Some(0)
+        });
+        assert!(teacher.state().collaboration.reports.is_empty());
+        student.get_by_label(language.text("collab.observer_role"));
+        student.state_mut().set_mode(Mode::Simulation);
+        assert_eq!(student.state().mode, Mode::Design);
+        assert_eq!(
+            student.state().error.as_deref(),
+            Some("collab.observer_read_only")
+        );
+        student.state_mut().error = None;
+
+        teacher.state_mut().set_mode(Mode::Simulation);
+        teacher.state_mut().wait_for_worker().unwrap();
+        teacher
+            .state_mut()
+            .broadcast_classroom_simulation(true)
+            .unwrap();
+        teacher
+            .state_mut()
+            .worker
+            .submit(Job::Command(Command::Ping {
+                source: Id::new("host-a").unwrap(),
+                destination: "192.168.1.3".into(),
+                ttl: 64,
+            }));
+        teacher.state_mut().worker.submit(Job::Running(true));
+        let echo_reply = |projection: &Projection| {
+            projection.simulation.as_ref().is_some_and(|state| {
+                state
+                    .events
+                    .iter()
+                    .any(|event| event.kind == "icmp.echo.reply")
+            })
+        };
+        wait(&mut teacher, |workbench| {
+            workbench.classroom_projection().is_some_and(echo_reply)
+        });
+        wait(&mut student, |workbench| {
+            workbench.classroom_projection().is_some_and(echo_reply)
+        });
+        assert_eq!(
+            student.state().classroom_projection(),
+            teacher.state().classroom_projection()
+        );
+        assert!(
+            !student
+                .state()
+                .trace()
+                .iter()
+                .any(|event| event.kind == "icmp.echo.reply")
+        );
+        student.get_by_label(language.text("collab.shared_simulation"));
+        #[cfg(feature = "ui-snapshots")]
+        if let Some(path) = std::env::var_os("SNS_CLASSROOM_PROOF") {
+            student.render().unwrap().save(path).unwrap();
+        }
+
+        student
+            .get_by_label(language.text("collab.hand_in_report"))
+            .click();
+        student.step();
+        wait(&mut teacher, |workbench| {
+            workbench.collaboration.reports.len() == 1
+        });
+        wait(&mut student, |workbench| {
+            workbench.collaboration.report_delivered
+        });
+        let (name, payload) = &teacher.state().collaboration.reports[0];
+        assert_eq!(name, "Poste anonyme");
+        assert_eq!(payload.mission, report.mission);
+        assert!(
+            !serde_json::to_string(teacher.state().project())
+                .unwrap()
+                .contains(name)
+        );
+
+        let host = teacher.state_mut();
+        let sequence = host.collaboration.published.as_ref().unwrap().1.sequence;
+        host.collaboration.sent_at = Some(Instant::now());
+        host.worker.view.now += 1;
+        host.publish_classroom_projection();
+        assert_eq!(
+            host.collaboration.published.as_ref().unwrap().1.sequence,
+            sequence
+        );
+
+        teacher.state_mut().set_mode(Mode::Design);
+        wait(&mut student, |workbench| {
+            workbench
+                .classroom_projection()
+                .is_some_and(|projection| projection.simulation.is_none())
+        });
     }
 
     #[test]

@@ -177,8 +177,8 @@ impl Engine {
         if scenario.actions.len() + scenario.network_actions.len() > limits.queue {
             return Err(Diagnostic::new("resource.limit_exceeded", "queue"));
         }
-        let apps = sns_apps::Runtime::new(&scenario.project)?;
         let seed = seed.unwrap_or(scenario.seed.0);
+        let apps = sns_apps::Runtime::new(&scenario.project, seed)?;
         let run_id = Id::new(format!("run-{seed}-0"))?;
         let scenario = Arc::new(scenario);
         let recording = Recording::new(scenario.clone(), seed, limits, wait_factor);
@@ -218,6 +218,26 @@ impl Engine {
                 },
             })?;
         }
+        if engine
+            .project()
+            .devices
+            .iter()
+            .flat_map(|device| &device.interfaces)
+            .filter_map(|nic| nic.ipv6.as_ref())
+            .any(|config| config.slaac || config.advertise_prefix.is_some())
+        {
+            engine.enqueue(Effect {
+                time: 0,
+                priority: 15,
+                event: Event::Network {
+                    event: sns_protocols::Event {
+                        correlation: Id::new("ipv6-init")?,
+                        action: sns_protocols::Action::Ipv6Start,
+                    },
+                    cause: None,
+                },
+            })?;
+        }
         let mut routers: Vec<_> = engine
             .project()
             .devices
@@ -237,6 +257,27 @@ impl Engine {
                             device,
                             periodic: true,
                         },
+                    },
+                    cause: None,
+                },
+            })?;
+        }
+        let mut link_state_routers: Vec<_> = engine
+            .project()
+            .devices
+            .iter()
+            .filter(|host| host.network.link_state.is_some())
+            .map(|host| host.id.clone())
+            .collect();
+        link_state_routers.sort();
+        for device in link_state_routers {
+            engine.enqueue(Effect {
+                time: 0,
+                priority: 15,
+                event: Event::Network {
+                    event: sns_protocols::Event {
+                        correlation: Id::new("link-state-init")?,
+                        action: sns_protocols::Action::LinkStateTick { device },
                     },
                     cause: None,
                 },
@@ -296,7 +337,7 @@ impl Engine {
     }
     pub fn stop(&mut self) -> Result<(), Diagnostic> {
         let record = self.state != RunState::Stopped;
-        let apps = sns_apps::Runtime::new(self.project())?;
+        let apps = sns_apps::Runtime::new(self.project(), self.seed)?;
         self.queue.clear();
         self.network = sns_protocols::Network::with_wait_factor(self.network.wait_factor());
         self.apps = apps;

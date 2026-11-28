@@ -1,4 +1,11 @@
 use super::*;
+
+pub(super) struct Ipv4ControlDatagram<'a> {
+    pub source: Ipv4Addr,
+    pub ttl: u8,
+    pub length: u16,
+    pub data: &'a str,
+}
 impl Network {
     pub(super) fn forward_or_control(
         &mut self,
@@ -25,6 +32,32 @@ impl Network {
         if let Payload::Ipv4Transport {
             packet:
                 TransportPacket::Udp {
+                    source_port: link_state::PORT,
+                    destination_port: link_state::PORT,
+                    data_base64,
+                    length,
+                },
+            ..
+        } = &frame.payload
+            && destination == link_state::MULTICAST
+            && c.project.schema_version >= J9_EXTENDED_PROJECT_VERSION
+        {
+            self.link_state_receive(
+                c,
+                host,
+                incoming,
+                Ipv4ControlDatagram {
+                    source,
+                    ttl,
+                    length: *length,
+                    data: data_base64,
+                },
+            )?;
+            return Ok(true);
+        }
+        if let Payload::Ipv4Transport {
+            packet:
+                TransportPacket::Udp {
                     source_port: 520,
                     destination_port: 520,
                     data_base64,
@@ -38,7 +71,7 @@ impl Network {
                 c,
                 host,
                 incoming,
-                rip::RipDatagram {
+                Ipv4ControlDatagram {
                     source,
                     ttl,
                     length: *length,

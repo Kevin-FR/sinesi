@@ -141,6 +141,10 @@ multiplateforme de livraison J7 restent ouvertes.
 
 Réintroduction éventuelle de SVG, IPv6/NDP, VLAN et prévention normalisée des boucles, protocoles avancés/chiffrement, exercices évaluables, édition collaborative et exécution navigateur. Chaque lot commence par une décision de périmètre et de fidélité. Il ne bloque pas la parité J8.
 
+Le périmètre J9 comprend les premières tranches et les extensions
+acceptées ensuite. Le [registre des exigences](../suivi/features.json)
+relie chacune à ses recettes et à ses preuves.
+
 ## Chemin critique et risques
 
 ```mermaid

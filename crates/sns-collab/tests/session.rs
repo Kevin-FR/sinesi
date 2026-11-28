@@ -1,7 +1,7 @@
 use sns_collab::*;
 use sns_model::{Decimal, DeviceKind, Id, LanConfig, Position, Project, VirtualFile};
 use sns_topology::Editor;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn id(value: &str) -> Id {
     Id::new(value).unwrap()
@@ -80,6 +80,260 @@ fn denied(decision: Decision) -> std::sync::Arc<Rejected> {
 }
 
 #[test]
+fn classroom_admits_read_only_followers_and_orders_only_host_projections() {
+    let mut host = host();
+    let teacher = host.owner().clone();
+    let profile = host.editor().project();
+    let join = Join {
+        project_schema_version: profile.schema_version,
+        semantic_profile: profile.semantic_profile.clone(),
+        pseudonym: "Observer".into(),
+    };
+    let observer = host.follow(VERSION, join.clone()).unwrap();
+    let positions = vec![Position {
+        device_id: id("host-a"),
+        x: 95.,
+        y: 65.,
+    }];
+    assert_eq!(
+        denied(
+            host.submit(
+                &observer,
+                request("observe", 0, Intent::Move { positions }),
+                0
+            )
+            .0
+        )
+        .code,
+        "collab.observer_read_only"
+    );
+    assert_eq!(
+        lease(&mut host, &observer, "host-a", LeaseAction::Acquire, 0)
+            .unwrap_err()
+            .code,
+        "collab.observer_read_only"
+    );
+
+    let mut projection = Projection {
+        revision: Decimal(0),
+        generation: Decimal(1),
+        sequence: Decimal(1),
+        simulation: Some(SimulationObservation {
+            time_us: Decimal(90),
+            running: true,
+            events: vec![],
+        }),
+    };
+    assert!(host.publish(&observer, projection.clone()).is_err());
+    assert!(host.projection().is_none());
+    host.publish(&teacher, projection.clone()).unwrap();
+    assert!(host.publish(&teacher, projection.clone()).is_err());
+    projection.sequence = Decimal(2);
+    projection.simulation.as_mut().unwrap().time_us = Decimal(89);
+    assert!(host.publish(&teacher, projection.clone()).is_err());
+    projection.simulation = None;
+    host.publish(&teacher, projection.clone()).unwrap();
+    projection.sequence = Decimal(3);
+    projection.simulation = Some(SimulationObservation {
+        time_us: Decimal(0),
+        running: false,
+        events: vec![],
+    });
+    assert!(host.publish(&teacher, projection.clone()).is_err());
+    projection.generation = Decimal(2);
+    projection.revision = Decimal(1);
+    assert!(host.publish(&teacher, projection.clone()).is_err());
+    projection.revision = Decimal(0);
+    host.publish(&teacher, projection.clone()).unwrap();
+    assert_eq!(host.projection(), Some(&projection));
+
+    for _ in 0..MAX_CLASSROOM_PARTICIPANTS - 2 {
+        host.follow(VERSION, join.clone()).unwrap();
+    }
+    assert_eq!(
+        host.follow(VERSION, join).unwrap_err().code,
+        "collab.session_full"
+    );
+}
+
+#[test]
+fn voluntary_report_is_bounded_idempotent_and_excluded_from_project_bytes() {
+    let mut host = host();
+    let student = join_as(&mut host, VERSION, "Class participant").unwrap();
+    let before = host.snapshot().unwrap();
+    let mut report = MissionSubmission {
+        id: id("report-1"),
+        mission: "some-mission".into(),
+        hints_used: 1,
+        stars: Some(2),
+        objectives: BTreeMap::from([("one-objective".into(), true)]),
+    };
+    assert!(host.submit_report(&student, &report).unwrap());
+    assert!(!host.submit_report(&student, &report).unwrap());
+    report.stars = Some(3);
+    assert_eq!(
+        host.submit_report(&student, &report),
+        Err("collab.invalid_message")
+    );
+    report.hints_used = 0;
+    assert_eq!(
+        host.submit_report(&student, &report),
+        Err("collab.command_id_reused")
+    );
+    for n in 1..MAX_CLASSROOM_REPORTS {
+        report.id = id(&format!("next-{n}"));
+        host.submit_report(&student, &report).unwrap();
+    }
+    report.id = id("too-many");
+    assert_eq!(
+        host.submit_report(&student, &report),
+        Err("collab.report_limit")
+    );
+    let after = host.snapshot().unwrap();
+    assert_eq!(before.project_sha256, after.project_sha256);
+    assert_eq!(
+        serde_json::to_vec(&before.project).unwrap(),
+        serde_json::to_vec(&after.project).unwrap()
+    );
+}
+
+#[test]
+fn selective_undo_replays_a_proven_inverse_and_refuses_an_intersection() {
+    let mut host = host();
+    let teacher = host.owner().clone();
+    let student = join_as(&mut host, VERSION, "Learner").unwrap();
+    let original = host.editor().project().layout.devices[0].clone();
+    let mut replica = Replica::new(&host.snapshot().unwrap()).unwrap();
+    let movement = |device: &str, x| Intent::Move {
+        positions: vec![Position {
+            device_id: id(device),
+            x,
+            y: 50.,
+        }],
+    };
+    let first = verified(
+        host.submit(&teacher, request("move-a", 0, movement("host-a", 20.)), 0)
+            .0,
+    );
+    replica.apply(&first).unwrap();
+    let second = verified(
+        host.submit(&student, request("move-b", 1, movement("host-b", 40.)), 0)
+            .0,
+    );
+    replica.apply(&second).unwrap();
+    let undo = Intent::UndoSelection {
+        revision: Decimal(1),
+    };
+    let rejected = denied(
+        host.submit(&student, request("foreign-undo", 2, undo.clone()), 0)
+            .0,
+    );
+    assert_eq!(rejected.code, "collab.history_owned");
+    assert_eq!(rejected.author, Some(teacher.clone()));
+    let accepted = verified(
+        host.submit(&teacher, request("undo-a", 2, undo.clone()), 0)
+            .0,
+    );
+    assert!(replica.apply(&accepted).is_err());
+    replica.synchronize(&host.snapshot().unwrap()).unwrap();
+    replica.apply(&accepted).unwrap();
+    let layout = &replica.editor().project().layout.devices;
+    assert_eq!(
+        layout.iter().find(|p| p.device_id == id("host-a")).unwrap(),
+        &original
+    );
+    assert_eq!(
+        layout
+            .iter()
+            .find(|p| p.device_id == id("host-b"))
+            .unwrap()
+            .x,
+        40.
+    );
+    let rejected = denied(host.submit(&teacher, request("undo-a-again", 3, undo), 0).0);
+    assert_eq!(rejected.code, "collab.conflict");
+    assert_eq!(rejected.entities, BTreeSet::from([id("host-a")]));
+    assert_eq!(rejected.conflicting_revision, Some(Decimal(3)));
+
+    verified(
+        host.submit(&teacher, request("later-a", 3, movement("host-a", 60.)), 0)
+            .0,
+    );
+    verified(
+        host.submit(&student, request("overlap", 4, movement("host-a", 70.)), 0)
+            .0,
+    );
+    let rejected = denied(
+        host.submit(
+            &teacher,
+            request(
+                "conflicting-undo",
+                5,
+                Intent::UndoSelection {
+                    revision: Decimal(4),
+                },
+            ),
+            0,
+        )
+        .0,
+    );
+    assert_eq!(rejected.code, "collab.conflict");
+    assert_eq!(rejected.author, Some(student));
+    assert_eq!(rejected.conflicting_revision, Some(Decimal(5)));
+}
+
+#[test]
+fn classroom_envelopes_match_schema_and_reserve_new_messages_for_protocol_two() {
+    let schema = jsonschema::validator_for(
+        &serde_json::from_str(include_str!(
+            "../../../contracts/collab-message.schema.json"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    let messages = [
+        Message::Projection(Projection {
+            revision: Decimal(0),
+            generation: Decimal(1),
+            sequence: Decimal(1),
+            simulation: None,
+        }),
+        Message::Report(MissionSubmission {
+            id: id("report-1"),
+            mission: "lesson".into(),
+            hints_used: 0,
+            stars: Some(3),
+            objectives: BTreeMap::from([("goal".into(), true)]),
+        }),
+        Message::ReportReceipt(SubmissionReceipt {
+            id: id("report-1"),
+            error: None,
+        }),
+        Message::Intent(request(
+            "undo",
+            2,
+            Intent::UndoSelection {
+                revision: Decimal(1),
+            },
+        )),
+    ];
+    for message in messages {
+        let bytes = Envelope::new(message).encode(MAX_FRAME_BYTES).unwrap();
+        let mut value = serde_json::from_slice(&bytes).unwrap();
+        schema.validate(&value).unwrap();
+        assert_eq!(
+            Envelope::decode(&bytes, MAX_FRAME_BYTES)
+                .unwrap()
+                .encode(MAX_FRAME_BYTES)
+                .unwrap(),
+            bytes
+        );
+        value["protocol_version"] = serde_json::json!(1);
+        assert!(!schema.is_valid(&value));
+    }
+}
+
+#[test]
 fn fixture_cases_conform_to_the_wire_and_do_not_change_revision_on_rejection() {
     let specification: serde_json::Value = serde_json::from_str(include_str!(
         "../../../fixtures/valid/collaboration-intentions.json"
@@ -106,7 +360,10 @@ fn fixture_cases_conform_to_the_wire_and_do_not_change_revision_on_rejection() {
             statuses.push(());
         };
         check_wire(Message::Snapshot(Box::new(host.snapshot().unwrap())));
-        let version = case["join_protocol_version"].as_u64().unwrap_or(1) as u32;
+        let version = case["join_protocol_version"]
+            .as_u64()
+            .or_else(|| specification["protocol_version"].as_u64())
+            .unwrap() as u32;
         match join_as(&mut host, version, "Table B") {
             Ok(second) => {
                 let target = case["first"]["target"].as_str().unwrap();
@@ -155,7 +412,7 @@ fn fixture_cases_conform_to_the_wire_and_do_not_change_revision_on_rejection() {
         assert_eq!(host.editor().revision().to_string(), case["final_revision"]);
         assert!(!statuses.is_empty());
     }
-    let incompatible = br#"{"protocol_version":2,"type":"join","payload":{}}"#;
+    let incompatible = br#"{"protocol_version":1,"type":"join","payload":{}}"#;
     assert_eq!(
         Envelope::decode(incompatible, MAX_FRAME_BYTES)
             .unwrap_err()
@@ -169,8 +426,8 @@ fn three_replicas_match_after_seeded_intentions_and_duplicate_delivery() {
     let mut host = host();
     let authors = [
         host.owner().clone(),
-        join_as(&mut host, 1, "Table B").unwrap(),
-        join_as(&mut host, 1, "Table C").unwrap(),
+        join_as(&mut host, VERSION, "Table B").unwrap(),
+        join_as(&mut host, VERSION, "Table C").unwrap(),
     ];
     let mut replicas =
         std::array::from_fn::<_, 3, _>(|_| Replica::new(&host.snapshot().unwrap()).unwrap());
@@ -247,7 +504,7 @@ fn three_replicas_match_after_seeded_intentions_and_duplicate_delivery() {
 fn lease_expiration_runtime_return_history_and_late_join_restore_authoritative_state() {
     let mut host = host();
     let first = host.owner().clone();
-    let second = join_as(&mut host, 1, "Table B").unwrap();
+    let second = join_as(&mut host, VERSION, "Table B").unwrap();
     lease(&mut host, &first, "host-a", LeaseAction::Acquire, 1).unwrap();
     let locked = lease(&mut host, &second, "host-a", LeaseAction::Acquire, LEASE_MS).unwrap_err();
     assert_eq!(locked.author.as_ref(), Some(&first));

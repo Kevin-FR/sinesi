@@ -39,12 +39,14 @@ pub struct Snapshot {
     pub routes: std::collections::BTreeMap<Id, Vec<sns_protocols::routing::RouteView>>,
     pub rip_muted: std::collections::BTreeSet<Id>,
     pub trace: Arc<Vec<TraceEvent>>,
+    pub(super) classroom_keys: Arc<std::collections::BTreeMap<(Id, Id), u16>>,
     pub now: u64,
     pub pending: usize,
     pub running: bool,
     pub tables: String,
     pub(super) vlan_sat: Vec<VlanSatRow>,
     pub neighbors: std::collections::BTreeMap<(Id, std::net::Ipv6Addr), sns_protocols::Neighbor>,
+    pub(super) ipv6_interfaces: std::collections::BTreeMap<Id, sns_protocols::Ipv6InterfaceView>,
     pub(super) stp: Arc<Vec<sns_protocols::StpPortView>>,
     pub error: Option<String>,
     pub run_id: Id,
@@ -509,12 +511,26 @@ fn snapshot(
             .collect(),
         rip_muted: e.network().routing.muted.clone(),
         trace: Arc::new(e.trace().to_vec()),
+        classroom_keys: e.apps().classroom_keys(),
         now: e.now(),
         pending: e.pending(),
         running,
         tables: serde_json::to_string_pretty(&tables).unwrap(),
         vlan_sat,
         neighbors: e.network().neighbors().clone(),
+        ipv6_interfaces: e
+            .project()
+            .devices
+            .iter()
+            .flat_map(|device| &device.interfaces)
+            .filter(|nic| nic.ipv6.as_ref().is_some_and(|config| config.slaac))
+            .map(|nic| {
+                (
+                    nic.id.clone(),
+                    e.network().ipv6_interface_view(&nic.id, e.now()),
+                )
+            })
+            .collect(),
         stp: Arc::new(e.network().spanning_tree_ports()),
         error,
         run_id: e.run_id().clone(),

@@ -1,7 +1,10 @@
 use super::{
     Action, Code, Connection, Failure, Frame, Profile, SessionEvent, notify, private_address,
 };
-use sns_collab::{Decision, Envelope, Host, MAX_PARTICIPANTS, Message, QUEUE_CAPACITY, VERSION};
+use sns_collab::{
+    Decision, Envelope, Host, MAX_CLASSROOM_PARTICIPANTS, MAX_PARTICIPANTS, Message,
+    QUEUE_CAPACITY, SubmissionReceipt, VERSION,
+};
 use sns_model::Id;
 use std::{
     collections::BTreeMap,
@@ -21,7 +24,7 @@ enum Outgoing {
 }
 
 enum Incoming {
-    Join(sns_collab::Join),
+    Join(sns_collab::Join, bool),
     Action(Action),
 }
 
@@ -52,6 +55,7 @@ struct Controller<'a> {
 pub(super) fn serve(
     endpoint: SocketAddr,
     host: Host,
+    protected: bool,
     actions: mpsc::Receiver<Action>,
     events: &mpsc::SyncSender<SessionEvent>,
     stop: &AtomicBool,
@@ -60,8 +64,9 @@ pub(super) fn serve(
     listener
         .set_nonblocking(true)
         .map_err(|_| "collab.io_error")?;
-    let code = Code::generate()?;
+    let code = Code::generate(protected)?;
     let endpoint = listener.local_addr().map_err(|_| "collab.io_error")?;
+    let initial = Arc::new(host.snapshot().map_err(|_| "collab.invalid_message")?);
     notify(
         events,
         SessionEvent::Listening {
@@ -70,12 +75,7 @@ pub(super) fn serve(
         },
     )?;
     notify(events, SessionEvent::Joined(host.owner().clone()))?;
-    notify(
-        events,
-        SessionEvent::Snapshot(Arc::new(
-            host.snapshot().map_err(|_| "collab.invalid_message")?,
-        )),
-    )?;
+    notify(events, SessionEvent::Snapshot(initial))?;
     let (input, requests) = mpsc::sync_channel(QUEUE_CAPACITY);
     let mut controller = Controller {
         host,
@@ -92,7 +92,9 @@ pub(super) fn serve(
         controller.reap()?;
         for _ in 0..QUEUE_CAPACITY {
             match requests.try_recv() {
-                Ok((peer, Incoming::Join(join))) => controller.join(peer, join)?,
+                Ok((peer, Incoming::Join(join, observer))) => {
+                    controller.join(peer, join, observer)?
+                }
                 Ok((peer, Incoming::Action(action))) => {
                     if let Some(author) = controller.peers.get(&peer).and_then(|p| p.actor.clone())
                     {
@@ -143,6 +145,11 @@ impl Controller<'_> {
             .peers
             .values()
             .any(|p| p.remote == ip && p.actor.is_none());
+        let capacity = if self.code.is_protected() {
+            MAX_CLASSROOM_PARTICIPANTS
+        } else {
+            MAX_PARTICIPANTS
+        };
         let failure = if !private_address(ip) {
             Some("collab.address_not_private")
         } else if self
@@ -151,7 +158,7 @@ impl Controller<'_> {
             .is_some_and(|(attempts, _)| *attempts >= 3)
         {
             Some("collab.auth_locked")
-        } else if self.peers.len() >= MAX_PARTICIPANTS - 1 {
+        } else if self.peers.len() >= capacity - 1 {
             Some("collab.session_full")
         } else if already_authenticating {
             Some("collab.auth_timeout")
@@ -243,11 +250,16 @@ impl Controller<'_> {
         Ok(())
     }
 
-    fn join(&mut self, number: u64, join: sns_collab::Join) -> Result<(), Failure> {
+    fn join(&mut self, number: u64, join: sns_collab::Join, observer: bool) -> Result<(), Failure> {
         let Some(peer) = self.peers.get_mut(&number) else {
             return Ok(());
         };
-        let actor = match self.host.join(VERSION, join) {
+        let admission = if observer {
+            self.host.follow(VERSION, join)
+        } else {
+            self.host.join(VERSION, join)
+        };
+        let actor = match admission {
             Ok(actor) => actor,
             Err(rejected) => {
                 let _ = peer.send(Outgoing::Frame(Frame::Bye(rejected.code)));
@@ -306,10 +318,14 @@ impl Controller<'_> {
     fn snapshot(&mut self, peer: Option<u64>) -> Result<(), Failure> {
         let snapshot = self.host.snapshot().map_err(|_| "collab.invalid_message")?;
         if let Some(number) = peer {
-            return self.send_to(
+            self.send_to(
                 number,
                 Outgoing::Message(Message::Snapshot(Box::new(snapshot))),
-            );
+            )?;
+            if let Some(projection) = self.host.projection().cloned() {
+                self.send_to(number, Outgoing::Message(Message::Projection(projection)))?;
+            }
+            return Ok(());
         }
         notify(
             self.events,
@@ -360,10 +376,7 @@ impl Controller<'_> {
                 }
                 // Late joiners do not have the undo stack. Send the resulting snapshot
                 // first, so the receipt acknowledges a revision already visible.
-                if matches!(
-                    accepted.request.intent,
-                    sns_collab::Intent::Undo | sns_collab::Intent::Redo
-                ) {
+                if accepted.request.intent.requires_history_snapshot() {
                     self.snapshot(None)?;
                 }
                 notify(self.events, SessionEvent::Accepted(accepted.clone()))?;
@@ -381,6 +394,35 @@ impl Controller<'_> {
                 Err(rejected) => self.rejected(peer, &rejected)?,
             },
             Action::Snapshot => self.snapshot(peer)?,
+            Action::Publish(projection) if peer.is_none() => {
+                match self.host.publish(author, projection.clone()) {
+                    Ok(()) => {
+                        notify(self.events, SessionEvent::Projection(projection.clone()))?;
+                        self.broadcast(|| {
+                            Outgoing::Message(Message::Projection(projection.clone()))
+                        })?;
+                    }
+                    Err(error) => notify(self.events, SessionEvent::ClassroomError(error.code))?,
+                }
+            }
+            Action::HandIn(report) => {
+                let Some(number) = peer else {
+                    return Err("collab.invalid_message");
+                };
+                let result = self.host.submit_report(author, &report);
+                let receipt = SubmissionReceipt {
+                    id: report.id.clone(),
+                    error: result.as_ref().err().map(|code| (*code).into()),
+                };
+                if result == Ok(true) {
+                    let pseudonym = self.host.participants()[author].clone();
+                    notify(
+                        self.events,
+                        SessionEvent::ReportReceived { pseudonym, report },
+                    )?;
+                }
+                self.send_to(number, Outgoing::Message(Message::ReportReceipt(receipt)))?;
+            }
             Action::Exclude(actor) if peer.is_none() => {
                 if let Some(number) = self
                     .peers
@@ -395,7 +437,7 @@ impl Controller<'_> {
                     self.remove(number)?;
                 }
             }
-            Action::Exclude(_) => return Err("collab.invalid_message"),
+            Action::Exclude(_) | Action::Publish(_) => return Err("collab.invalid_message"),
         }
         Ok(())
     }
@@ -416,10 +458,11 @@ fn peer_loop(
         .map_err(|_| "collab.io_error")?;
     let mut connection = Connection::new(stream)?;
     connection.server_authenticate(code)?;
+    let version = connection.version();
     connection.send(&Frame::Ready(profile))?;
-    let join = connection.await_join()?;
+    let (join, observer) = connection.await_join()?;
     input
-        .try_send((number, Incoming::Join(join)))
+        .try_send((number, Incoming::Join(join, observer)))
         .map_err(|_| "collab.queue_full")?;
     loop {
         for _ in 0..8 {
@@ -439,11 +482,16 @@ fn peer_loop(
         };
         let action = match frame {
             Frame::Packet(Envelope {
-                protocol_version: VERSION,
+                protocol_version,
                 message,
-            }) => match message {
+            }) if protocol_version == version => match message {
+                Message::Intent(sns_collab::Request {
+                    intent: sns_collab::Intent::UndoSelection { .. },
+                    ..
+                }) if version != VERSION => return Err("collab.protection_required"),
                 Message::Intent(request) => Action::Submit(request),
                 Message::LeaseRequest(lease) => Action::Lease(lease),
+                Message::Report(report) if version == VERSION => Action::HandIn(report),
                 _ => return Err("collab.invalid_message"),
             },
             Frame::SnapshotRequest => Action::Snapshot,

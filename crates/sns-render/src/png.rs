@@ -1,6 +1,6 @@
 //! Rasterize a frozen scene; this module returns bytes and never opens a destination.
 use super::*;
-use resvg::{tiny_skia as sk, usvg};
+use resvg::tiny_skia as sk;
 use sns_fonts::{Face, PathVerb};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PngOptions {
@@ -157,16 +157,7 @@ pub fn render_png(scene: &Scene, options: PngOptions) -> Result<PngImage, Diagno
             } => {
                 let key = (*diagram, *symbol as u8);
                 if let std::collections::btree_map::Entry::Vacant(slot) = symbols.entry(key) {
-                    let opt = usvg::Options {
-                        image_href_resolver: usvg::ImageHrefResolver {
-                            resolve_data: Box::new(|_, _, _| None),
-                            resolve_string: Box::new(|_, _| None),
-                        },
-                        ..Default::default()
-                    };
-                    let tree = usvg::Tree::from_data(symbol_svg(*symbol, *diagram), &opt)
-                        .map_err(|_| Diagnostic::new("render.invalid_asset", "embedded_symbol"))?;
-                    slot.insert(tree);
+                    slot.insert(assets::parse_symbol(*symbol, *diagram)?);
                 }
                 let tree = &symbols[&key];
                 let transform = sk::Transform::from_row(

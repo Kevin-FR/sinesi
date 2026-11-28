@@ -1,5 +1,5 @@
 {
-  "protocol_version": 1,
+  "protocol_version": 2,
   "project_fixture": "lan.json",
   "cases": [
     {
@@ -25,7 +25,7 @@
     },
     {
       "id": "incompatible",
-      "join_protocol_version": 2,
+      "join_protocol_version": 1,
       "decisions": ["collab.incompatible_version"],
       "final_revision": "0"
     }

@@ -2,7 +2,7 @@
 
 Vue générée depuis [features.json](../suivi/features.json); modifier le registre puis lancer `python3 scripts/docs.py render`. Les critères décrivent le produit cible, même lorsqu’ils corrigent une limite historique. Les états de réalisation et leurs preuves figurent dans le registre.
 
-184 exigences : 148 filius, 30 modernisation, 6 extension_optionnelle.
+196 exigences : 148 filius, 30 modernisation, 18 extension_optionnelle.
 
 Une preuve de code établit une présence statique; elle ne prouve ni conformité complète à un standard ni fonctionnement constaté à l’exécution.
 
@@ -29,12 +29,12 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 | MAIL | [Messagerie simulée](#mail) | 8 |
 | P2P | [Échange pair à pair](#p2p) | 5 |
 | OBS | [Observation et pédagogie](#obs) | 10 |
-| DOC | [Annotations et rapports](#doc) | 5 |
+| DOC | [Annotations et rapports](#doc) | 6 |
 | EXT | [Logiciels personnalisés et pont réel](#ext) | 6 |
 | PROJ | [Projets et compatibilité](#proj) | 6 |
 | CFG | [Préférences, aide et distribution](#cfg) | 8 |
 | NFR | [Qualité et contraintes transversales](#nfr) | 9 |
-| ADV | [Évolutions hors parité](#adv) | 6 |
+| ADV | [Évolutions hors parité](#adv) | 17 |
 | UX | [Expérience élève](#ux) | 6 |
 
 <a id="sim"></a>
@@ -1697,11 +1697,21 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 ### F-DOC-005 — Export SVG historique retiré
 
 - Origine : `filius`; état du référentiel : `removed`.
-- Exigence : Tracer l’ancien export SVG comme fonction retirée de l’interface; une réintroduction est optionnelle.
-- Recette : La matrice distingue export SVG retiré et export PNG actif sans annoncer SVG livré.
+- Exigence : Tracer le retrait historique de l’export SVG dans Filius et son effet dans le périmètre initial de Sinesi.
+- Recette : La matrice distingue le retrait historique de Filius du nouvel export vectoriel Sinesi, suivi par F-DOC-006.
 - Composant : `reporting`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : F-TOP-001, F-OBS-001.
 - Preuve : [_archive/filius-master/Changelog.md](../../_archive/filius-master/Changelog.md#L149), ligne 149, `Remove svg export`.
+
+<a id="f-doc-006"></a>
+
+### F-DOC-006 — Export SVG vectoriel
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Exporter la scène courante en SVG autonome dans les deux représentations.
+- Recette : Une scène annotée est exportée depuis le bureau et le navigateur, avec des tracés vectoriels et une géométrie équivalente à la scène de référence.
+- Composant : `reporting`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-TOP-001, F-DOC-003.
 
 
 <a id="ext"></a>
@@ -2093,6 +2103,116 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Recette : Un scénario de référence donne la même trace que l’adaptateur desktop.
 - Composant : `future`; jalon : `J9`; état : `verified`.
 - Prérequis fonctionnels : aucun.
+
+<a id="f-adv-007"></a>
+
+### F-ADV-007 — Routage et autoconfiguration IPv6
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Router IPv6 entre deux LAN et préparer un poste par annonces ou par configuration statique.
+- Recette : Deux réseaux IPv6 atteignent leur destination. Les erreurs ICMPv6, les annonces, le conflit DAD et le rejeu sont vérifiés.
+- Composant : `ipv6`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-001.
+
+<a id="f-adv-008"></a>
+
+### F-ADV-008 — Commutation, pont VLAN et RSTP
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Étendre les exercices VLAN avec sous-interfaces, pont étiqueté, boucle bornée et RSTP pédagogique.
+- Recette : Les recettes vérifient l’isolation et le routage par sous-interface, la négociation du pont et la convergence reproductible.
+- Composant : `switching`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-002.
+
+<a id="f-adv-009"></a>
+
+### F-ADV-009 — DNS avancé et cache négatif
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Résoudre les alias et les enregistrements PTR et TXT, mémoriser les refus DNS pour une durée virtuelle configurable.
+- Recette : Les requêtes, les boucles d’alias, les refus et leur expiration passent dans l’atelier et le moteur sans altérer le corpus historique.
+- Composant : `dns`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-003.
+
+<a id="f-adv-010"></a>
+
+### F-ADV-010 — Observation et défense ARP
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Observer les métadonnées des trames ARP et filtrer les associations selon les déclarations et les baux DHCP.
+- Recette : Les cas synthétiques montrent les conflits, la règle responsable des refus, le maintien d’associations statiques et les réponses permises.
+- Composant : `security`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-003.
+
+<a id="f-adv-011"></a>
+
+### F-ADV-011 — Atelier de cryptographie pédagogique
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Appliquer les fonctions jouets aux fichiers du poste simulé, pour le chiffrement, la signature et la vérification.
+- Recette : Des vecteurs fixes et le parcours d’atelier vérifient les transformations, les limites et les erreurs.
+- Composant : `security`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-003.
+
+<a id="f-adv-012"></a>
+
+### F-ADV-012 — HTTPS et certificats pédagogiques
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Illustrer une négociation HTTPS dans la pile simulée, avec magasin de confiance et validité à l’horloge virtuelle.
+- Recette : Le navigateur ouvre un service simulé valide et explique les certificats rejetés. La trace élève présente les échanges opaques.
+- Composant : `security`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-003, F-ADV-011.
+
+<a id="f-adv-013"></a>
+
+### F-ADV-013 — Routage à état de liens et options NAT
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Illustrer les annonces à état de liens, le hairpin NAT et la libération des mappings à la fermeture TCP.
+- Recette : Les routes convergent et se retirent de façon déterministe. Les essais NAT vérifient la redirection, le retour et la fermeture.
+- Composant : `routing`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-003.
+
+<a id="f-adv-014"></a>
+
+### F-ADV-014 — Session de classe et simulation partagée
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Suivre un enseignant, utiliser une simulation à autorité hôte, remettre volontairement un rapport et annuler des changements sélectionnés.
+- Recette : Les répliques et projections convergent, les rapports restent soumis à l’action du participant et les conflits d’annulation sont expliqués.
+- Composant : `collaboration`; jalon : `J9`; état : `implemented`.
+- Prérequis fonctionnels : F-ADV-005.
+
+<a id="f-adv-015"></a>
+
+### F-ADV-015 — Atelier web installable
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Installer l’atelier sur un navigateur compatible et le redémarrer hors ligne.
+- Recette : La validation automatisée vérifie cache initial, redémarrage hors ligne, passage entre versions, projets IndexedDB et intégrité du moteur.
+- Composant : `web`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-006.
+
+<a id="f-adv-016"></a>
+
+### F-ADV-016 — Transformations jouets dans les extensions
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Permettre à une extension pédagogique de transformer les octets de son tampon sous une capacité déclarée.
+- Recette : Une extension transforme un vecteur fixe, conserve les quotas et rejoue à l’identique. Les anciennes versions et une extension sans capacité gardent leur contrat.
+- Composant : `extensions`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-EXT-004, F-EXT-006, F-ADV-011.
+
+<a id="f-adv-017"></a>
+
+### F-ADV-017 — Missions de défense ARP et de confiance HTTPS
+
+- Origine : `extension_optionnelle`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Évaluer les observations de défense ARP et les décisions de confiance HTTPS dans des exercices de la pile simulée.
+- Recette : Les missions dans les six langues expliquent les objectifs non atteints et obtiennent une correction à partir de faits effectivement produits par le moteur.
+- Composant : `missions`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-ADV-004, F-ADV-010, F-ADV-012.
 
 
 <a id="ux"></a>

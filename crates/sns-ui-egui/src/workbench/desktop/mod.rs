@@ -1,4 +1,5 @@
 //! Native projections of host applications. No application runs on the GUI thread.
+mod crypto_ui;
 mod extensions;
 mod file_import;
 mod mail_ui;
@@ -26,6 +27,8 @@ impl DesktopState {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Draft {
+    #[serde(skip)]
+    crypto: crypto_ui::CryptoDraft,
     p2p: p2p_ui::P2pDraft,
     mail: mail_ui::MailDraftUi,
     service: Option<ServiceConfig>,
@@ -55,6 +58,7 @@ struct Draft {
 impl Default for Draft {
     fn default() -> Self {
         Self {
+            crypto: Default::default(),
             p2p: Default::default(),
             mail: Default::default(),
             service: None,
@@ -235,7 +239,12 @@ impl Workbench {
         egui::ScrollArea::vertical()
             .id_salt("software-catalogue")
             .show(ui, |ui| {
-                for software in Software::ALL {
+                let has_crypto = host
+                    .applications
+                    .iter()
+                    .any(|app| app.software == Software::CryptoWorkshop.id());
+                let crypto = (self.expert() || has_crypto).then_some(Software::CryptoWorkshop);
+                for software in Software::ALL.into_iter().chain(crypto) {
                     ui.push_id(software.id(), |ui| {
                         ui.horizontal_wrapped(|ui| {
                             ui.strong(l.text(software.label_key()));
@@ -427,6 +436,9 @@ impl Workbench {
                             ui.label(l.text("extension.inactive"));
                         }
                         match software {
+                            Software::CryptoWorkshop => {
+                                self.crypto_ui(ui, &host.device, app, &mut draft.crypto)
+                            }
                             Software::P2p => self.p2p_ui(ui, &host.device, app, &mut draft),
                             Software::MailServer | Software::MailClient => {
                                 self.mail_ui(ui, &host.device, app, &mut draft, software)

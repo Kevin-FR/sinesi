@@ -1,6 +1,6 @@
 //! Durable settings for VLAN and the single spanning tree. Runtime tables
 //! and timers are owned by the simulated network.
-use super::{DeviceKind, Diagnostic, Id, Medium, Project};
+use super::{DeviceKind, Diagnostic, Id, Ipv4Config, J9_EXTENDED_PROJECT_VERSION, Medium, Project};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,6 +12,19 @@ pub struct SwitchingConfig {
     /// A missing tree preserves the historical loop guard.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stp: Option<SpanningTreeConfig>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub loop_demo: bool,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub tagged_modems: BTreeSet<Id>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub router_subinterfaces: BTreeMap<Id, RouterSubinterface>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RouterSubinterface {
+    pub parent: Id,
+    pub vid: u16,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +100,10 @@ pub struct SpanningTreeConfig {
     pub timers: StpTimers,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub priorities: BTreeMap<Id, u16>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rapid: bool,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub edge_ports: BTreeSet<Id>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -134,19 +151,62 @@ impl SpanningTreeConfig {
     pub fn priority(&self, switch: &Id) -> u16 {
         self.priorities.get(switch).copied().unwrap_or(32768)
     }
+
+    pub fn edge_eligible(project: &Project, port: &Id) -> bool {
+        project.device_for_interface(port).is_some_and(|device| {
+            device.kind == DeviceKind::Switch
+                && device
+                    .interfaces
+                    .iter()
+                    .any(|nic| &nic.id == port && nic.medium == Medium::Ethernet)
+        }) && !project
+            .links
+            .iter()
+            .filter(|link| link.endpoints.contains(port))
+            .flat_map(|link| link.endpoints.iter().filter(|peer| *peer != port))
+            .any(|peer| {
+                project.device_for_interface(peer).is_some_and(|device| {
+                    matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem)
+                })
+            })
+    }
 }
 
 impl SwitchingConfig {
     pub fn is_empty(&self) -> bool {
-        self.ports.is_empty() && self.stp.is_none()
+        self.ports.is_empty() && self.stp.is_none() && !self.uses_extended_profile()
+    }
+
+    pub fn uses_extended_profile(&self) -> bool {
+        self.loop_demo
+            || !self.tagged_modems.is_empty()
+            || !self.router_subinterfaces.is_empty()
+            || self
+                .stp
+                .as_ref()
+                .is_some_and(|stp| stp.rapid || !stp.edge_ports.is_empty())
     }
 
     pub fn uses_vlan(&self) -> bool {
-        self.ports.values().any(|port| !port.vlan.is_default())
+        !self.router_subinterfaces.is_empty()
+            || !self.tagged_modems.is_empty()
+            || self.ports.values().any(|port| !port.vlan.is_default())
     }
 
     pub fn port(&self, id: &Id) -> Option<&SwitchPortConfig> {
         self.ports.get(id)
+    }
+
+    pub fn modem_version(project: &Project, device: &Id) -> u8 {
+        if project
+            .switching
+            .as_ref()
+            .is_some_and(|config| config.tagged_modems.contains(device))
+        {
+            2
+        } else {
+            1
+        }
     }
 
     pub fn native_mismatch<'a>(
@@ -173,6 +233,46 @@ impl SwitchingConfig {
     }
 
     pub(super) fn validate(&self, project: &Project) -> Result<(), Diagnostic> {
+        if self.uses_extended_profile() && project.schema_version < J9_EXTENDED_PROJECT_VERSION {
+            return Err(Diagnostic::new("project.unsupported_version", "switching"));
+        }
+        if self.loop_demo
+            && (self.stp.is_some()
+                || !project.wireless_links().is_empty()
+                || project.devices.iter().any(|d| d.kind == DeviceKind::Modem))
+        {
+            return Err(Diagnostic::new("switch.demo_incompatible", "switching"));
+        }
+        for modem in &self.tagged_modems {
+            if project
+                .device(modem)
+                .is_none_or(|d| d.kind != DeviceKind::Modem)
+            {
+                return Err(Diagnostic::new("project.invalid_reference", modem.as_str()));
+            }
+        }
+        let mut memberships = BTreeSet::new();
+        for (id, subinterface) in &self.router_subinterfaces {
+            let valid = project.device_for_interface(id).is_some_and(|owner| {
+                owner.kind == DeviceKind::Router
+                    && owner.interfaces.iter().any(|nic| {
+                        &nic.id == id
+                            && nic.medium == Medium::Ethernet
+                            && matches!(nic.ipv4, Some(Ipv4Config::Static { .. }))
+                            && nic.ipv6.is_none()
+                    })
+                    && owner
+                        .interfaces
+                        .iter()
+                        .any(|nic| nic.id == subinterface.parent && nic.medium == Medium::Ethernet)
+            }) && (1..=4094).contains(&subinterface.vid)
+                && !self.router_subinterfaces.contains_key(&subinterface.parent)
+                && !project.links.iter().any(|link| link.endpoints.contains(id))
+                && memberships.insert((&subinterface.parent, subinterface.vid));
+            if !valid {
+                return Err(Diagnostic::new("validation.invalid_vlan", id.as_str()));
+            }
+        }
         for (port, config) in &self.ports {
             let device = project
                 .device_for_interface(port)
@@ -190,9 +290,10 @@ impl SwitchingConfig {
                     .filter(|link| link.endpoints.contains(port))
                     .flat_map(|link| &link.endpoints)
                     .any(|other| {
-                        project
-                            .device_for_interface(other)
-                            .is_some_and(|endpoint| endpoint.kind == DeviceKind::Modem)
+                        project.device_for_interface(other).is_some_and(|endpoint| {
+                            endpoint.kind == DeviceKind::Modem
+                                && !self.tagged_modems.contains(&endpoint.id)
+                        })
                     });
             if !config.vlan.valid() || nic.medium != Medium::Ethernet || trunk_to_modem {
                 return Err(Diagnostic::new("validation.invalid_vlan", port.as_str()));
@@ -210,6 +311,14 @@ impl SwitchingConfig {
                     "validation.invalid_stp_timers",
                     "switching",
                 ));
+            }
+            for port in &stp.edge_ports {
+                if !stp.rapid || !SpanningTreeConfig::edge_eligible(project, port) {
+                    return Err(Diagnostic::new(
+                        "validation.invalid_stp_edge",
+                        port.as_str(),
+                    ));
+                }
             }
             for (device, priority) in &stp.priorities {
                 if project

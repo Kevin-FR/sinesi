@@ -18,6 +18,8 @@ fn builtin_missions_and_reports_follow_their_contracts() {
         "broken-directory",
         "absent-ipv6-neighbor",
         "standby-stp-port",
+        "tls-certificate",
+        "arp-binding-conflict",
     ] {
         let path = format!("{}/missions/{file}.json", env!("CARGO_MANIFEST_DIR"));
         let value: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
@@ -42,6 +44,12 @@ fn builtin_missions_and_reports_follow_their_contracts() {
     let mut value: Value =
         serde_json::from_slice(include_bytes!("../missions/forgotten-gateway.json")).unwrap();
     value["objectives"][0]["check"] = serde_json::json!({"kind":"teleport","device":"a"});
+    assert!(!missions.is_valid(&value));
+    assert!(sns_missions::parse(&serde_json::to_vec(&value).unwrap()).is_err());
+
+    let mut value: Value =
+        serde_json::from_slice(include_bytes!("../missions/tls-certificate.json")).unwrap();
+    value["objectives"][1]["check"]["reason"] = serde_json::json!("anything");
     assert!(!missions.is_valid(&value));
     assert!(sns_missions::parse(&serde_json::to_vec(&value).unwrap()).is_err());
 }

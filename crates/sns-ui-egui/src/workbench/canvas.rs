@@ -493,6 +493,9 @@ impl Workbench {
                                 .links
                                 .iter()
                                 .any(|l| l.endpoints.contains(&i.id))
+                                && self.project().switching.as_ref().is_none_or(|config| {
+                                    !config.router_subinterfaces.contains_key(&i.id)
+                                })
                         })
                     })
                     .map(|i| i.id.clone());

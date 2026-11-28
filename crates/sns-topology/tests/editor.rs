@@ -10,6 +10,41 @@ fn editor() -> Editor {
 }
 
 #[test]
+fn routed_ipv6_promotes_only_after_a_valid_edit_and_undo_restores_older_bytes() {
+    let original: Project =
+        serde_json::from_str(include_str!("../../../fixtures/valid/ipv6-lan.json")).unwrap();
+    let mut editor = Editor::new(original.clone()).unwrap();
+    let mut host = original.devices[0].clone();
+    let mut configuration = host.interfaces[0].ipv6.clone().unwrap();
+    configuration.link_local = Some("2001:db8:2::2".parse().unwrap());
+    host.interfaces[0].ipv4 = None;
+    host.interfaces[0].ipv6 = Some(configuration);
+    let lan = original.lan[&host.id].clone();
+    assert_eq!(
+        editor
+            .apply(0, Edit::Configure(Box::new(host.clone()), lan.clone()))
+            .unwrap_err()
+            .code,
+        "ipv6.invalid_link_local"
+    );
+    assert_eq!(editor.project(), &original);
+    host.interfaces[0].ipv6.as_mut().unwrap().link_local = Some("fe80::2".parse().unwrap());
+    editor
+        .apply(0, Edit::Configure(Box::new(host), lan))
+        .unwrap();
+    assert_eq!(editor.project().schema_version, J9_EXTENDED_PROJECT_VERSION);
+    assert_eq!(
+        editor.project().semantic_profile,
+        J9_EXTENDED_PROJECT_PROFILE
+    );
+    editor.undo();
+    assert_eq!(
+        serde_json::to_vec(editor.project()).unwrap(),
+        serde_json::to_vec(&original).unwrap()
+    );
+}
+
+#[test]
 fn switching_configuration_promotes_and_follows_switch_identity_through_edits() {
     let mut editor = editor();
     let original = editor.project().clone();

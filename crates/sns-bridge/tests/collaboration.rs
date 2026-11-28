@@ -1,14 +1,19 @@
 #![cfg(not(target_arch = "wasm32"))]
 use base64::{Engine, engine::general_purpose::STANDARD};
 use sns_bridge::collaboration::{Action, Code, JoinSession, Profile, Session, SessionEvent};
-use sns_collab::{Host, Intent, Replica, Request, project_digest};
+use sns_collab::{
+    Host, Intent, MissionSubmission, Projection, Replica, Request, SimulationObservation,
+    project_digest,
+};
 use sns_model::{Decimal, DeviceKind, Id, MAX_BODY_BYTES, MAX_PROJECT_DOCUMENT_BYTES, VirtualFile};
 use sns_topology::Editor;
 use std::{
+    collections::BTreeMap,
     net::SocketAddr,
     time::{Duration, Instant},
 };
 
+#[track_caller]
 fn waiting<T>(session: &mut Session, mut predicate: impl FnMut(SessionEvent) -> Option<T>) -> T {
     let until = Instant::now() + Duration::from_secs(12);
     loop {
@@ -23,7 +28,14 @@ fn waiting<T>(session: &mut Session, mut predicate: impl FnMut(SessionEvent) -> 
 }
 
 fn start(editor: Editor) -> (Session, SocketAddr, Code) {
-    let mut host = Session::host(
+    start_with(editor, Session::host)
+}
+
+fn start_with(
+    editor: Editor,
+    listener: impl FnOnce(SocketAddr, Host) -> Result<Session, sns_model::Diagnostic>,
+) -> (Session, SocketAddr, Code) {
+    let mut host = listener(
         "127.0.0.1:0".parse().unwrap(),
         Host::new(editor, "Table A".into()).unwrap(),
     )
@@ -34,6 +46,146 @@ fn start(editor: Editor) -> (Session, SocketAddr, Code) {
         _ => None,
     });
     (host, endpoint, code)
+}
+
+#[test]
+fn protected_classroom_converges_for_observers_and_delivers_the_report_only_to_host() {
+    let (mut host, endpoint, code) = start_with(Editor::empty(), Session::host_classroom);
+    assert!(code.is_protected());
+    let options = |name: &str, code: Code| JoinSession {
+        endpoint,
+        code,
+        pseudonym: name.into(),
+        expected_profile: None,
+    };
+    let mut observer =
+        Session::follow(options("Follower", Code::parse(code.as_str()).unwrap())).unwrap();
+    assert_eq!(replica(&mut observer).editor().revision(), 0);
+    let mut editor = Session::join(options("Class member", code.clone())).unwrap();
+    replica(&mut editor);
+
+    observer
+        .send(Action::Submit(add("observer-edit", 0)))
+        .unwrap();
+    let refusal = waiting(&mut observer, |event| match event {
+        SessionEvent::Rejected(rejected) => Some(rejected),
+        SessionEvent::Closed(reason) => panic!("{reason}"),
+        _ => None,
+    });
+    assert_eq!(refusal.code, "collab.observer_read_only");
+
+    let projection = Projection {
+        generation: Decimal(1),
+        revision: Decimal(0),
+        sequence: Decimal(1),
+        simulation: Some(SimulationObservation {
+            time_us: Decimal(120),
+            running: false,
+            events: vec![],
+        }),
+    };
+    assert_eq!(
+        observer
+            .send(Action::Publish(projection.clone()))
+            .unwrap_err()
+            .code,
+        "collab.projection_refused"
+    );
+    host.send(Action::Publish(projection.clone())).unwrap();
+    let projected = |event| match event {
+        SessionEvent::Projection(projection) => Some(projection),
+        SessionEvent::Closed(reason) => panic!("{reason}"),
+        _ => None,
+    };
+    assert_eq!(waiting(&mut observer, projected), projection);
+    assert_eq!(waiting(&mut editor, projected), projection);
+    editor
+        .send(Action::Submit(add("while-running", 0)))
+        .unwrap();
+    let locked = waiting(&mut editor, |event| match event {
+        SessionEvent::Rejected(rejected) => Some(rejected.code.clone()),
+        _ => None,
+    });
+    assert_eq!(locked, "collab.simulation_locked");
+    let mut late = Session::follow(options("Late follower", code)).unwrap();
+    let mut installed_snapshot = false;
+    assert_eq!(
+        waiting(&mut late, |event| {
+            if let SessionEvent::Snapshot(snapshot) = event {
+                assert_eq!(snapshot.revision, Decimal(0));
+                installed_snapshot = true;
+                None
+            } else {
+                projected(event).inspect(|_| assert!(installed_snapshot))
+            }
+        }),
+        projection
+    );
+
+    let report = MissionSubmission {
+        id: Id::new("report-1").unwrap(),
+        mission: "local-mission".into(),
+        hints_used: 0,
+        stars: Some(3),
+        objectives: BTreeMap::from([("ping".into(), true)]),
+    };
+    assert!(
+        host.poll()
+            .into_iter()
+            .all(|event| !matches!(event, SessionEvent::ReportReceived { .. }))
+    );
+    observer.send(Action::HandIn(report.clone())).unwrap();
+    let (name, received) = waiting(&mut host, |event| match event {
+        SessionEvent::ReportReceived { pseudonym, report } => Some((pseudonym, report)),
+        _ => None,
+    });
+    assert_eq!(name, "Follower");
+    assert_eq!(received, report);
+    let receipt = waiting(&mut observer, |event| match event {
+        SessionEvent::ReportReceipt(receipt) => Some(receipt),
+        _ => None,
+    });
+    assert_eq!(receipt.id, report.id);
+    assert!(receipt.error.is_none());
+    assert!(editor.poll().into_iter().all(|event| !matches!(
+        event,
+        SessionEvent::ReportReceipt(_) | SessionEvent::ReportReceived { .. }
+    )));
+}
+
+#[test]
+fn wrong_classroom_key_is_refused_without_plaintext_fallback() {
+    let (_host, endpoint, code) = start_with(Editor::empty(), Session::host_classroom);
+    let invitation = code.as_str();
+    let replacement = if invitation.as_bytes()[5] == b'A' {
+        "B"
+    } else {
+        "A"
+    };
+    let wrong = Code::parse(&format!(
+        "{}{replacement}{}",
+        &invitation[..5],
+        &invitation[6..]
+    ))
+    .unwrap();
+    let mut wrong_peer = join(endpoint, wrong, None);
+    assert_eq!(closed(&mut wrong_peer), "collab.auth_failed");
+    // The legacy team code cannot follow or establish a protected session.
+    let legacy = Code::parse("ABCDEFGH").unwrap();
+    let mut legacy_peer = join(endpoint, legacy.clone(), None);
+    assert_eq!(closed(&mut legacy_peer), "collab.protection_required");
+    let denied = Session::follow(JoinSession {
+        endpoint,
+        code: legacy,
+        pseudonym: "Follower".into(),
+        expected_profile: None,
+    });
+    let Err(error) = denied else {
+        panic!("a legacy invitation followed a class")
+    };
+    assert_eq!(error.code, "collab.protection_required");
+    let mut admitted = join(endpoint, code, None);
+    replica(&mut admitted);
 }
 
 fn join(endpoint: SocketAddr, code: Code, expected_profile: Option<Profile>) -> Session {
@@ -187,21 +339,23 @@ fn a_project_near_eight_mib_is_fragmented_and_checked_before_admission_to_the_re
     let length = serde_json::to_vec(&project).unwrap().len();
     assert!(length <= MAX_PROJECT_DOCUMENT_BYTES && MAX_PROJECT_DOCUMENT_BYTES - length < 8192);
     let expected = project_digest(&project).unwrap();
-    let (_host, endpoint, code) = start(Editor::new(project).unwrap());
-    let mut peer = join(endpoint, code, None);
-    let copy = replica(&mut peer);
-    assert_eq!(project_digest(copy.editor().project()).unwrap(), expected);
-    let mut too_large = add("trop-long", 0);
-    too_large.intent = Intent::AddDevice {
-        kind: DeviceKind::Workstation,
-        label: Some("a".repeat(sns_collab::MAX_FRAME_BYTES)),
-        x: 1.,
-        y: 1.,
-    };
-    assert_eq!(
-        peer.send(Action::Submit(too_large)).unwrap_err().code,
-        "collab.message_too_large"
-    );
+    for listener in [Session::host, Session::host_classroom] {
+        let (_host, endpoint, code) = start_with(Editor::new(project.clone()).unwrap(), listener);
+        let mut peer = join(endpoint, code, None);
+        let copy = replica(&mut peer);
+        assert_eq!(project_digest(copy.editor().project()).unwrap(), expected);
+        let mut too_large = add("trop-long", 0);
+        too_large.intent = Intent::AddDevice {
+            kind: DeviceKind::Workstation,
+            label: Some("a".repeat(sns_collab::MAX_FRAME_BYTES)),
+            x: 1.,
+            y: 1.,
+        };
+        assert_eq!(
+            peer.send(Action::Submit(too_large)).unwrap_err().code,
+            "collab.message_too_large"
+        );
+    }
 }
 
 #[test]

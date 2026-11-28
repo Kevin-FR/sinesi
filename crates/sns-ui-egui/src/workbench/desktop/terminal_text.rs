@@ -113,8 +113,32 @@ fn ipconfig(language: Language, value: &Value) -> Option<String> {
                 ));
             }
         }
+        if let Some(learned) = interface.get("ipv6_learned") {
+            if let Some(entries) = learned["autoconfigured"].as_array() {
+                for address in entries.iter().filter_map(Value::as_str) {
+                    lines.push(format!(
+                        "{} · {id} · {address}/64",
+                        language.text("ipv6.learned_address")
+                    ));
+                }
+            }
+            if let Some(gateway) = s(learned, "default_router") {
+                lines.push(format!(
+                    "{} · {id} · {gateway}",
+                    language.text("ipv6.learned_gateway")
+                ));
+            }
+        }
     }
     let network = value.get("network")?;
+    if let Some(gateway) = network.get("ipv6_gateway")
+        && let (Some(address), Some(interface)) = (s(gateway, "address"), s(gateway, "interface"))
+    {
+        lines.push(format!(
+            "{} · {interface} · {address}",
+            language.text("ipv6.gateway")
+        ));
+    }
     lines.push(match s(network, "default_gateway") {
         Some(gateway) => format(language, "term_gateway", &[("gateway", &gateway)]),
         None => language.text("term_gateway_none").to_owned(),

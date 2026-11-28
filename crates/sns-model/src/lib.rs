@@ -19,10 +19,14 @@ mod security;
 pub use security::*;
 mod services;
 pub use services::*;
+mod tls;
+pub use tls::*;
 mod routing;
 pub use routing::*;
 mod ipv6;
 pub use ipv6::*;
+mod arp_policy;
+pub use arp_policy::*;
 mod switching;
 pub use switching::*;
 pub mod apps;
@@ -34,6 +38,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use transport::*;
 
 pub const PROFILE: &str = "sns-educational-v1";
+pub const J9_EXTENDED_PROJECT_VERSION: u32 = 11;
+pub const J9_EXTENDED_PROJECT_PROFILE: &str = "sns-educational-advanced-v2";
 pub const MAX_DEVICES: usize = 1_024;
 pub const MAX_PROJECT_DOCUMENT_BYTES: usize = 8 * 1_024 * 1_024;
 pub const MAX_LINKS: usize = 4_096;
@@ -41,6 +47,7 @@ pub const MAX_ACTIONS: usize = 32_768;
 pub const MAX_BODY_BYTES: usize = 1_048_576;
 pub const EXTENSION_MEDIA_TYPE: &str = "application/vnd.sinesi.extension+json";
 pub const EXTENSION_CONFIG_KEY: &str = "sinesi_extension";
+pub const EXTENSION_TRANSFORM_API_VERSION: u32 = 3;
 pub const MAX_EXTENSION_RESOURCE_BASE64: usize = 300_000;
 const MAX_EXTENSION_RESOURCES: usize = 32;
 
@@ -187,6 +194,8 @@ pub enum Ipv4Config {
 #[serde(deny_unknown_fields)]
 pub struct Network {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arp_policy: Option<Box<ArpPolicy>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub modem: Option<ModemConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssid: Option<String>,
@@ -200,12 +209,22 @@ pub struct Network {
     pub dhcp_server: Option<Box<DhcpConfig>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forwarding: Option<bool>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ipv6_forwarding: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ipv6_gateway: Option<Ipv6Gateway>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ipv6_routes: Vec<Ipv6Route>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub routes: Vec<StaticRoute>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rip: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link_state: Option<LinkStateConfig>,
     pub default_gateway: Option<String>,
     pub dns_server: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tls_trust: BTreeMap<Id, TlsPublicKey>,
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -368,8 +387,27 @@ pub enum DisplayName {
     Mac,
 }
 
+pub fn promote_extended_j9(project: &mut Project) {
+    if project.schema_version < J9_EXTENDED_PROJECT_VERSION {
+        project.schema_version = J9_EXTENDED_PROJECT_VERSION;
+        project.semantic_profile = J9_EXTENDED_PROJECT_PROFILE.into();
+    }
+}
+
 impl Project {
     pub fn validate(&self) -> Result<(), Diagnostic> {
+        if self
+            .devices
+            .iter()
+            .filter(|device| device.network.link_state.is_some())
+            .count()
+            > MAX_LINK_STATE_ROUTERS
+        {
+            return Err(Diagnostic::new(
+                "resource.limit_exceeded",
+                "link_state_routers",
+            ));
+        }
         if !((self.schema_version == 1 && self.semantic_profile == PROFILE && self.lan.is_empty())
             || (self.schema_version == 2 && self.semantic_profile == "sns-educational-lan-v1")
             || (self.schema_version == 3 && self.semantic_profile == "sns-educational-hosts-v1")
@@ -382,7 +420,9 @@ impl Project {
             || (self.schema_version == DOCUMENTATION_SCHEMA_VERSION
                 && self.semantic_profile == DOCUMENTATION_PROFILE)
             || (self.schema_version == J9_PROJECT_VERSION
-                && self.semantic_profile == J9_PROJECT_PROFILE))
+                && self.semantic_profile == J9_PROJECT_PROFILE)
+            || (self.schema_version == J9_EXTENDED_PROJECT_VERSION
+                && self.semantic_profile == J9_EXTENDED_PROJECT_PROFILE))
         {
             return Err(Diagnostic::new(
                 "project.unsupported_version",
@@ -533,6 +573,28 @@ impl Project {
                     device.id.as_str(),
                 ));
             }
+            if let Some(config) = &device.network.link_state {
+                if self.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                    return Err(Diagnostic::new("project.unsupported_version", "link_state"));
+                }
+                config.validate(device)?;
+            }
+            if let Some(policy) = &device.network.arp_policy {
+                if self.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                    return Err(Diagnostic::new("project.unsupported_version", "arp_policy"));
+                }
+                policy.validate(device)?;
+            }
+            if !device.network.tls_trust.is_empty() {
+                if self.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                    return Err(Diagnostic::new("project.unsupported_version", "tls"));
+                }
+                if device.network.tls_trust.len() > 16
+                    || device.network.tls_trust.values().any(|key| !key.validate())
+                {
+                    return Err(Diagnostic::new("tls.invalid_trust", device.id.as_str()));
+                }
+            }
             let mut routes = BTreeSet::new();
             for route in &device.network.routes {
                 route.validate(device)?;
@@ -542,6 +604,15 @@ impl Project {
                         device.id.as_str(),
                     ));
                 }
+            }
+            if device.has_ipv6_routing_configuration() {
+                if self.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                    return Err(Diagnostic::new(
+                        "project.unsupported_version",
+                        "ipv6.routing",
+                    ));
+                }
+                device.validate_ipv6_routing()?;
             }
 
             if device.label.len() > 4_096 || device.interfaces.len() > 128 {
@@ -585,15 +656,24 @@ impl Project {
                     if self.schema_version < J9_PROJECT_VERSION {
                         return Err(Diagnostic::new("project.unsupported_version", "ipv6"));
                     }
-                    if !matches!(device.kind, DeviceKind::Workstation | DeviceKind::Notebook)
-                        || interface.ipv4.is_none()
+                    if self.schema_version < J9_EXTENDED_PROJECT_VERSION
+                        && (!matches!(device.kind, DeviceKind::Workstation | DeviceKind::Notebook)
+                            || interface.ipv4.is_none())
                     {
                         return Err(Diagnostic::new(
                             "validation.ipv6_requires_dual_stack",
                             target,
                         ));
                     }
-                    ipv6.validate(interface, &mut ipv6_addresses)?;
+                    if self.schema_version < J9_EXTENDED_PROJECT_VERSION
+                        && ipv6.uses_extended_profile()
+                    {
+                        return Err(Diagnostic::new("project.unsupported_version", "ipv6"));
+                    }
+                    if !device.ipv6_capable() {
+                        return Err(Diagnostic::new("ipv6.disabled", target));
+                    }
+                    ipv6.validate(device, interface, &mut ipv6_addresses)?;
                 }
                 interfaces.insert(interface.id.clone(), device.id.clone());
             }
@@ -613,6 +693,11 @@ impl Project {
                     return Err(Diagnostic::new("project.unsupported_version", "security"));
                 }
                 if let Some(c) = &device.network.gateway {
+                    if c.uses_extended_profile()
+                        && self.schema_version < J9_EXTENDED_PROJECT_VERSION
+                    {
+                        return Err(Diagnostic::new("project.unsupported_version", "nat"));
+                    }
                     c.validate(device)?;
                 }
                 if let Some(c) = &device.network.firewall {
@@ -635,6 +720,14 @@ impl Project {
                 config.validate(device)?;
             }
             for app in &device.applications {
+                if app.kind == Software::CryptoWorkshop.id()
+                    && self.schema_version < J9_EXTENDED_PROJECT_VERSION
+                {
+                    return Err(Diagnostic::new(
+                        "project.unsupported_version",
+                        "crypto_workshop",
+                    ));
+                }
                 if let Some(extension) = app.config.get(EXTENSION_CONFIG_KEY)
                     && (!matches!(
                         app.kind.as_str(),
@@ -681,6 +774,11 @@ impl Project {
                     if self.schema_version < 5 {
                         return Err(Diagnostic::new("project.unsupported_version", "service"));
                     }
+                    if matches!(config, ServiceConfig::Dns(c) if c.is_advanced())
+                        && self.schema_version < J9_EXTENDED_PROJECT_VERSION
+                    {
+                        return Err(Diagnostic::new("project.unsupported_version", "dns"));
+                    }
                     if matches!(config,ServiceConfig::Http(c) if c.administration)
                         && self.schema_version < 6
                     {
@@ -688,6 +786,23 @@ impl Project {
                             "project.unsupported_version",
                             "administration",
                         ));
+                    }
+                    if let ServiceConfig::Http(http) = config
+                        && let Some(tls) = &http.tls
+                    {
+                        if self.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                            return Err(Diagnostic::new("project.unsupported_version", "tls"));
+                        }
+                        if app.config.contains_key(EXTENSION_CONFIG_KEY) {
+                            return Err(Diagnostic::new("service.invalid_config", app.id.as_str()));
+                        }
+                        let certificate = TlsCertificate::read(self, &tls.certificate)?;
+                        if !(1..certificate.public_key.modulus).contains(&tls.private_exponent) {
+                            return Err(Diagnostic::new(
+                                "tls.invalid_certificate",
+                                tls.certificate.as_str(),
+                            ));
+                        }
                     }
                     config.validate(&app.kind)?;
                 }
@@ -807,6 +922,14 @@ impl Project {
         }
         for extension in &self.extensions {
             insert(&extension.id)?;
+            if extension.api_version == EXTENSION_TRANSFORM_API_VERSION
+                && self.schema_version < J9_EXTENDED_PROJECT_VERSION
+            {
+                return Err(Diagnostic::new(
+                    "project.unsupported_version",
+                    extension.id.as_str(),
+                ));
+            }
             if extension.enabled {
                 return Err(Diagnostic::new(
                     "extension.not_supported",

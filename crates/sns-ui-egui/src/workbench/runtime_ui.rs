@@ -147,6 +147,8 @@ impl Workbench {
                         Ok((editor, worker)) => {
                             #[cfg(target_arch = "wasm32")]
                             self.discard_browser_recovery();
+                            #[cfg(not(target_arch = "wasm32"))]
+                            self.close_collaboration_for_replacement();
                             self.runtime_ui.generation_floor = worker.view.generation;
                             self.editor = editor;
                             self.extensions = Default::default();

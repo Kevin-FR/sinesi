@@ -133,10 +133,10 @@ pub fn layer(e: &TraceEvent) -> usize {
     let p = e.kind.split('.').next().unwrap_or("");
     match p {
         "application" | "filesystem" | "dhcp" | "dns" | "http" | "admin" | "mail" | "smtp"
-        | "pop3" | "p2p" => 3,
+        | "pop3" | "p2p" | "tls" => 3,
         "tcp" | "udp" | "socket" => 2,
         "icmp" | "ipv4" | "icmpv6" | "ipv6" | "ndp" | "routing" | "nat" | "firewall"
-        | "security" => 1,
+        | "security" | "link_state" => 1,
         _ => 0,
     }
 }

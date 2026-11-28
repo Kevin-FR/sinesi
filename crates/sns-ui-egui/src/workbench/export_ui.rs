@@ -1,7 +1,7 @@
 //! Native destination selection and CPU export both run outside the UI thread.
 use super::*;
 use sns_render::{PngOptions, Scene};
-use std::sync::mpsc;
+use std::{collections::BTreeMap, sync::mpsc};
 #[derive(Clone, Debug)]
 pub struct PngReceipt {
     pub path: PathBuf,
@@ -20,8 +20,6 @@ pub(super) enum Format {
 }
 impl Format {
     /// Titre, filtre, extension et nom proposés au sélecteur de destination.
-    /// L'image du réseau ne sort qu'en PNG ou dans le rapport PDF : l'export
-    /// SVG historique de Filius est retiré (F-DOC-005).
     pub(super) fn dialog(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
             Self::Png => ("export_png", "PNG", "png", "network.png"),
@@ -64,6 +62,7 @@ pub(super) struct ExportUi {
     destination: Option<PathBuf>,
     saved: Option<PngReceipt>,
     saved_pdf: Option<PdfReceipt>,
+    svg_saved: bool,
     error: Option<String>,
     pub(super) diagnostic_saved: bool,
     pub(super) file_kind: Option<file_export::FileExport>,
@@ -100,6 +99,7 @@ impl ExportUi {
         self.error = None;
         self.saved = None;
         self.saved_pdf = None;
+        self.svg_saved = false;
         self.diagnostic_saved = false;
         Ok(())
     }
@@ -119,6 +119,19 @@ impl Workbench {
     }
     pub fn png_export_options(&self) -> PngOptions {
         self.export_ui.options
+    }
+    pub(super) fn export_scene_source(&self) -> (Project, BTreeMap<Id, String>, bool) {
+        let project = self.project().clone();
+        let labels = project
+            .devices
+            .iter()
+            .map(|d| (d.id.clone(), self.device_label(d)))
+            .collect();
+        (project, labels, self.art.diagram)
+    }
+
+    pub(super) fn export_background_is_transparent(&self) -> bool {
+        self.export_ui.options.transparent
     }
     pub(super) fn export_destination_matches(&self, path: &std::path::Path) -> bool {
         self.export_ui
@@ -184,13 +197,7 @@ impl Workbench {
             return Err("state.pending_commands".into());
         }
         self.export_output_allowed(&path)?;
-        let project = self.project().clone();
-        let labels = project
-            .devices
-            .iter()
-            .map(|d| (d.id.clone(), self.device_label(d)))
-            .collect();
-        let diagram = self.art.diagram;
+        let (project, labels, diagram) = self.export_scene_source();
         let revision = self.editor.revision();
         let options = self.export_ui.options;
         let destination = path.clone();
@@ -278,6 +285,9 @@ impl Workbench {
                         if matches!(kind, file_export::FileExport::Runtime(_)) {
                             self.runtime_ui.saved = true;
                         }
+                        if kind == file_export::FileExport::Svg {
+                            self.export_ui.svg_saved = true;
+                        }
                         self.error = None;
                     } else {
                         self.file_export_failed("state.revision_conflict".into());
@@ -356,6 +366,10 @@ impl Workbench {
                     if png.clicked() {
                         choose = Some((Format::Png, png.id));
                     }
+                    let svg = ui.button(l.text("export_svg"));
+                    if svg.clicked() {
+                        choose = Some((Format::File(file_export::FileExport::Svg), svg.id));
+                    }
                     ui.separator();
                     ui.label(l.text("report_hint"));
                     let pdf = ui.button(l.text("export_pdf"));
@@ -366,6 +380,9 @@ impl Workbench {
                 if self.document_export_busy() {
                     ui.spinner();
                     ui.label(l.text("document_export_working"));
+                }
+                if self.export_ui.svg_saved {
+                    ui.label(l.text("svg_saved"));
                 }
                 if let Some(saved) = &self.export_ui.saved {
                     ui.label(

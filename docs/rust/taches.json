@@ -5586,7 +5586,7 @@
       "id": "RS-FUTURE-J9",
       "title": "Études optionnelles — J9",
       "milestone": "J9",
-      "status": "deferred",
+      "status": "in_progress",
       "size": "XL",
       "features": [
         "F-ADV-001",
@@ -5600,7 +5600,7 @@
       "planned_paths": [
         "docs/decisions"
       ],
-      "approach": "Maintenir ces lots différés; écrire une décision et des contrats avant d’ajouter dépendances ou implémentation.",
+      "approach": "Suivre la passation D-023 et les extensions acceptées dans D-025. Les lots dédiés portent le code et les preuves.",
       "verification": [
         {
           "recipe": "T05 — cinq fiches de passation pour les propositions D-018 à D-022",
@@ -5620,7 +5620,8 @@
         "docs/rust/decisions/D-020-protocoles-avances-j9.md",
         "docs/rust/decisions/D-021-collaboration-j9.md",
         "docs/rust/decisions/D-022-navigateur-j9.md",
-        "docs/rust/decisions/D-023-execution-sprints-j9.md"
+        "docs/rust/decisions/D-023-execution-sprints-j9.md",
+        "docs/rust/decisions/D-025-extensions-j9.md"
       ]
     },
     {
@@ -6963,7 +6964,563 @@
         "packaging/test_build.py",
         "xtask/src/main.rs"
       ]
+    },
+    {
+      "id": "RS-SVG-J9",
+      "title": "Export SVG vectoriel",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-DOC-006"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-render",
+        "crates/sns-ui-egui",
+        "apps/sns-web"
+      ],
+      "approach": "D-025. Exporter la scène courante en SVG autonome dans les deux représentations.",
+      "verification": [
+        {
+          "recipe": "SVG autonome des deux vues, sélecteur et téléchargement",
+          "command": "cargo test -p sns-render --test svg --locked --offline && cargo test -p sns-ui-egui --lib file_export --locked --offline && SINESI_WEB_GL_NATIVE=1 SINESI_WEB_URL='http://127.0.0.1:8769/?renderer=webgl' SINESI_WEB_PWA=1 SINESI_WEB_FLOW=/tmp/sinesi-web-preuve SINESI_WEB_COURSE=1 SINESI_WEB_STAGE=cable SINESI_WEB_COMPLETE=1 SINESI_WEB_EXPORT=1 node apps/sns-web/verify_workbench_chromium.mjs",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, Chromium 158.0.8127.37, WebGL2 ANGLE Metal",
+          "revision": "sha256:060ed0aa76e7eaadd15bf8be57c42068997381a16c5ec71eecf14e8cf26e8efe",
+          "artifacts": [
+            "docs/verification/J9-EXPORT-SVG.md",
+            "crates/sns-render/tests/svg.rs",
+            "docs/verification/j9-svg-export-chromium.png"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "apps/sns-web/verify_workbench_chromium.mjs",
+        "crates/sns-render/src/assets.rs",
+        "crates/sns-render/src/lib.rs",
+        "crates/sns-render/src/png.rs",
+        "crates/sns-render/src/svg.rs",
+        "crates/sns-render/tests/svg.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/file_export.rs",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-EXPORT-SVG.md",
+        "docs/verification/j9-svg-export-chromium.png"
+      ]
+    },
+    {
+      "id": "RS-IPV6-ROUTING-J9",
+      "title": "Routage et autoconfiguration IPv6",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-007"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-model",
+        "crates/sns-protocols",
+        "crates/sns-engine",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "D-025. Router IPv6 entre deux LAN et préparer un poste par annonces ou par configuration statique.",
+      "verification": [
+        {
+          "recipe": "IPv6 seul, routage, NDP, SLAAC, DAD, reprise, CLI et inspecteur",
+          "command": "cargo test -p sns-engine --test ipv6 -p sns-topology --test editor --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-cli --test runner ipv6_ping_can_prepare_slaac_and_route_across_two_routers --locked --offline && UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --test student --features ui-snapshots routed_ipv6_controls_commit_and_show_the_learned_address --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:3839556efcaa536ce55f857e31a8c7cce43163b23d15805ccf7ddce65c0fdeb8",
+          "artifacts": [
+            "docs/verification/J9-IPV6-ROUTAGE.md",
+            "docs/verification/j9-ipv6-routage-macos.jsonl",
+            "fixtures/valid/ipv6-routed-scenario.json",
+            "crates/sns-ui-egui/tests/snapshots/j9-ipv6-routed-inspector-fr.png"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/checkpoint.schema.json",
+        "contracts/ipv6-routed-event.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "crates/sns-cli/src/main.rs",
+        "crates/sns-cli/tests/runner.rs",
+        "crates/sns-engine/src/lib.rs",
+        "crates/sns-engine/tests/checkpoint.rs",
+        "crates/sns-engine/tests/ipv6.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/ipv6.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-project/tests/contracts.rs",
+        "crates/sns-protocols/src/ipv6",
+        "crates/sns-protocols/src/ipv6.rs",
+        "crates/sns-protocols/src/lib.rs",
+        "crates/sns-topology/src/duplication.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/tests/editor.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/src/workbench/ipv6_ui.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-ipv6-routed-inspector-fr.png",
+        "docs/agnostique/IPV6_J9.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-IPV6-ROUTAGE.md",
+        "docs/verification/j9-ipv6-routage-macos.jsonl",
+        "fixtures/valid/ipv6-routed-scenario.json"
+      ]
+    },
+    {
+      "id": "RS-SWITCHING-EXTENDED-J9",
+      "title": "Commutation, pont VLAN et RSTP",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-008"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-model",
+        "crates/sns-protocols",
+        "crates/sns-bridge",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "D-025. Étendre les exercices VLAN avec sous-interfaces, pont étiqueté, boucle bornée et RSTP pédagogique.",
+      "verification": [
+        {
+          "recipe": "Trunk routé, pont v2, rejet des versions incompatibles, boucle bornée et RSTP",
+          "command": "cargo test -p sns-engine --test switching -p sns-bridge --test bridge -p sns-project --test contracts -p sns-topology --test editor --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:8202a78ab7fc96fe49bb40f8a071853b06989abe9c67c2f953e073f4c1645adc",
+          "artifacts": [
+            "docs/verification/J9-COMMUTATION-ETENDUE.md",
+            "fixtures/valid/vlan-router-on-stick.json",
+            "fixtures/valid/rstp-triangle.json",
+            "crates/sns-ui-egui/tests/switching_extended.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/checkpoint.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "contracts/switching-extended-event.schema.json",
+        "crates/sns-bridge/src/driver.rs",
+        "crates/sns-bridge/src/lib.rs",
+        "crates/sns-bridge/tests/bridge.rs",
+        "crates/sns-engine/tests/switching.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-model/src/switching.rs",
+        "crates/sns-project/tests/contracts.rs",
+        "crates/sns-protocols/src/bridge.rs",
+        "crates/sns-protocols/src/forwarding.rs",
+        "crates/sns-protocols/src/stp.rs",
+        "crates/sns-protocols/src/switching.rs",
+        "crates/sns-topology/src/duplication.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/tests/editor.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/src/workbench/stp_ui.rs",
+        "crates/sns-ui-egui/src/workbench/switching_ui.rs",
+        "crates/sns-ui-egui/src/workbench/worker.rs",
+        "crates/sns-ui-egui/tests/switching_extended.rs",
+        "docs/agnostique/COMMUTATION_ETENDUE_J9.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-COMMUTATION-ETENDUE.md",
+        "fixtures/valid/rstp-triangle.json",
+        "fixtures/valid/vlan-router-on-stick.json"
+      ]
+    },
+    {
+      "id": "RS-ADVANCED-NETWORK-J9",
+      "title": "DNS avancé et cache négatif",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-009",
+        "F-ADV-013"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-apps",
+        "crates/sns-model",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "D-025. Résoudre les alias et les enregistrements PTR et TXT, mémoriser les refus DNS pour une durée virtuelle configurable.",
+      "verification": [
+        {
+          "recipe": "CNAME, PTR, TXT, erreurs, expiration, reprise et atelier",
+          "command": "cargo test -p sns-engine --test services --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:04e2d9c336df9a8a438ae32b86cebab084db9e6662ddab6407b42d069c6b38e2",
+          "artifacts": [
+            "docs/verification/J9-RESEAU-AVANCE.md",
+            "fixtures/valid/dns-advanced-scenario.json",
+            "crates/sns-engine/tests/services.rs",
+            "crates/sns-ui-egui/tests/lan.rs"
+          ]
+        },
+        {
+          "recipe": "Convergence et retrait, NAT hairpin, fermeture TCP, reprise et atelier",
+          "command": "cargo test -p sns-engine --test private --test routing --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:04e2d9c336df9a8a438ae32b86cebab084db9e6662ddab6407b42d069c6b38e2",
+          "artifacts": [
+            "docs/verification/J9-RESEAU-AVANCE.md",
+            "fixtures/valid/nat-advanced-scenario.json",
+            "fixtures/valid/link-state-scenario.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/checkpoint.schema.json",
+        "contracts/dns-advanced-event.schema.json",
+        "contracts/link-state-event.schema.json",
+        "contracts/nat-advanced-command.schema.json",
+        "contracts/nat-advanced-event.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "crates/sns-apps/src/admin.rs",
+        "crates/sns-apps/src/dns.rs",
+        "crates/sns-apps/src/terminal.rs",
+        "crates/sns-engine/tests/private.rs",
+        "crates/sns-engine/tests/routing.rs",
+        "crates/sns-engine/tests/services.rs",
+        "crates/sns-filius-import/src/security.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/routing.rs",
+        "crates/sns-model/src/security.rs",
+        "crates/sns-model/src/services.rs",
+        "crates/sns-protocols/src/link_state.rs",
+        "crates/sns-protocols/src/nat.rs",
+        "crates/sns-protocols/src/rip.rs",
+        "crates/sns-protocols/src/routing.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/services_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/terminal_text.rs",
+        "crates/sns-ui-egui/src/workbench/routing_ui.rs",
+        "crates/sns-ui-egui/src/workbench/security_ui.rs",
+        "crates/sns-ui-egui/tests/lan.rs",
+        "docs/agnostique/RESEAU_AVANCE_J9.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-RESEAU-AVANCE.md",
+        "fixtures/valid/dns-advanced-scenario.json",
+        "fixtures/valid/link-state-scenario.json",
+        "fixtures/valid/nat-advanced-scenario.json"
+      ]
+    },
+    {
+      "id": "RS-SECURITY-LESSONS-J9",
+      "title": "Observation et défense ARP",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-010",
+        "F-ADV-011",
+        "F-ADV-012"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-model",
+        "crates/sns-protocols",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "D-025. Observer les métadonnées des trames ARP et filtrer les associations selon les déclarations et les baux DHCP.",
+      "verification": [
+        {
+          "recipe": "Baux actifs, règles statiques, conflits synthétiques et observation de métadonnées",
+          "command": "cargo test -p sns-engine --test arp_policy --locked --offline && cargo test -p sns-project --test contracts --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:4b17403b11971b1a209ca5c1c504aaff30379eaebcec5b5ce833f6a2f8532445",
+          "artifacts": [
+            "docs/verification/J9-DEFENSE-ARP-CRYPTO.md",
+            "crates/sns-engine/tests/arp_policy.rs",
+            "contracts/arp-protection-event.schema.json"
+          ]
+        },
+        {
+          "recipe": "Vecteurs jouets, limites, rejeu et installation dans le bureau simulé",
+          "command": "cargo test -p sns-engine --test crypto --locked --offline && cargo test -p sns-project --test contracts --locked --offline && UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --test student --features ui-snapshots crypto_workshop_opens_from_expert_catalogue_and_executes_in_the_simulated_desktop --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:4b17403b11971b1a209ca5c1c504aaff30379eaebcec5b5ce833f6a2f8532445",
+          "artifacts": [
+            "docs/verification/J9-DEFENSE-ARP-CRYPTO.md",
+            "crates/sns-engine/tests/crypto.rs",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-crypto-workshop-fr.png"
+          ]
+        },
+        {
+          "recipe": "Certificat, erreurs de confiance, opacité des faits et aperçu Expert",
+          "command": "cargo test -p sns-engine --test https --test services --locked --offline && cargo test -p sns-project --test contracts --locked --offline && cargo test -p sns-ui-egui --test lan --features ui-snapshots --locked --offline j9_",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:c45a3fbb2dd3f14e1bde1d9dee48b1b289e9d705e7f1638abbee5cff45888dc4",
+          "artifacts": [
+            "docs/verification/J9-HTTPS.md",
+            "fixtures/valid/https-classroom-scenario.json",
+            "crates/sns-engine/tests/https.rs",
+            "crates/sns-ui-egui/tests/lan.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/arp-protection-event.schema.json",
+        "contracts/checkpoint.schema.json",
+        "contracts/crypto-command.schema.json",
+        "contracts/crypto-event.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "contracts/tls-certificate.schema.json",
+        "contracts/tls-classroom-event.schema.json",
+        "crates/sns-apps/src/crypto.rs",
+        "crates/sns-apps/src/lib.rs",
+        "crates/sns-apps/src/tls_classroom.rs",
+        "crates/sns-apps/src/web.rs",
+        "crates/sns-engine/src/lib.rs",
+        "crates/sns-engine/tests/arp_policy.rs",
+        "crates/sns-engine/tests/crypto.rs",
+        "crates/sns-engine/tests/https.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/apps.rs",
+        "crates/sns-model/src/arp_policy.rs",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-model/src/tls.rs",
+        "crates/sns-protocols/src/arp_policy.rs",
+        "crates/sns-report/src/content.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-ui-egui/src/workbench/arp_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/crypto_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-crypto-workshop-fr.png",
+        "crates/sns-ui-egui/tests/student.rs",
+        "docs/agnostique/DEFENSE_ARP_CRYPTO_J9.md",
+        "docs/agnostique/HTTPS_PEDAGOGIQUE_J9.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-DEFENSE-ARP-CRYPTO.md",
+        "docs/verification/J9-HTTPS.md",
+        "fixtures/valid/https-classroom-scenario.json"
+      ]
+    },
+    {
+      "id": "RS-COLLAB-CLASSROOM-J9",
+      "title": "Session de classe et simulation partagée",
+      "milestone": "J9",
+      "status": "in_progress",
+      "size": "L",
+      "features": [
+        "F-ADV-014"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-collab",
+        "crates/sns-bridge",
+        "crates/sns-ui-egui"
+      ],
+      "approach": "D-025. Suivre un enseignant, utiliser une simulation à autorité hôte, remettre volontairement un rapport et annuler des changements sélectionnés.",
+      "verification": [
+        {
+          "recipe": "Rôles, simulation à autorité hôte, remise volontaire, annulation sélective et transport protégé",
+          "command": "cargo test -p sns-collab -p sns-bridge --locked --offline && cargo test -p sns-ui-egui --lib workbench::collaboration::tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:28371c49895c79b72203a418991cb94e5021a6a24e13c4e066755732f2e65743",
+          "artifacts": [
+            "docs/verification/J9-COLLABORATION-CLASSE.md",
+            "crates/sns-collab/tests/session.rs",
+            "crates/sns-bridge/tests/collaboration.rs",
+            "crates/sns-ui-egui/src/workbench/collaboration.rs"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "Cargo.lock",
+        "Cargo.toml",
+        "contracts/collab-message.schema.json",
+        "crates/sns-bridge/Cargo.toml",
+        "crates/sns-bridge/src/collaboration",
+        "crates/sns-bridge/tests/collaboration.rs",
+        "crates/sns-collab/src/classroom.rs",
+        "crates/sns-collab/src/lib.rs",
+        "crates/sns-collab/src/session.rs",
+        "crates/sns-collab/src/wire.rs",
+        "crates/sns-collab/tests/session.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-ui-egui/src/workbench/collaboration.rs",
+        "crates/sns-ui-egui/src/workbench/collaboration/classroom_ui.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/runtime_ui.rs",
+        "docs/agnostique/COLLABORATION_CLASSE_J9.md",
+        "docs/agnostique/COLLABORATION_J9.md",
+        "docs/rust/DEPENDANCES.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-COLLABORATION-CLASSE.md",
+        "fixtures/valid/collaboration-intentions.json"
+      ]
+    },
+    {
+      "id": "RS-WEB-INSTALL-J9",
+      "title": "Atelier web installable",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "L",
+      "features": [
+        "F-ADV-015"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "apps/sns-web"
+      ],
+      "approach": "D-025. Installer l’atelier sur un navigateur compatible et le redémarrer hors ligne.",
+      "verification": [
+        {
+          "recipe": "Cache, mise à jour intègre, démarrage hors ligne et projet IndexedDB",
+          "command": "node --test apps/sns-web/test_pwa.mjs && SINESI_WEB_GL_NATIVE=1 SINESI_WEB_URL='http://127.0.0.1:8769/?renderer=webgl' SINESI_WEB_PWA=1 SINESI_WEB_FLOW=/tmp/sinesi-web-preuve SINESI_WEB_COURSE=1 SINESI_WEB_STAGE=cable SINESI_WEB_COMPLETE=1 SINESI_WEB_EXPORT=1 node apps/sns-web/verify_workbench_chromium.mjs",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, Node 26.7.0, wasm-bindgen 0.2.130, Chromium 158.0.8127.37, WebGL2 ANGLE Metal",
+          "revision": "sha256:92ce2a479accf34c477aeb7c4bea3d70fc6b8f0056a3cb89385e7ad2fec815e8",
+          "artifacts": [
+            "docs/verification/J9-WEB-INSTALLABLE.md",
+            "apps/sns-web/test_pwa.mjs",
+            "apps/sns-web/verify_workbench_chromium.mjs",
+            "apps/sns-web/verify_trace.py"
+          ]
+        }
+      ],
+      "actual_paths": [
+        ".github/workflows/ci.yml",
+        "apps/sns-web/README.md",
+        "apps/sns-web/build.py",
+        "apps/sns-web/src/lib.rs",
+        "apps/sns-web/static/icon-192.png",
+        "apps/sns-web/static/icon-512.png",
+        "apps/sns-web/static/index.html",
+        "apps/sns-web/static/manifest.webmanifest",
+        "apps/sns-web/static/service-worker.js",
+        "apps/sns-web/static/startup.js",
+        "apps/sns-web/test_pwa.mjs",
+        "apps/sns-web/verify_trace.py",
+        "apps/sns-web/verify_workbench_chromium.mjs",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-WEB-INSTALLABLE.md"
+      ]
+    },
+    {
+      "id": "RS-EXT-TRANSFORMS-J9",
+      "title": "Transformations jouets dans les extensions",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "M",
+      "features": [
+        "F-ADV-016"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-extension-host",
+        "crates/sns-apps",
+        "contracts"
+      ],
+      "approach": "D-025. Donner à une extension volontairement active un droit de transformation explicite sur son tampon et conserver ses limites.",
+      "verification": [
+        {
+          "recipe": "Capacité déclarée, budgets, vecteur fixe et rejeu de l’API 3",
+          "command": "cargo test -p sns-extension-host --test limits -p sns-topology --test extensions --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:bb7231268b145a776b5557f2a93623f0fc64769d605cff88e0f46e940f6bf087",
+          "artifacts": [
+            "docs/verification/J9-TRANSFORM-EXTENSIONS.md",
+            "crates/sns-extension-host/tests/limits.rs",
+            "crates/sns-topology/tests/extensions.rs",
+            "contracts/extension.schema.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/checkpoint.schema.json",
+        "contracts/extension.schema.json",
+        "contracts/network-scenario.schema.json",
+        "contracts/project-j9.schema.json",
+        "contracts/recording.schema.json",
+        "contracts/session.schema.json",
+        "crates/sns-apps/src/crypto.rs",
+        "crates/sns-apps/src/lib.rs",
+        "crates/sns-extension-host/src/lib.rs",
+        "crates/sns-extension-host/tests/limits.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-model/src/lib.rs",
+        "crates/sns-topology/src/lib.rs",
+        "crates/sns-topology/tests/extensions.rs",
+        "crates/sns-ui-egui/src/workbench/extensions.rs",
+        "crates/sns-ui-egui/tests/student.rs",
+        "docs/agnostique/EXTENSIONS_J8.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-TRANSFORM-EXTENSIONS.md"
+      ]
+    },
+    {
+      "id": "RS-DEFENCE-MISSIONS-J9",
+      "title": "Missions de défense ARP et de confiance HTTPS",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "M",
+      "features": [
+        "F-ADV-017"
+      ],
+      "depends_on": [],
+      "planned_paths": [
+        "crates/sns-missions",
+        "contracts",
+        "docs/verification"
+      ],
+      "approach": "D-025. Ajouter des missions aux exercices intégrés avec des objectifs typés, traduits et vérifiés sur les faits du moteur.",
+      "verification": [
+        {
+          "recipe": "Missions intégrées, six langues, objectifs sur les faits et correction",
+          "command": "cargo test -p sns-missions --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
+          "revision": "sha256:187c6180b0d2f37c31920d7783b220c8c86d5c03b74495ad8ad2c861c4fcd947",
+          "artifacts": [
+            "docs/verification/J9-MISSIONS-SECURITE.md",
+            "crates/sns-missions/missions/arp-binding-conflict.json",
+            "crates/sns-missions/missions/tls-certificate.json",
+            "crates/sns-missions/tests/missions.rs",
+            "contracts/mission.schema.json"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "contracts/mission.schema.json",
+        "crates/sns-missions/missions/arp-binding-conflict.json",
+        "crates/sns-missions/missions/tls-certificate.json",
+        "crates/sns-missions/src/lib.rs",
+        "crates/sns-missions/tests/contracts.rs",
+        "crates/sns-missions/tests/missions.rs",
+        "docs/agnostique/MISSIONS.md",
+        "docs/rust/decisions/D-025-extensions-j9.md",
+        "docs/verification/J9-MISSIONS-SECURITE.md"
+      ]
     }
   ],
-  "date": "2026-11-25"
+  "date": "2026-11-28"
 }

@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://sinesi.dev/contracts/extension.schema.json",
-  "title": "Sinesi extension manifest v1 or v2",
+  "title": "Sinesi extension manifest",
   "type": "object",
   "properties": {
     "version": {
-      "enum": [1, 2]
+      "enum": [1, 2, 3]
     },
     "name": {
       "minLength": 1,
@@ -37,14 +37,15 @@
     "capabilities": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 4,
+      "maxItems": 5,
       "uniqueItems": true,
       "items": {
         "enum": [
           "tcp",
           "http",
           "read_files",
-          "events"
+          "events",
+          "transform"
         ]
       }
     },
@@ -84,14 +85,18 @@
     "sources"
   ],
   "additionalProperties": false,
-  "if": {
-    "properties": {
-      "version": { "const": 2 }
+  "allOf": [
+    {
+      "if": { "properties": { "version": { "const": 2 } } },
+      "then": { "properties": { "role": { "const": "server" } } }
+    },
+    {
+      "if": { "properties": { "version": { "enum": [1, 2] } } },
+      "then": {
+        "properties": {
+          "capabilities": { "not": { "contains": { "const": "transform" } } }
+        }
+      }
     }
-  },
-  "then": {
-    "properties": {
-      "role": { "const": "server" }
-    }
-  }
+  ]
 }

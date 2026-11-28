@@ -1,4 +1,17 @@
-use sns_model::DeviceSymbol;
+use resvg::usvg;
+use sns_model::{DeviceSymbol, Diagnostic};
+
+pub(crate) fn parse_symbol(symbol: DeviceSymbol, diagram: bool) -> Result<usvg::Tree, Diagnostic> {
+    let options = usvg::Options {
+        image_href_resolver: usvg::ImageHrefResolver {
+            resolve_data: Box::new(|_, _, _| None),
+            resolve_string: Box::new(|_, _| None),
+        },
+        ..Default::default()
+    };
+    usvg::Tree::from_data(symbol_svg(symbol, diagram), &options)
+        .map_err(|_| Diagnostic::new("render.invalid_asset", "embedded_symbol"))
+}
 /// The exact same offline assets are used by the GUI and document renderers.
 pub fn symbol_svg(symbol: DeviceSymbol, diagram: bool) -> &'static [u8] {
     macro_rules! asset {

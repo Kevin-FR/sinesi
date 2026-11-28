@@ -50,6 +50,8 @@ fn builtin_missions_are_valid_ordered_and_translated() {
             "broken-directory",
             "absent-ipv6-neighbor",
             "standby-stp-port",
+            "tls-certificate",
+            "arp-binding-conflict",
         ]
     );
     for m in &missions {
@@ -64,6 +66,103 @@ fn builtin_missions_are_valid_ordered_and_translated() {
         // The starting network is broken: no mission is complete before work.
         assert!(!report_for(m, &m.project, &[], 0).complete, "{}", m.id);
     }
+}
+
+#[test]
+fn https_mission_checks_the_main_response_and_explicit_certificate_refusal() {
+    let mission = mission("tls-certificate");
+    let scenario: Scenario = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/valid/https-classroom-scenario.json"
+    ))
+    .unwrap();
+    assert_eq!(scenario.project, mission.project);
+    let mut e = Engine::new(scenario, None, Limits::default()).unwrap();
+    e.run(10_000, Some(1_500_000)).unwrap();
+    let partial = report_for(&mission, &mission.project, e.trace(), 0);
+    assert!(partial.objectives[0].done);
+    assert!(!partial.objectives[1].done);
+    let trusted = e
+        .apps()
+        .views(e.project())
+        .into_iter()
+        .find(|host| host.device == id("host-a"))
+        .unwrap()
+        .applications
+        .into_iter()
+        .find(|app| app.id == id("host-a-browser"))
+        .unwrap();
+    assert_eq!(trusted.browser.status, 200);
+    assert!(trusted.browser.html.contains("École"));
+
+    e.run(10_000, Some(3_000_000)).unwrap();
+    let graded = report_for(&mission, &mission.project, e.trace(), 0);
+    assert!(graded.complete);
+    assert_eq!(graded.stars, Some(3));
+    assert!(!met(
+        &Check::CertificateRejected {
+            device: id("host-c"),
+            reason: CertificateRejection::Expired
+        },
+        &mission.project,
+        e.trace()
+    ));
+    let resource_only: Vec<_> = e
+        .trace()
+        .iter()
+        .filter(|fact| {
+            fact.kind != "tls.http.completed"
+                || fact.payload.get("resource").and_then(|flag| flag.as_bool()) == Some(true)
+        })
+        .cloned()
+        .collect();
+    assert!(!met(
+        &mission.objectives[0].check,
+        &mission.project,
+        &resource_only
+    ));
+    assert!(met(
+        &mission.objectives[1].check,
+        &mission.project,
+        &resource_only
+    ));
+}
+
+#[test]
+fn arp_mission_observes_an_old_binding_then_accepts_the_replacement_card() {
+    let mission = mission("arp-binding-conflict");
+    let ping = || Command::Ping {
+        source: id("host-b"),
+        destination: "192.168.1.2".into(),
+        ttl: 64,
+    };
+    let first_run = run(&mission.project, ping());
+    let first = report_for(&mission, &mission.project, &first_run, 0);
+    assert!(first.objectives[0].done);
+    assert!(!first.objectives[1].done);
+    assert!(!first.objectives[2].done);
+    assert!(
+        first_run
+            .iter()
+            .any(|fact| fact.kind == "arp.protection.dropped"
+                && fact.payload["rule"] == "static_binding")
+    );
+
+    let Check::ArpStaticBinding { device, binding } = &mission.objectives[1].check else {
+        panic!("missing binding objective")
+    };
+    let mut repaired = mission.project.clone();
+    let selected = repaired
+        .devices
+        .iter_mut()
+        .find(|owner| &owner.id == device)
+        .unwrap();
+    selected.network.arp_policy.as_mut().unwrap().bindings = vec![binding.clone()];
+    let second_run = run(&repaired, ping());
+    assert!(!report_for(&mission, &repaired, &second_run, 0).complete);
+    let observed = BTreeSet::from([first.objectives[0].id.clone()]);
+    let graded = report(&mission, &repaired, &second_run, &observed, 0, "fr");
+    assert!(graded.complete);
+    assert_eq!(graded.stars, Some(3));
 }
 
 #[test]

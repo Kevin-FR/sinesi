@@ -39,7 +39,20 @@ impl Host {
         let previous = session
             .and_then(|socket| state.extension_accumulators.get(socket).copied())
             .unwrap_or_default();
-        match program.run(input, previous, |path| self.files.read(path).ok()) {
+        match program.run(
+            input,
+            previous,
+            |path| self.files.read(path).ok(),
+            |operation, bytes| {
+                crypto::apply(operation, bytes).map_err(|error| {
+                    if error.code == "resource.limit_exceeded" {
+                        "extension.quota"
+                    } else {
+                        "extension.transform_failed"
+                    }
+                })
+            },
+        ) {
             Ok(result) => Some(result),
             Err(code) => {
                 self.stop(device, application, flow, code, out);

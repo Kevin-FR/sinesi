@@ -109,6 +109,11 @@ impl<'a> ApplicationPlan<'a> {
         self.facts.extend(output.facts);
         for effect in output.effects {
             match effect {
+                AppEffect::ClassroomKey {
+                    device,
+                    socket,
+                    key,
+                } => self.apps.remember_classroom_key(device, socket, key),
                 AppEffect::Network {
                     action,
                     correlation,

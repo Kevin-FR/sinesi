@@ -10,6 +10,15 @@ pub struct BrowserView {
     pub loading: bool,
     pub generation: u64,
     pub images: BTreeMap<String, ImageResource>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tls: Option<TlsView>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TlsView {
+    Pending,
+    Established,
+    Rejected(String),
 }
 #[derive(Clone, Debug, Serialize)]
 pub struct ImageResource {
@@ -20,6 +29,8 @@ pub struct ImageResource {
 pub(super) struct Web {
     clients: BTreeMap<(Id, Id), Client>,
     servers: BTreeMap<(Id, Id), Vec<u8>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    secure_servers: BTreeMap<(Id, Id), tls_classroom::Server>,
 }
 #[derive(Clone, serde::Serialize)]
 struct Client {
@@ -29,12 +40,16 @@ struct Client {
     resource: bool,
     request: Vec<u8>,
     bytes: Vec<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    secure: Option<tls_classroom::Client>,
 }
 #[derive(Clone, Debug, serde::Serialize)]
 pub(super) struct Url {
     pub host: String,
     pub port: u16,
     pub path: String,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub secure: bool,
 }
 impl Url {
     pub fn parse(input: &str, base: Option<&str>) -> Result<Self, Diagnostic> {
@@ -45,7 +60,8 @@ impl Url {
         {
             return Err(diag("http.invalid_url", input));
         }
-        if !input.starts_with("http://") {
+        let secure = input.starts_with("https://");
+        if !secure && !input.starts_with("http://") {
             if input.contains(':') || input.starts_with("//") {
                 return Err(diag("http.unsupported_scheme", input));
             }
@@ -70,7 +86,7 @@ impl Url {
             u.path = normalize_path(&u.path)?;
             return Ok(u);
         }
-        let rest = &input[7..];
+        let rest = &input[if secure { 8 } else { 7 }..];
         let (authority, path) = rest.split_once('/').unwrap_or((rest, ""));
         if authority.contains(['@', '?', '#']) || authority.is_empty() {
             return Err(diag("http.invalid_url", input));
@@ -82,7 +98,7 @@ impl Url {
                     .map_err(|_| diag("http.invalid_url", input))?,
             )
         } else {
-            (authority, 80)
+            (authority, if secure { 443 } else { 80 })
         };
         if port == 0 {
             return Err(diag("http.invalid_url", input));
@@ -92,10 +108,21 @@ impl Url {
             return Err(diag("http.invalid_url", input));
         }
         let path = normalize_path(&format!("/{}", path.split('#').next().unwrap_or("")))?;
-        Ok(Self { host, port, path })
+        Ok(Self {
+            host,
+            port,
+            path,
+            secure,
+        })
     }
     pub fn full(&self) -> String {
-        format!("http://{}:{}{}", self.host, self.port, self.path)
+        format!(
+            "{}://{}:{}{}",
+            if self.secure { "https" } else { "http" },
+            self.host,
+            self.port,
+            self.path
+        )
     }
 }
 fn normalize_path(path: &str) -> Result<String, Diagnostic> {
@@ -288,6 +315,9 @@ impl Runtime {
     ) -> Result<(), Diagnostic> {
         let base = self.state(device, app)?.browser.url.clone();
         let url = Url::parse(input, (!base.is_empty()).then_some(base.as_str()))?;
+        if url.secure && project.schema_version < J9_EXTENDED_PROJECT_VERSION {
+            return Err(diag("http.unsupported_scheme", input));
+        }
         if fields
             .as_ref()
             .is_some_and(|f| f.len() > 64 || f.iter().any(|(k, v)| k.len() > 256 || v.len() > 4096))
@@ -301,6 +331,7 @@ impl Runtime {
             url: url.full(),
             loading: true,
             generation,
+            tls: url.secure.then_some(TlsView::Pending),
             ..Default::default()
         };
         self.web_fetch(
@@ -348,6 +379,9 @@ impl Runtime {
         flow: &Id,
         out: &mut Output,
     ) -> Result<(), Diagnostic> {
+        if url.secure && project.schema_version < J9_EXTENDED_PROJECT_VERSION {
+            return Err(diag("http.unsupported_scheme", url.full()));
+        }
         if let Ok(address) = url.host.parse() {
             self.web_connect(
                 device, app, url, address, fields, generation, resource, flow, out,
@@ -417,6 +451,7 @@ impl Runtime {
                 resource,
                 request,
                 bytes: vec![],
+                secure: None,
             },
         );
         socket(
@@ -453,9 +488,19 @@ impl Runtime {
         let key = (n.device.clone(), n.socket.clone());
         if matches!(n.kind, SocketNoticeKind::Closed { .. }) {
             self.web.servers.remove(&key);
+            self.web.secure_servers.remove(&key);
         }
         if let Some(mut client) = self.web.clients.remove(&key) {
             match &n.kind {
+                SocketNoticeKind::Connected if client.url.secure => {
+                    client.secure = Some(tls_classroom::Client::start(
+                        n,
+                        out,
+                        &client.url.host,
+                        now,
+                        self.classroom_seed,
+                    ));
+                }
                 SocketNoticeKind::Connected => {
                     socket(
                         out,
@@ -475,11 +520,41 @@ impl Runtime {
                     );
                 }
                 SocketNoticeKind::Data { data_base64 } => {
-                    client.bytes.extend(
-                        STANDARD
-                            .decode(data_base64)
-                            .map_err(|_| diag("validation.invalid_base64", "HTTP"))?,
-                    );
+                    let bytes = STANDARD
+                        .decode(data_base64)
+                        .map_err(|_| diag("validation.invalid_base64", "HTTP"))?;
+                    if let Some(secure) = &mut client.secure {
+                        let trust = &project.device(&n.device).unwrap().network.tls_trust;
+                        if let Err(code) = secure.receive(tls_classroom::ClientInput {
+                            n,
+                            out,
+                            bytes: &bytes,
+                            hostname: &client.url.host,
+                            request: &client.request,
+                            plaintext: &mut client.bytes,
+                            trust,
+                            now,
+                        }) {
+                            self.web_tls_client_error(n, &client, code, out)?;
+                            tls_classroom::alert(n, out, code);
+                            socket(
+                                out,
+                                &n.device,
+                                &n.correlation,
+                                SocketCommand::Close {
+                                    socket: n.socket.clone(),
+                                    force: false,
+                                },
+                            );
+                            return Ok(true);
+                        }
+                        if secure.established() && !client.resource {
+                            self.state(&n.device, &client.app)?.browser.tls =
+                                Some(TlsView::Established);
+                        }
+                    } else {
+                        client.bytes.extend(bytes);
+                    }
                     match parse(&client.bytes) {
                         Ok(Some(response)) => {
                             if let Err(e) =
@@ -523,6 +598,10 @@ impl Runtime {
                     }
                 }
                 SocketNoticeKind::Closed { reason } => {
+                    if client.url.secure {
+                        self.web_tls_client_error(n, &client, "tls.connection_closed", out)?;
+                        return Ok(true);
+                    }
                     self.browser_failed(&n.device, &client.app);
                     push(
                         self.state(&n.device, &client.app)?,
@@ -533,13 +612,17 @@ impl Runtime {
                     return Ok(true);
                 }
                 SocketNoticeKind::PeerClosed => {
-                    self.browser_failed(&n.device, &client.app);
-                    push(
-                        self.state(&n.device, &client.app)?,
-                        Line::Error {
-                            diagnostic: diag("http.truncated_response", client.url.full()),
-                        },
-                    );
+                    if client.url.secure {
+                        self.web_tls_client_error(n, &client, "tls.connection_closed", out)?;
+                    } else {
+                        self.browser_failed(&n.device, &client.app);
+                        push(
+                            self.state(&n.device, &client.app)?,
+                            Line::Error {
+                                diagnostic: diag("http.truncated_response", client.url.full()),
+                            },
+                        );
+                    }
                     socket(
                         out,
                         &n.device,
@@ -592,6 +675,12 @@ impl Runtime {
                         },
                     );
                 } else {
+                    if cfg.tls.is_some() {
+                        self.web.secure_servers.insert(
+                            key.clone(),
+                            tls_classroom::Server::new(&n.socket, now, self.classroom_seed),
+                        );
+                    }
                     self.web.servers.insert(key, vec![]);
                     out.effects.push(Effect::Timer(Timer {
                         device: n.device.clone(),
@@ -609,12 +698,32 @@ impl Runtime {
                 self.web.servers.remove(&key);
             }
             SocketNoticeKind::Data { data_base64 } => {
+                let bytes = STANDARD
+                    .decode(data_base64)
+                    .map_err(|_| diag("validation.invalid_base64", "HTTP"))?;
                 let buffer = self.web.servers.entry(key.clone()).or_default();
-                buffer.extend(
-                    STANDARD
-                        .decode(data_base64)
-                        .map_err(|_| diag("validation.invalid_base64", "HTTP"))?,
-                );
+                if let Some(config) = &cfg.tls {
+                    let Some(secure) = self.web.secure_servers.get_mut(&key) else {
+                        return Ok(true);
+                    };
+                    if let Err(code) = secure.receive(n, out, &bytes, buffer, project, config) {
+                        self.web.servers.remove(&key);
+                        self.web.secure_servers.remove(&key);
+                        tls_classroom::alert(n, out, code);
+                        socket(
+                            out,
+                            &n.device,
+                            &n.correlation,
+                            SocketCommand::Close {
+                                socket: n.socket.clone(),
+                                force: false,
+                            },
+                        );
+                        return Ok(true);
+                    }
+                } else {
+                    buffer.extend(bytes);
+                }
                 let result = parse(buffer);
                 let response = match result {
                     Ok(None) => return Ok(true),
@@ -638,22 +747,30 @@ impl Runtime {
                     Err(_) => response(400, "text/plain", b"Bad request".to_vec()),
                 };
                 self.web.servers.remove(&key);
-                fact(
-                    out,
-                    &n.device,
-                    &n.correlation,
-                    "http.response.sent",
-                    json!({"socket":n.socket,"bytes":response.len(),"response_base64":STANDARD.encode(&response)}),
-                );
-                socket(
-                    out,
-                    &n.device,
-                    &n.correlation,
-                    SocketCommand::Send {
-                        socket: n.socket.clone(),
-                        data_base64: STANDARD.encode(response),
-                    },
-                );
+                if let Some(secure) = self.web.secure_servers.remove(&key) {
+                    if let Some(key) = secure.key()
+                        && let Err(code) = tls_classroom::send_data(n, out, &response, key)
+                    {
+                        tls_classroom::alert(n, out, code);
+                    }
+                } else {
+                    fact(
+                        out,
+                        &n.device,
+                        &n.correlation,
+                        "http.response.sent",
+                        json!({"socket":n.socket,"bytes":response.len(),"response_base64":STANDARD.encode(&response)}),
+                    );
+                    socket(
+                        out,
+                        &n.device,
+                        &n.correlation,
+                        SocketCommand::Send {
+                            socket: n.socket.clone(),
+                            data_base64: STANDARD.encode(response),
+                        },
+                    );
+                }
                 socket(
                     out,
                     &n.device,
@@ -666,6 +783,7 @@ impl Runtime {
             }
             SocketNoticeKind::PeerClosed => {
                 self.web.servers.remove(&key);
+                self.web.secure_servers.remove(&key);
                 socket(
                     out,
                     &n.device,
@@ -679,6 +797,33 @@ impl Runtime {
             _ => {}
         }
         Ok(true)
+    }
+    fn web_tls_client_error(
+        &mut self,
+        n: &SocketNotice,
+        client: &Client,
+        code: &str,
+        out: &mut Output,
+    ) -> Result<(), Diagnostic> {
+        if !client.resource {
+            let state = self.state(&n.device, &client.app)?;
+            state.browser.loading = false;
+            state.browser.tls = Some(TlsView::Rejected(code.into()));
+            push(
+                state,
+                Line::Error {
+                    diagnostic: diag(code, client.url.full()),
+                },
+            );
+        }
+        fact(
+            out,
+            &n.device,
+            &n.correlation,
+            "tls.connection.rejected",
+            json!({"socket":n.socket,"reason":code,"name":client.url.host,"resource":client.resource}),
+        );
+        Ok(())
     }
     fn serve(
         &mut self,
@@ -799,13 +944,23 @@ impl Runtime {
             .get("content-type")
             .cloned()
             .unwrap_or_default();
-        fact(
-            out,
-            &n.device,
-            &n.correlation,
-            "http.response.received",
-            json!({"url":client.url.full(),"status":status,"media_type":media,"resource":client.resource,"bytes":response.body.len()}),
-        );
+        if client.url.secure {
+            fact(
+                out,
+                &n.device,
+                &n.correlation,
+                "tls.http.completed",
+                json!({"socket":n.socket,"resource":client.resource}),
+            );
+        } else {
+            fact(
+                out,
+                &n.device,
+                &n.correlation,
+                "http.response.received",
+                json!({"url":client.url.full(),"status":status,"media_type":media,"resource":client.resource,"bytes":response.body.len()}),
+            );
+        }
         if client.resource {
             if status == 200
                 && matches!(
@@ -850,6 +1005,9 @@ impl Runtime {
                     let Ok(url) = Url::parse(&source, Some(&client.url.full())) else {
                         continue;
                     };
+                    if url.secure && project.schema_version < J9_EXTENDED_PROJECT_VERSION {
+                        continue;
+                    }
                     if urls.len() < 32
                         && urls.insert(url.full())
                         && let Err(e) = self.web_fetch(
@@ -884,6 +1042,9 @@ impl Runtime {
     }
     pub(super) fn web_server_timeout(&mut self, t: &Timer, id: &Id) -> Result<Output, Diagnostic> {
         let mut out = Output::default();
+        self.web
+            .secure_servers
+            .remove(&(t.device.clone(), id.clone()));
         if self
             .web
             .servers
@@ -906,10 +1067,21 @@ impl Runtime {
         let mut out = Output::default();
         if let Some(c) = self.web.clients.remove(&(t.device.clone(), id.clone())) {
             self.browser_failed(&t.device, &c.app);
+            if c.url.secure && !c.resource {
+                self.state(&t.device, &c.app)?.browser.tls =
+                    Some(TlsView::Rejected("tls.timeout".into()));
+            }
             push(
                 self.state(&t.device, &c.app)?,
                 Line::Error {
-                    diagnostic: diag("http.timeout", c.url.full()),
+                    diagnostic: diag(
+                        if c.url.secure {
+                            "tls.timeout"
+                        } else {
+                            "http.timeout"
+                        },
+                        c.url.full(),
+                    ),
                 },
             );
             socket(
@@ -921,13 +1093,23 @@ impl Runtime {
                     force: true,
                 },
             );
-            fact(
-                &mut out,
-                &t.device,
-                &t.correlation,
-                "http.timeout",
-                json!({"url":c.url.full()}),
-            );
+            if c.url.secure {
+                fact(
+                    &mut out,
+                    &t.device,
+                    &t.correlation,
+                    "tls.timeout",
+                    json!({"socket":id,"name":c.url.host}),
+                );
+            } else {
+                fact(
+                    &mut out,
+                    &t.device,
+                    &t.correlation,
+                    "http.timeout",
+                    json!({"url":c.url.full()}),
+                );
+            }
         }
         Ok(out)
     }
@@ -942,17 +1124,16 @@ mod tests {
                 .is_err()
         );
         assert!(parse(b"GET / HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n").is_err());
-        for u in [
-            "https://example.com/",
-            "file:///etc/passwd",
-            "javascript:x",
-            "http://a@b/",
-        ] {
+        for u in ["file:///etc/passwd", "javascript:x", "http://a@b/"] {
             assert!(Url::parse(u, None).is_err(), "{u}");
         }
         assert_eq!(
             Url::parse("../b", Some("http://a/x/y")).unwrap().full(),
             "http://a:80/b"
+        );
+        assert_eq!(
+            Url::parse("../b", Some("https://a/x/y")).unwrap().full(),
+            "https://a:443/b"
         );
     }
 }

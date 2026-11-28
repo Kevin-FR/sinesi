@@ -56,6 +56,164 @@ impl VlanDraft {
 }
 
 impl Workbench {
+    pub(super) fn extended_switching_inspector(&mut self, ui: &mut egui::Ui, device: &Device) {
+        if !self.expert()
+            || !matches!(device.kind, DeviceKind::Router | DeviceKind::Modem)
+            || cfg!(target_arch = "wasm32") && device.kind == DeviceKind::Modem
+        {
+            return;
+        }
+        let l = self.language;
+        let title = if device.kind == DeviceKind::Router {
+            "vlan.router_subinterfaces"
+        } else {
+            "vlan.tagged_bridge"
+        };
+        egui::CollapsingHeader::new(l.text(title))
+            .id_salt(("switching-extended", &device.id))
+            .show(ui, |ui| {
+                ui.add_enabled_ui(
+                    self.mode == Mode::Design && !self.worker.pending_commands(),
+                    |ui| {
+                        let mut config = self.project().switching.clone().unwrap_or_default();
+                        if device.kind == DeviceKind::Modem {
+                            let mut enabled = config.tagged_modems.contains(&device.id);
+                            if ui
+                                .checkbox(&mut enabled, l.text("vlan.bridge_enable"))
+                                .changed()
+                            {
+                                if enabled {
+                                    config.tagged_modems.insert(device.id.clone());
+                                } else {
+                                    config.tagged_modems.remove(&device.id);
+                                }
+                                self.apply(Edit::ConfigureSwitching(config));
+                            }
+                            return;
+                        }
+                        let ports: Vec<_> = device
+                            .interfaces
+                            .iter()
+                            .filter(|nic| nic.medium == Medium::Ethernet)
+                            .map(|nic| &nic.id)
+                            .collect();
+                        let logical: Vec<_> = device
+                            .interfaces
+                            .iter()
+                            .filter(|nic| {
+                                nic.medium == Medium::Ethernet
+                                    && nic.ipv6.is_none()
+                                    && matches!(nic.ipv4, Some(Ipv4Config::Static { .. }))
+                                    && !self
+                                        .project()
+                                        .links
+                                        .iter()
+                                        .any(|link| link.endpoints.contains(&nic.id))
+                                    && !config
+                                        .router_subinterfaces
+                                        .values()
+                                        .any(|subinterface| subinterface.parent == nic.id)
+                            })
+                            .map(|nic| &nic.id)
+                            .collect();
+                        let Some(first) = logical.first() else {
+                            ui.label(l.text("vlan.router_requires_ipv4"));
+                            return;
+                        };
+                        let id = ui.scope_id().with((
+                            "router-vlan-draft",
+                            &self.project().project_id,
+                            self.editor.revision(),
+                            self.worker.epoch,
+                        ));
+                        let stored: Option<(Id, Option<Id>, u16)> =
+                            ui.data(|data| data.get_temp(id));
+                        let mut selected = stored
+                            .as_ref()
+                            .map(|draft| &draft.0)
+                            .filter(|port| logical.contains(port))
+                            .unwrap_or(first)
+                            .clone();
+                        let label = ui.label(l.text("vlan.logical_interface"));
+                        egui::ComboBox::from_id_salt("vlan-logical")
+                            .selected_text(selected.as_str())
+                            .show_ui(ui, |ui| {
+                                for port in &logical {
+                                    ui.selectable_value(
+                                        &mut selected,
+                                        (*port).clone(),
+                                        port.as_str(),
+                                    );
+                                }
+                            })
+                            .response
+                            .labelled_by(label.id);
+                        let physical: Vec<_> = ports
+                            .into_iter()
+                            .filter(|port| {
+                                **port != selected
+                                    && !config.router_subinterfaces.contains_key(*port)
+                            })
+                            .collect();
+                        let saved = config.router_subinterfaces.get(&selected);
+                        let (mut parent, mut vid) = stored
+                            .filter(|draft| draft.0 == selected)
+                            .map(|(_, parent, vid)| (parent, vid))
+                            .unwrap_or_else(|| {
+                                (
+                                    saved
+                                        .map(|sub| sub.parent.clone())
+                                        .or_else(|| physical.first().map(|port| (*port).clone())),
+                                    saved.map_or(1, |sub| sub.vid),
+                                )
+                            });
+                        if parent.as_ref().is_none_or(|port| !physical.contains(&port)) {
+                            parent = physical.first().map(|port| (*port).clone());
+                        }
+                        let label = ui.label(l.text("vlan.physical_interface"));
+                        egui::ComboBox::from_id_salt("vlan-physical")
+                            .selected_text(parent.as_ref().map_or("—", Id::as_str))
+                            .show_ui(ui, |ui| {
+                                for port in physical {
+                                    ui.selectable_value(
+                                        &mut parent,
+                                        Some(port.clone()),
+                                        port.as_str(),
+                                    );
+                                }
+                            })
+                            .response
+                            .labelled_by(label.id);
+                        let label = ui.label(l.text("vlan.vid"));
+                        ui.add(egui::DragValue::new(&mut vid).range(1..=4094))
+                            .labelled_by(label.id);
+                        ui.data_mut(|data| {
+                            data.insert_temp(id, (selected.clone(), parent.clone(), vid))
+                        });
+                        if ui
+                            .add_enabled(parent.is_some(), egui::Button::new(l.text("vlan.apply")))
+                            .clicked()
+                            && let Some(parent) = parent
+                        {
+                            config
+                                .router_subinterfaces
+                                .insert(selected.clone(), RouterSubinterface { parent, vid });
+                            self.apply(Edit::ConfigureSwitching(config));
+                        } else if ui
+                            .add_enabled(
+                                saved.is_some(),
+                                egui::Button::new(l.text("vlan.remove_subinterface")),
+                            )
+                            .clicked()
+                        {
+                            config.router_subinterfaces.remove(&selected);
+                            self.apply(Edit::ConfigureSwitching(config));
+                        }
+                    },
+                );
+            });
+    }
+
     pub(super) fn vlan_sat_table(&mut self, ui: &mut egui::Ui) {
         if !self.expert()
             || self

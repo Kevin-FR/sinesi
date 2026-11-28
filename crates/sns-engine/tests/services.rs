@@ -85,6 +85,101 @@ fn query(e: &mut Engine, h: &str, line: &str) {
     );
     run(e, 500_000);
 }
+
+#[test]
+fn r_dns_advanced_alias_reverse_text_and_negative_cache() {
+    let mut e = engine(project());
+    start(&mut e);
+    let record = |name: &str, record_type, value: &str| DnsRecord {
+        name: name.into(),
+        record_type,
+        value: value.into(),
+        ttl_seconds: 30,
+        priority: 0,
+    };
+    let Some(ServiceConfig::Dns(mut dns)) = e.project().devices[1].applications[0].service.clone()
+    else {
+        panic!("DNS fixture");
+    };
+    dns.records.extend([
+        record("alias.ecole.test", DnsType::Cname, "WWW.ECOLE.TEST."),
+        record("3.1.168.192.in-addr.arpa", DnsType::Ptr, "WWW.ECOLE.TEST."),
+        record("lesson.ecole.test", DnsType::Txt, "École 42"),
+        record("loop1.ecole.test", DnsType::Cname, "loop2.ecole.test"),
+        record("loop2.ecole.test", DnsType::Cname, "loop1.ecole.test"),
+    ]);
+    dns.negative_ttl_seconds = Some(20);
+    let configure = |e: &mut Engine, config| {
+        app(
+            e,
+            "host-b",
+            AppCommand::ConfigureService {
+                application: id("dns"),
+                config: ServiceConfig::Dns(config),
+            },
+        );
+    };
+    configure(&mut e, dns.clone());
+    assert_eq!(e.project().schema_version, J9_EXTENDED_PROJECT_VERSION);
+    let response = |e: &Engine| {
+        e.trace()
+            .iter()
+            .rev()
+            .find(|f| {
+                matches!(
+                    f.kind.as_str(),
+                    "dns.response.received" | "dns.advanced.response.received"
+                ) && f.device_id == id("host-a")
+            })
+            .unwrap()
+            .payload["response"]
+            .clone()
+    };
+    query(&mut e, "host-a", "host alias.ecole.test");
+    assert_eq!(response(&e)["records"][0]["record_type"], "CNAME");
+    assert_eq!(response(&e)["records"][1]["record_type"], "A");
+    assert_eq!(response(&e)["name"], "alias.ecole.test");
+    browse(&mut e, "host-a", "http://alias.ecole.test/", None);
+    assert_eq!(view(&e, "host-a").status, 200);
+    query(&mut e, "host-a", "host -t CNAME alias.ecole.test");
+    assert_eq!(response(&e)["records"][0]["value"], "www.ecole.test");
+    query(&mut e, "host-a", "nslookup -type=PTR 192.168.1.3");
+    assert_eq!(response(&e)["records"][0]["value"], "www.ecole.test");
+    query(&mut e, "host-a", "host -t TXT lesson.ecole.test");
+    assert_eq!(response(&e)["records"][0]["value"], "École 42");
+    query(&mut e, "host-a", "host loop1.ecole.test");
+    assert_eq!(response(&e)["code"], "loop");
+    query(&mut e, "host-a", "host missing.ecole.test");
+    assert_eq!(response(&e)["code"], "nxdomain");
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(response(&e)["code"], "nodata");
+    let negative = "dns.advanced.cache.negative_hit";
+    query(&mut e, "host-a", "host missing.ecole.test");
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(count(&e, negative), 2);
+    let checkpoint = e.checkpoint().unwrap();
+    e = checkpoint.restore().unwrap();
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(count(&e, negative), 3);
+    dns.records
+        .push(record("missing.ecole.test", DnsType::A, "192.168.1.3"));
+    configure(&mut e, dns.clone());
+    query(&mut e, "host-a", "host missing.ecole.test 192.168.1.3");
+    assert_eq!(response(&e)["code"], "ok");
+    dns.negative_ttl_seconds = Some(1);
+    configure(&mut e, dns);
+    query(&mut e, "host-a", "dnscache -d");
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(count(&e, negative), 3);
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(count(&e, negative), 4);
+    run(&mut e, 4_000_000);
+    query(&mut e, "host-a", "host lesson.ecole.test");
+    assert_eq!(count(&e, negative), 4);
+    assert_eq!(response(&e)["code"], "nodata");
+    let replay = e.recording().unwrap().replay().unwrap();
+    assert_eq!(e.canonical_trace(), replay.canonical_trace());
+}
 fn record(e: &Engine, name: &str) {
     if let Some(dir) = std::env::var_os("SNS_RECORD_J4") {
         let root = std::path::PathBuf::from(dir);
@@ -299,6 +394,7 @@ fn dns_parent_delegation_recursive_and_iterative_queries_and_bounded_loop() {
             records: vec![ns, glue],
             recursive,
             upstream: None,
+            negative_ttl_seconds: None,
         }));
         p.devices[2].applications.push(Application {
             data: None,
@@ -315,6 +411,7 @@ fn dns_parent_delegation_recursive_and_iterative_queries_and_bounded_loop() {
                 }],
                 recursive: true,
                 upstream: None,
+                negative_ttl_seconds: None,
             })),
         });
         let mut e = engine(p);
@@ -349,6 +446,7 @@ fn dns_parent_delegation_recursive_and_iterative_queries_and_bounded_loop() {
                     records: vec![],
                     recursive: true,
                     upstream: Some("192.168.1.3".parse().unwrap()),
+                    negative_ttl_seconds: None,
                 }),
             },
         );

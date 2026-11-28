@@ -14,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 const HELLO: &[u8] = b"SNS-BRIDGE/1\n";
+const HELLO_TAGGED: &[u8] = b"SNS-BRIDGE/2\n";
 #[derive(Clone, Debug)]
 pub enum BridgeEvent {
     Listening(SocketAddr),
@@ -29,17 +30,22 @@ pub struct Bridge {
     sender: mpsc::SyncSender<Request>,
     receiver: mpsc::Receiver<BridgeEvent>,
     terminated: std::cell::Cell<bool>,
+    version: u8,
 }
 impl Bridge {
     /// Creating this adapter is the sole activation point; loading a project cannot call it.
     pub fn start(config: ModemConfig) -> Result<Self, Diagnostic> {
+        Self::start_version(config, 1)
+    }
+
+    fn start_version(config: ModemConfig, version: u8) -> Result<Self, Diagnostic> {
         config.validate()?;
         let (sender, requests) = mpsc::sync_channel(32);
         let (events, receiver) = mpsc::sync_channel(32);
         std::thread::Builder::new()
             .name("sinesi-modem".into())
             .spawn(move || {
-                if let Err(code) = serve(config, &requests, &events) {
+                if let Err(code) = serve(config, version, &requests, &events) {
                     let _ = events.try_send(BridgeEvent::Disconnected(code.into()));
                 }
             })
@@ -48,10 +54,11 @@ impl Bridge {
             sender,
             receiver,
             terminated: std::cell::Cell::new(false),
+            version,
         })
     }
     pub fn send(&self, packet: BridgePacket) -> Result<(), Diagnostic> {
-        if packet.version != 1
+        if packet.version != self.version
             || serde_json::to_vec(&packet).map_or(true, |v| v.len() > BRIDGE_MAX_PACKET)
         {
             return Err(Diagnostic::new("bridge.invalid_message", "packet"));
@@ -95,6 +102,7 @@ fn stopped(rx: &mpsc::Receiver<Request>) -> bool {
 }
 fn serve(
     config: ModemConfig,
+    version: u8,
     rx: &mpsc::Receiver<Request>,
     tx: &mpsc::SyncSender<BridgeEvent>,
 ) -> Result<(), &'static str> {
@@ -133,7 +141,8 @@ fn serve(
         .set_nonblocking(true)
         .map_err(|_| "bridge.io_error")?;
     let _ = stream.set_nodelay(true);
-    let mut output = VecDeque::from([HELLO.to_vec()]);
+    let greeting_bytes = if version == 2 { HELLO_TAGGED } else { HELLO };
+    let mut output = VecDeque::from([greeting_bytes.to_vec()]);
     let mut offset = 0;
     let mut input = Vec::new();
     let mut greeting = false;
@@ -187,7 +196,7 @@ fn serve(
                     input.extend_from_slice(&buffer[..n]);
                     if !greeting {
                         if let Some(i) = input.iter().position(|b| *b == b'\n') {
-                            if &input[..=i] != HELLO {
+                            if &input[..=i] != greeting_bytes {
                                 return Err("bridge.incompatible_version");
                             }
                             input.drain(..=i);
@@ -212,7 +221,7 @@ fn serve(
                             }
                             let packet: BridgePacket = serde_json::from_slice(&input[4..len + 4])
                                 .map_err(|_| "bridge.invalid_message")?;
-                            if packet.version != 1
+                            if packet.version != version
                                 || packet.sequence.0 != sequence + 1
                                 || !(1..=64).contains(&packet.budget)
                             {

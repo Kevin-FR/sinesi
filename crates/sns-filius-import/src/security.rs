@@ -29,6 +29,8 @@ pub(super) fn gateway(
             lan: lan.id.clone(),
             wan: wan.id.clone(),
             nat_enabled: true,
+            hairpin: false,
+            release_tcp_on_close: false,
             port_start: 40000,
             port_end: 60000,
             idle_timeout_us: Decimal(lease),

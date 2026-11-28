@@ -370,6 +370,7 @@ impl Runtime {
                             sns_protocols::routing::Origin::Direct => "route_direct",
                             sns_protocols::routing::Origin::Static => "route_static",
                             sns_protocols::routing::Origin::Rip => "route_rip",
+                            sns_protocols::routing::Origin::LinkState => "route_link_state",
                             sns_protocols::routing::Origin::Default => "route_default",
                         }),
                         r.metric

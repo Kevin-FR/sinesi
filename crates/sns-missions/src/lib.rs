@@ -3,10 +3,10 @@
 //! Checks only read data; they never run, advance or edit a simulation.
 use serde::{Deserialize, Serialize};
 use sns_engine::TraceEvent;
-use sns_model::{Id, Project};
+use sns_model::{ArpBinding, ArpPolicy, Id, Project, dns_name};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    net::Ipv6Addr,
+    net::{Ipv4Addr, Ipv6Addr},
 };
 
 pub const MISSION_VERSION: u32 = 1;
@@ -69,6 +69,43 @@ pub enum Check {
     DnsResolved { device: Id, name: String },
     /// Trace: the application opened its listening socket on the device.
     ServiceListening { device: Id, application: Id },
+    /// Trace: a main HTTPS response on the socket with this accepted certificate name.
+    TlsEstablished { device: Id, name: String },
+    /// Trace: the simulated client refused a certificate for the specified reason.
+    CertificateRejected {
+        device: Id,
+        reason: CertificateRejection,
+    },
+    /// Saved protection: the device owns this static ARP association.
+    ArpStaticBinding { device: Id, binding: ArpBinding },
+    /// Trace: the device observed a conflicting ARP association for this interface and address.
+    ArpConflictDetected {
+        device: Id,
+        interface: Id,
+        address: Ipv4Addr,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CertificateRejection {
+    UnknownIssuer,
+    NameMismatch,
+    Expired,
+    NotYetValid,
+    InvalidSignature,
+}
+
+impl CertificateRejection {
+    fn code(self) -> &'static str {
+        match self {
+            Self::UnknownIssuer => "tls.unknown_issuer",
+            Self::NameMismatch => "tls.name_mismatch",
+            Self::Expired => "tls.expired",
+            Self::NotYetValid => "tls.not_yet_valid",
+            Self::InvalidSignature => "tls.invalid_signature",
+        }
+    }
 }
 
 impl Check {
@@ -80,7 +117,11 @@ impl Check {
             | Check::StpPortRole { device, .. }
             | Check::EchoReply { device, .. }
             | Check::DnsResolved { device, .. }
-            | Check::ServiceListening { device, .. } => vec![device],
+            | Check::ServiceListening { device, .. }
+            | Check::TlsEstablished { device, .. }
+            | Check::CertificateRejected { device, .. }
+            | Check::ArpStaticBinding { device, .. }
+            | Check::ArpConflictDetected { device, .. } => vec![device],
             Check::Connected { a, b } => vec![a, b],
         }
     }
@@ -92,6 +133,9 @@ impl Check {
                 | Check::DnsResolved { .. }
                 | Check::ServiceListening { .. }
                 | Check::StpPortRole { .. }
+                | Check::TlsEstablished { .. }
+                | Check::CertificateRejected { .. }
+                | Check::ArpConflictDetected { .. }
         )
     }
 }
@@ -182,6 +226,32 @@ impl Mission {
                 ) {
                     return Err(error("mission.invalid_objective", &objective.id));
                 }
+            }
+            match &objective.check {
+                Check::TlsEstablished { name, .. }
+                    if !dns_name(name).is_ok_and(|name| !name.is_empty()) =>
+                {
+                    return Err(error("mission.invalid_objective", &objective.id));
+                }
+                Check::ArpStaticBinding { device, binding } => {
+                    let policy = ArpPolicy {
+                        bindings: vec![binding.clone()],
+                        ..Default::default()
+                    };
+                    policy
+                        .validate(self.project.device(device).unwrap())
+                        .map_err(|e| e.to_string())?;
+                }
+                Check::ArpConflictDetected {
+                    device, interface, ..
+                } if self
+                    .project
+                    .device_for_interface(interface)
+                    .is_none_or(|owner| &owner.id != device) =>
+                {
+                    return Err(error("project.invalid_reference", interface.as_str()));
+                }
+                _ => {}
             }
         }
         if !self.hints.iter().all(valid_text) {
@@ -295,6 +365,64 @@ pub fn met(check: &Check, project: &Project, trace: &[TraceEvent]) -> bool {
                 && &e.device_id == device
                 && e.payload.get("owner").and_then(|v| v.as_str()) == Some(application.as_str())
         }),
+        Check::TlsEstablished { device, name } => {
+            let Ok(name) = dns_name(name) else {
+                return false;
+            };
+            let mut accepted = BTreeSet::new();
+            for fact in trace.iter().filter(|fact| &fact.device_id == device) {
+                let Some(socket) = fact.payload.get("socket").and_then(|value| value.as_str())
+                else {
+                    continue;
+                };
+                let connection = (&fact.run_id, &fact.correlation_id, socket);
+                if fact.kind == "tls.certificate.accepted"
+                    && fact.payload.get("name").and_then(|value| value.as_str())
+                        == Some(name.as_str())
+                {
+                    accepted.insert(connection);
+                } else if fact.kind == "tls.http.completed"
+                    && fact
+                        .payload
+                        .get("resource")
+                        .and_then(|value| value.as_bool())
+                        == Some(false)
+                    && accepted.contains(&connection)
+                {
+                    return true;
+                }
+            }
+            false
+        }
+        Check::CertificateRejected { device, reason } => trace.iter().any(|fact| {
+            &fact.device_id == device
+                && fact.kind == "tls.alert"
+                && fact.payload.get("code").and_then(|value| value.as_str()) == Some(reason.code())
+        }),
+        Check::ArpStaticBinding { device, binding } => project
+            .device(device)
+            .and_then(|device| device.network.arp_policy.as_ref())
+            .and_then(|policy| policy.binding(&binding.interface, binding.address))
+            .is_some_and(|entry| entry.mac.eq_ignore_ascii_case(&binding.mac)),
+        Check::ArpConflictDetected {
+            device,
+            interface,
+            address,
+        } => trace.iter().any(|fact| {
+            &fact.device_id == device
+                && fact.kind == "arp.protection.conflict"
+                && fact
+                    .payload
+                    .get("interface")
+                    .and_then(|value| value.as_str())
+                    == Some(interface.as_str())
+                && fact
+                    .payload
+                    .get("address")
+                    .and_then(|value| value.as_str())
+                    .and_then(|value| value.parse().ok())
+                    == Some(*address)
+        }),
     }
 }
 
@@ -369,6 +497,8 @@ pub fn builtin() -> Vec<Mission> {
         include_bytes!("../missions/broken-directory.json").as_slice(),
         include_bytes!("../missions/absent-ipv6-neighbor.json").as_slice(),
         include_bytes!("../missions/standby-stp-port.json").as_slice(),
+        include_bytes!("../missions/tls-certificate.json").as_slice(),
+        include_bytes!("../missions/arp-binding-conflict.json").as_slice(),
     ]
     .into_iter()
     .map(|bytes| parse(bytes).expect("checked builtin mission"))

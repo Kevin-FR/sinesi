@@ -1,0 +1,285 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sinesi.dev/contracts/tls-classroom-event.schema.json",
+  "title": "Sinesi classroom HTTPS events",
+  "type": "object",
+  "properties": {
+    "event_schema_version": {
+      "const": 13
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "event_id": {
+      "$ref": "#/$defs/id"
+    },
+    "time_us": {
+      "$ref": "#/$defs/decimal"
+    },
+    "sequence": {
+      "$ref": "#/$defs/decimal"
+    },
+    "type": {
+      "enum": [
+        "tls.handshake.sent",
+        "tls.handshake.established",
+        "tls.certificate.accepted",
+        "tls.connection.rejected",
+        "tls.application_data",
+        "tls.alert",
+        "tls.timeout",
+        "tls.http.completed"
+      ]
+    },
+    "device_id": {
+      "$ref": "#/$defs/id"
+    },
+    "caused_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "correlation_id": {
+      "$ref": "#/$defs/id"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "socket": {
+          "$ref": "#/$defs/id"
+        },
+        "message": {
+          "enum": [
+            "client_hello",
+            "server_hello",
+            "certificate",
+            "key_exchange",
+            "finished",
+            "alert"
+          ]
+        },
+        "role": {
+          "enum": [
+            "client",
+            "server"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 253
+        },
+        "issuer": {
+          "$ref": "#/$defs/id"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resource": {
+          "type": "boolean"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8192
+        },
+        "ciphertext_base64": {
+          "type": "string",
+          "maxLength": 10924
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "event_schema_version",
+    "run_id",
+    "event_id",
+    "time_us",
+    "sequence",
+    "type",
+    "device_id",
+    "caused_by",
+    "correlation_id",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.handshake.sent"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "message"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.handshake.established"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "role"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.certificate.accepted"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "name",
+              "issuer"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.connection.rejected"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "name",
+              "reason",
+              "resource"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.application_data"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "length",
+              "ciphertext_base64"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.alert"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "code"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.timeout"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "tls.http.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "required": [
+              "socket",
+              "resource"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]{1}|1844674407370955161[0-4][0-9]{0}|18446744073709551615)$"
+    }
+  }
+}

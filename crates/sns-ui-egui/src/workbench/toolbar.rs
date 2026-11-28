@@ -30,6 +30,7 @@ impl Workbench {
                     self.mode == mode,
                     &format!("{} · {shortcut}", language.text(key)),
                     accent,
+                    mode != Mode::Simulation || !self.classroom_read_only(),
                 )
                 .clicked()
                 {
@@ -78,7 +79,9 @@ impl Workbench {
             if self.mode != Mode::Simulation {
                 let enabled = (self.editor.can_undo(), self.editor.can_redo());
                 #[cfg(not(target_arch = "wasm32"))]
-                let enabled = if self.collaboration.shared() {
+                let enabled = if self.classroom_read_only() {
+                    (false, false)
+                } else if self.collaboration.shared() {
                     (true, true)
                 } else {
                     enabled
@@ -295,12 +298,21 @@ impl Workbench {
     }
 }
 
-fn mode_tab(ui: &mut egui::Ui, selected: bool, label: &str, accent: Color32) -> egui::Response {
+fn mode_tab(
+    ui: &mut egui::Ui,
+    selected: bool,
+    label: &str,
+    accent: Color32,
+    enabled: bool,
+) -> egui::Response {
     let text = egui::RichText::new(label).size(17.).strong();
     let button = if selected {
         egui::Button::selectable(true, text.color(Color32::WHITE)).fill(accent)
     } else {
         egui::Button::selectable(false, text)
     };
-    ui.add(button.min_size(Vec2::new(0., 40.)).corner_radius(10.))
+    ui.add_enabled(
+        enabled,
+        button.min_size(Vec2::new(0., 40.)).corner_radius(10.),
+    )
 }

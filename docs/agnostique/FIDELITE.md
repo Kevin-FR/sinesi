@@ -26,7 +26,7 @@ Le [profil privé](RESEAUX_PRIVES_J5.md) précise NAT TCP/UDP/ICMP, rôles LAN/W
 
 | Comportement historique | Réalisation | Écart retenu |
 | --- | --- | --- |
-| Export SVG du schéma, retiré par Filius 2.x | **Retiré** : aucun sélecteur ne propose de SVG | Réintroduction optionnelle, non livrée (F-DOC-005). Les SVG embarqués restent des entrées de rendu. |
+| Export SVG du schéma, retiré par Filius 2.x | Retrait historique tracé par F-DOC-005. Export vectoriel Sinesi repris par F-DOC-006. | L’export utilise la scène documentaire, les symboles embarqués et les contours de glyphes. Il fonctionne dans les vues Icônes et Schéma. |
 | Image du réseau | **Actif** : PNG de la scène et de ses annotations ([F-DOC-003](EXPORTS_J7.md)) | Format unique d'image autonome. |
 | Rapport imprimable | **Actif** : PDF du schéma, des configurations et des paquets ([F-DOC-004](RAPPORTS_J7.md)) | Le schéma y est rendu par la même scène que le PNG. |
 

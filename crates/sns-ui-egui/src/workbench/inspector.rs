@@ -13,55 +13,58 @@ impl Workbench {
         if diagram != self.art.diagram {
             self.choose_representation(diagram);
         }
-        ui.add_enabled_ui(self.mode == Mode::Design, |ui| {
-            let tile = Vec2::new(
-                ((ui.available_width() - ui.spacing().item_spacing.x) / 2.)
-                    .floor()
-                    .max(64.),
-                78.,
-            );
-            let mut clicked = None;
-            ui.horizontal_wrapped(|ui| {
-                for kind in PALETTE {
-                    let response = self.palette_tile(ui, kind, tile);
-                    response.dnd_set_drag_payload(kind);
-                    if response.clicked() {
-                        clicked = Some(kind);
+        ui.add_enabled_ui(
+            self.mode == Mode::Design && !self.classroom_read_only(),
+            |ui| {
+                let tile = Vec2::new(
+                    ((ui.available_width() - ui.spacing().item_spacing.x) / 2.)
+                        .floor()
+                        .max(64.),
+                    78.,
+                );
+                let mut clicked = None;
+                ui.horizontal_wrapped(|ui| {
+                    for kind in PALETTE {
+                        let response = self.palette_tile(ui, kind, tile);
+                        response.dnd_set_drag_payload(kind);
+                        if response.clicked() {
+                            clicked = Some(kind);
+                        }
+                    }
+                });
+                if let Some(kind) = clicked {
+                    {
+                        let n = self.project().devices.len();
+                        let (x, y) = sns_topology::free_position(self.project());
+                        self.apply(Edit::AddNamed {
+                            name: format!("{} {}", kind_label(language, kind), n + 1),
+                            kind,
+                            x,
+                            y,
+                        });
+                        if let Some(d) = self.project().devices.last() {
+                            self.select(d.id.clone(), false);
+                        }
                     }
                 }
-            });
-            if let Some(kind) = clicked {
-                {
-                    let n = self.project().devices.len();
-                    let (x, y) = sns_topology::free_position(self.project());
-                    self.apply(Edit::AddNamed {
-                        name: format!("{} {}", kind_label(language, kind), n + 1),
-                        kind,
-                        x,
-                        y,
-                    });
-                    if let Some(d) = self.project().devices.last() {
-                        self.select(d.id.clone(), false);
-                    }
+                let cable = egui::Button::selectable(
+                    self.cabling,
+                    egui::RichText::new(format!("{} · C", language.text("cable_tool"))).strong(),
+                )
+                .min_size(Vec2::new(ui.available_width(), 36.));
+                if ui.add(cable).clicked() {
+                    self.cabling = !self.cabling;
+                    self.cable_notice = None;
                 }
-            }
-            let cable = egui::Button::selectable(
-                self.cabling,
-                egui::RichText::new(format!("{} · C", language.text("cable_tool"))).strong(),
-            )
-            .min_size(Vec2::new(ui.available_width(), 36.));
-            if ui.add(cable).clicked() {
-                self.cabling = !self.cabling;
-                self.cable_notice = None;
-            }
-            if !self.cabling {
-                self.cable = None;
-            }
-            if ui.button(language.text("delete_selection")).clicked() {
-                self.delete();
-            }
-            self.topology_tools(ui);
-        });
+                if !self.cabling {
+                    self.cable = None;
+                }
+                if ui.button(language.text("delete_selection")).clicked() {
+                    self.delete();
+                }
+                self.topology_tools(ui);
+            },
+        );
         ui.separator();
         ui.heading(language.text("selection"));
         let devices = self.project().devices.clone();
@@ -87,7 +90,7 @@ impl Workbench {
         }
         ui.separator();
         self.ipv4_warning_panel(ui);
-        if self.mode == Mode::Documentation {
+        if self.mode == Mode::Documentation && !self.classroom_read_only() {
             self.annotation_palette(ui);
         }
     }
@@ -116,7 +119,11 @@ impl Workbench {
                 .format("identity", &[("id", device.id.as_str())])
                 .unwrap(),
         );
+        if self.mode == Mode::Simulation && device.network.arp_policy.is_some() {
+            super::arp_ui::show_alerts(ui, language, &device.id, &self.worker.view.trace);
+        }
         self.cloud_checkbox(ui, &device, &mut config);
+        self.extended_switching_inspector(ui, &device);
         let vlan_project = self
             .project()
             .switching
@@ -134,6 +141,8 @@ impl Workbench {
             self.switch_stp_inspector(ui, &device);
         }
         let mut ipv6_valid = true;
+        let expert = self.expert();
+        let ipv6_capable = device.ipv6_capable();
         let editable = self.mode == Mode::Design && !self.worker.pending_commands();
         #[cfg(not(target_arch = "wasm32"))]
         let editable = editable && self.collaboration_has_lease(&device.id);
@@ -366,7 +375,7 @@ impl Workbench {
                         );
                     }
                 }
-                if matches!(device.kind, DeviceKind::Workstation | DeviceKind::Notebook) {
+                if ipv6_capable {
                     if self.mode == Mode::Design
                         && (self.expert()
                             || nic.ipv6.is_some()
@@ -377,10 +386,33 @@ impl Workbench {
                             language,
                             nic,
                             &mut self.ipv6_inputs,
+                            device.kind == DeviceKind::Router,
+                            expert,
+                            &mut device.network.ipv6_gateway,
                         );
                     } else {
                         super::ipv6_ui::show_interface(ui, language, nic);
+                        if self.mode == Mode::Simulation
+                            && let Some(view) = self.worker.view.ipv6_interfaces.get(&nic.id)
+                        {
+                            super::ipv6_ui::show_learned(ui, language, view);
+                        }
                     }
+                }
+            }
+            if device.kind == DeviceKind::Router
+                && device.interfaces.iter().any(|nic| nic.ipv6.is_some())
+                && expert
+            {
+                if self.mode == Mode::Design {
+                    ipv6_valid &= super::ipv6_ui::edit_router(
+                        ui,
+                        language,
+                        &mut device,
+                        &mut self.ipv6_inputs,
+                    );
+                } else {
+                    super::ipv6_ui::show_routes(ui, language, &device.network.ipv6_routes);
                 }
             }
             if !device
@@ -411,9 +443,18 @@ impl Workbench {
                     desktop::dhcp_controls(ui, language, &mut device)
                 })
                 .inner;
+            let arp_valid = !expert || self.mode != Mode::Design || {
+                let state = egui::Id::unique((
+                    "arp-policy",
+                    &device.id,
+                    self.worker.epoch,
+                    self.editor.revision(),
+                ));
+                super::arp_ui::configure(ui, language, &mut device, state)
+            };
             if ui
                 .add_enabled(
-                    dhcp_valid && ipv6_valid,
+                    dhcp_valid && ipv6_valid && arp_valid,
                     egui::Button::new(language.text("apply")),
                 )
                 .clicked()
@@ -458,6 +499,14 @@ impl Workbench {
         ui.separator();
         ui.heading(language.text("ports"));
         for nic in &device.interfaces {
+            if self
+                .project()
+                .switching
+                .as_ref()
+                .is_some_and(|config| config.router_subinterfaces.contains_key(&nic.id))
+            {
+                continue;
+            }
             let busy = self
                 .project()
                 .links

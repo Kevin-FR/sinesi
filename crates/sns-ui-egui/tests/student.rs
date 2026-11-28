@@ -21,6 +21,52 @@ fn settle(h: &mut Harness<'_, Workbench>) {
 const EXPERT_COMMANDS: [&str; 3] = ["import_filius", "runtime_menu", "export_network"];
 
 #[test]
+fn crypto_workshop_opens_from_expert_catalogue_and_executes_in_the_simulated_desktop() {
+    let mut app = Workbench::new().unwrap();
+    let l = Language::Fr;
+    app.choose_language(l);
+    app.choose_level(Level::Expert);
+    let mut h = harness(app);
+    h.run();
+    h.get_by_label(&format!("{} · F3", l.text("mode_test")))
+        .click();
+    settle(&mut h);
+    h.get_by_label(l.text("desktop")).click();
+    h.run();
+    h.get_by_label(&format!(
+        "{} · {}",
+        l.text("install"),
+        l.text("crypto_workshop")
+    ))
+    .click();
+    settle(&mut h);
+    h.get_by_label(&format!(
+        "{} · {}",
+        l.text("open"),
+        l.text("crypto_workshop")
+    ))
+    .click();
+    settle(&mut h);
+    h.get_by_label(l.text("crypto_illustrative"));
+    h.get_by_role_and_label(egui::Role::ComboBox, l.text("crypto_method"))
+        .click();
+    h.run();
+    h.get_by_label(l.text("crypto_dh_public")).click();
+    h.run();
+    h.get_by_label(l.text("crypto_apply")).click();
+    settle(&mut h);
+    assert!(h.state().trace().iter().any(|event| {
+        event.kind == "crypto.toy.applied" && event.payload["method"] == "dh_public"
+    }));
+    assert_eq!(
+        h.state().project().schema_version,
+        sns_model::J9_EXTENDED_PROJECT_VERSION
+    );
+    #[cfg(feature = "ui-snapshots")]
+    h.snapshot("j9-crypto-workshop-fr");
+}
+
+#[test]
 fn student_level_is_default_and_expert_reveals_the_same_commands_without_touching_the_project() {
     for l in Language::ALL {
         let mut app = Workbench::new().unwrap();
@@ -638,6 +684,105 @@ fn dual_stack_terminal_inspector_story_and_cache_use_the_same_ipv6_facts() {
             h.get_by_label(l.text("ipv6.neighbor_empty"));
         }
     }
+}
+
+#[test]
+fn routed_ipv6_controls_commit_and_show_the_learned_address() {
+    let mut scenario = sns_project::parse_scenario(include_bytes!(
+        "../../../fixtures/valid/ipv6-routed-scenario.json"
+    ))
+    .unwrap();
+    scenario.project.devices[0]
+        .applications
+        .push(sns_model::Application {
+            id: sns_model::Id::new("term").unwrap(),
+            kind: sns_model::Software::Terminal.id().into(),
+            config: Default::default(),
+            data: None,
+            service: None,
+        });
+    let l = Language::Fr;
+    let mut app = Workbench::from_project(scenario.project).unwrap();
+    app.choose_language(l);
+    app.choose_level(Level::Expert);
+    let mut h = harness(app);
+    let select = |h: &mut Harness<'_, Workbench>, label| {
+        h.get_by_label(&l.format("canvas_device", &[("label", label)]).unwrap())
+            .click();
+        h.run();
+    };
+    select(&mut h, "R1");
+    h.get_by_label(l.text("ipv6.forwarding"));
+    let routes = l.text("ipv6.static_routes");
+    let before = h.state().project().clone();
+    h.get_by_label(routes)
+        .set_text_value_accesskit("2001:db8:2::/64 erreur r1-transit");
+    h.run();
+    assert!(
+        h.get_by_label(l.text("apply"))
+            .accesskit_node()
+            .is_disabled()
+    );
+    assert_eq!(h.state().project(), &before);
+    h.get_by_label(routes).set_text_value_accesskit(
+        "2001:db8:2::/64 fe80::12 r1-transit\n2001:db8:3::/64 fe80::12 r1-transit",
+    );
+    h.run();
+    h.get_by_label(l.text("apply")).click_accesskit();
+    settle(&mut h);
+    assert_eq!(h.state().project().devices[1].network.ipv6_routes.len(), 2);
+
+    select(&mut h, "A");
+    h.get_by_label(l.text("ipv6.advanced")).click_accesskit();
+    h.run();
+    h.get_by_label(l.text("ipv6.link_local_manual"))
+        .set_text_value_accesskit("fe80::a");
+    h.run();
+    h.get_by_label(l.text("apply")).click_accesskit();
+    settle(&mut h);
+    assert_eq!(
+        h.state().project().devices[0].interfaces[0]
+            .ipv6_link_local()
+            .unwrap()
+            .to_string(),
+        "fe80::a"
+    );
+
+    h.key_press(egui::Key::F3);
+    settle(&mut h);
+    for _ in 0..32 {
+        if h.state()
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "ipv6.slaac.configured")
+        {
+            break;
+        }
+        h.get_by_label(l.text("step")).click_accesskit();
+        settle(&mut h);
+    }
+    h.get_by_label(l.text("ipv6.learned_gateway"));
+    h.get_by_label("2001:db8:1::ff:fe00:1/64");
+    #[cfg(feature = "ui-snapshots")]
+    {
+        let mut snapshots = egui_kittest::SnapshotResults::new();
+        h.snapshot("j9-ipv6-routed-inspector-fr");
+        snapshots.extend_harness(&mut h);
+    }
+    h.get_by_label(l.text("desktop")).click();
+    h.run();
+    h.get_by_label(&format!("{} · {}", l.text("open"), l.text("terminal")))
+        .click();
+    settle(&mut h);
+    terminal(&mut h, l, "ping -c 1 2001:db8:2::2");
+    finish_terminal_job(&mut h, l);
+    assert!(
+        h.state()
+            .trace()
+            .iter()
+            .any(|fact| fact.kind == "icmpv6.echo.reply"
+                && fact.payload["source"] == "2001:db8:2::2")
+    );
 }
 
 #[test]

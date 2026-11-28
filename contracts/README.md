@@ -5,7 +5,10 @@ Les fichiers JSON Schema Draft 2020-12 de ce dossier sont l’autorité portable
 Pour J9, [collab-message.schema.json](collab-message.schema.json) décrit les
 messages d’édition, baux et instantanés de la session locale. Le
 [profil portable](../docs/agnostique/COLLABORATION_J9.md) fixe les règles
-de révision et les bornes. Le format du projet reste indépendant de la session.
+de révision et les bornes. Le protocole 2 ajoute la lecture seule, les
+projections, les remises explicites et l’annulation sélective de la
+[classe protégée](../docs/agnostique/COLLABORATION_CLASSE_J9.md). Le format du
+projet reste indépendant de la session.
 
 | Schéma | Fixture | Portée actuelle |
 | --- | --- | --- |
@@ -171,6 +174,12 @@ Les [commandes IPv6](ipv6-command.schema.json) emploient l’API 1 et le
 et la trame structurée. Le [scénario de recette](../fixtures/valid/ipv6-scenario.json)
 est prévu pour le runner réseau 2 et la reprise en cours de résolution.
 
+Le profil 11 ajoute la configuration IPv6 seule, le transfert, les routes,
+la passerelle et les annonces. Le
+[schéma des faits IPv6 routés](ipv6-routed-event.schema.json) décrit les
+faits 13. Le [scénario IPv6 seul](../fixtures/valid/ipv6-routed-scenario.json)
+traverse deux routeurs et vérifie les réponses ICMPv6.
+
 ## Commutation J9
 
 Le profil 10 accepte aussi le champ facultatif `switching`. Les règles
@@ -178,3 +187,24 @@ sur les ports, VID, coûts et temporisations figurent dans le
 [profil de commutation](../docs/agnostique/COMMUTATION_J9.md). Le
 [contrat d’événements](switching-event.schema.json) couvre les faits VLAN
 version 12, y compris l’étiquette d’une trame et le désaccord de VLAN natif.
+
+Le profil 11 ajoute [les sous-interfaces, le pont v2, la boucle bornée et
+RSTP](../docs/agnostique/COMMUTATION_ETENDUE_J9.md). Le [contrat de
+commutation étendue](switching-extended-event.schema.json) décrit les
+faits 13, dont l’association à l’interface logique, les accords RSTP et
+les paquets entrants du pont v2.
+
+## Protocoles et exercices du profil 11
+
+Le projet `sns-educational-advanced-v2` est accepté par les schémas courants
+de scénario, journal, checkpoint et session. Les profils historiques ne
+changent pas. Les nouvelles familles de faits portent la version 13.
+
+| Schéma | Fixture ou recette | Portée |
+| --- | --- | --- |
+| [dns-advanced-event](dns-advanced-event.schema.json) | [DNS](../fixtures/valid/dns-advanced-scenario.json) | Alias, texte, recherche inverse et cache des réponses négatives |
+| [link-state-event](link-state-event.schema.json) | [Routage](../fixtures/valid/link-state-scenario.json) | Annonce, chemin et retrait des routes à état de liens |
+| [nat-advanced-command](nat-advanced-command.schema.json) · [nat-advanced-event](nat-advanced-event.schema.json) | [NAT](../fixtures/valid/nat-advanced-scenario.json) | Bouclage, pare-feu et libération à la fermeture TCP |
+| [arp-protection-event](arp-protection-event.schema.json) | [Défenses ARP](../docs/verification/J9-DEFENSE-ARP-CRYPTO.md) | Métadonnées, conflits, associations statiques et inspections |
+| [crypto-command](crypto-command.schema.json) · [crypto-event](crypto-event.schema.json) | [Atelier](../docs/verification/J9-DEFENSE-ARP-CRYPTO.md) | Opérations sur les fichiers virtuels et fait de résultat |
+| [tls-certificate](tls-certificate.schema.json) · [tls-classroom-event](tls-classroom-event.schema.json) | [HTTPS](../fixtures/valid/https-classroom-scenario.json) | Certificat pédagogique, décision de confiance et enveloppe d’échange |

@@ -258,6 +258,7 @@ fn rich_engine() -> Engine {
                 }],
                 recursive: false,
                 upstream: None,
+                negative_ttl_seconds: None,
             })),
             data: None,
         });

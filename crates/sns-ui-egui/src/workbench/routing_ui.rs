@@ -35,6 +35,7 @@ impl Workbench {
         ui.heading(l.text("routing"));
         let design = self.mode == Mode::Design;
         let mut edited = device.clone();
+        let expert = self.expert();
         let config = self
             .project()
             .lan
@@ -61,6 +62,51 @@ impl Workbench {
             {
                 self.apply(Edit::Configure(Box::new(edited.clone()), config.clone()));
                 self.draft = Some((edited.clone(), config.clone()));
+            }
+            if expert && device.kind == DeviceKind::Router {
+                let mut enabled = edited.network.link_state.is_some();
+                let mut changed = ui
+                    .checkbox(&mut enabled, l.text("link_state_enable"))
+                    .changed();
+                if changed {
+                    edited.network.link_state = enabled.then(LinkStateConfig::default);
+                }
+                if let Some(link_state) = &mut edited.network.link_state {
+                    ui.label(l.text("link_state_timers"));
+                    for nic in &device.interfaces {
+                        if nic.medium != Medium::Ethernet
+                            || !matches!(nic.ipv4, Some(Ipv4Config::Static { .. }))
+                        {
+                            continue;
+                        }
+                        let mut cost = link_state.interface_cost(&nic.id);
+                        ui.push_id(&nic.id, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                let label = ui.label(format!(
+                                    "{} · {}",
+                                    l.text("link_state_cost"),
+                                    nic.id.as_str()
+                                ));
+                                if ui
+                                    .add(egui::DragValue::new(&mut cost).range(1..=100))
+                                    .labelled_by(label.id)
+                                    .changed()
+                                {
+                                    if cost == 1 {
+                                        link_state.interface_costs.remove(&nic.id);
+                                    } else {
+                                        link_state.interface_costs.insert(nic.id.clone(), cost);
+                                    }
+                                    changed = true;
+                                }
+                            });
+                        });
+                    }
+                }
+                if changed {
+                    self.apply(Edit::Configure(Box::new(edited.clone()), config.clone()));
+                    self.draft = Some((edited.clone(), config.clone()));
+                }
             }
         });
         if self.mode == Mode::Simulation && device.network.rip {
@@ -96,7 +142,11 @@ impl Workbench {
                             "route_gateway",
                             "interface_label",
                             "route_origin",
-                            "route_metric",
+                            if device.network.link_state.is_some() {
+                                "link_state_cost"
+                            } else {
+                                "route_metric"
+                            },
                             "route_expiry",
                         ] {
                             ui.strong(l.text(key));
@@ -116,9 +166,12 @@ impl Workbench {
                                 sns_protocols::routing::Origin::Direct => "route_direct",
                                 sns_protocols::routing::Origin::Static => "route_static",
                                 sns_protocols::routing::Origin::Rip => "route_rip",
+                                sns_protocols::routing::Origin::LinkState => "route_link_state",
                                 sns_protocols::routing::Origin::Default => "route_default",
                             }));
-                            if route.metric == 16 {
+                            if route.origin == sns_protocols::routing::Origin::Rip
+                                && route.metric == 16
+                            {
                                 ui.colored_label(
                                     Color32::LIGHT_RED,
                                     format!("16 · {}", l.text("route_unreachable")),

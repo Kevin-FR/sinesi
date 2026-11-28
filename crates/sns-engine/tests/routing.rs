@@ -246,6 +246,96 @@ fn rip_deterministic_with_reordered_entities_and_step_execution() {
 }
 
 #[test]
+fn r_link_state_uses_interface_cost_reconverges_and_withdraws() {
+    let mut p = project(true);
+    promote_extended_j9(&mut p);
+    for r in p
+        .devices
+        .iter_mut()
+        .filter(|h| h.kind == DeviceKind::Router)
+    {
+        r.network.rip = false;
+        r.network.link_state = Some(LinkStateConfig {
+            interface_costs: if r.id == id("r1") {
+                [(id("r1-p2"), 12)].into()
+            } else {
+                Default::default()
+            },
+        });
+    }
+    let mut reordered = p.clone();
+    reordered.devices.reverse();
+    reordered.links.reverse();
+    for d in &mut reordered.devices {
+        d.interfaces.reverse();
+    }
+    let mut e = engine(p);
+    let mut second = engine(reordered);
+    run(&mut e, 2_000_000);
+    while second.pump(1, Some(2_000_000)).unwrap().0 > 0 {}
+    assert_eq!(e.canonical_trace(), second.canonical_trace());
+    let route = |e: &Engine| {
+        let rows = e
+            .network()
+            .routing
+            .views(e.project().device(&id("r1")).unwrap(), e.now());
+        routing::select(&rows, "192.168.30.2".parse().unwrap()).cloned()
+    };
+    let fast = route(&e).unwrap();
+    assert_eq!(fast.origin, Origin::LinkState);
+    assert_eq!(fast.interface, Some(id("r1-p1")));
+    assert_eq!(fast.metric, 2);
+    ping(&mut e, "link-state-through-r2", 64);
+    run(&mut e, 2_500_000);
+    assert!(e.trace().iter().any(|f| f.kind == "icmp.echo.reply" && f.correlation_id == id("link-state-through-r2")));
+    e = e.checkpoint().unwrap().restore().unwrap();
+
+    let loss = |e: &mut Engine, link: &str, loss_ppm| {
+        command(
+            e,
+            &format!("{link}-{loss_ppm}"),
+            Command::ConfigureLink {
+                link: id(link),
+                conditions: LinkConditions {
+                    delay_us: Decimal(1000),
+                    jitter_us: Decimal(0),
+                    loss_ppm,
+                },
+            },
+        );
+    };
+    loss(&mut e, "link-2", 1_000_000);
+    run(&mut e, 7_000_000);
+    let fallback = route(&e).unwrap();
+    assert_eq!(fallback.interface, Some(id("r1-p2")));
+    assert_eq!(fallback.metric, 12);
+    ping(&mut e, "link-state-direct", 64);
+    run(&mut e, 7_500_000);
+    assert!(
+        e.trace()
+            .iter()
+            .any(|f| f.kind == "icmp.echo.reply" && f.correlation_id == id("link-state-direct"))
+    );
+    loss(&mut e, "link-4", 1_000_000);
+    run(&mut e, 13_000_000);
+    assert!(route(&e).is_none());
+    assert!(
+        e.trace()
+            .iter()
+            .any(|f| f.kind == "link_state.route.withdrawn"
+                && f.device_id == id("r1")
+                && f.payload["route"]["network"] == "192.168.30.0")
+    );
+    loss(&mut e, "link-2", 0);
+    run(&mut e, 17_000_000);
+    assert_eq!(route(&e).unwrap().metric, 2);
+    assert_eq!(
+        e.canonical_trace(),
+        e.recording().unwrap().replay().unwrap().canonical_trace()
+    );
+}
+
+#[test]
 fn missing_route_arp_failure_and_routing_loop_have_distinct_structured_causes() {
     let mut p = project(false);
     p.devices

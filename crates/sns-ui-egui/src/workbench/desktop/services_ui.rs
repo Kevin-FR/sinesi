@@ -10,6 +10,16 @@ impl Workbench {
         software: Software,
     ) {
         let l = self.language;
+        let expert = self.expert();
+        let certificates: Vec<_> = self
+            .worker
+            .view
+            .project
+            .resources
+            .iter()
+            .filter(|resource| resource.media_type == TLS_CERTIFICATE_MEDIA_TYPE)
+            .map(|resource| resource.id.clone())
+            .collect();
         let mut fields_valid = true;
         if draft.service.is_none() {
             draft.service = self
@@ -32,23 +42,45 @@ impl Workbench {
             .max_height(310.)
             .show(ui, |ui| match draft.service.as_mut().unwrap() {
                 ServiceConfig::Dns(c) => {
-                    ui.label(l.text("dns_records_hint"));
+                    let advanced = expert || c.is_advanced();
+                    ui.label(l.text(if advanced {
+                        "dns_records_advanced_hint"
+                    } else {
+                        "dns_records_hint"
+                    }));
                     ui.checkbox(&mut c.recursive, l.text("dns_recursion"));
                     fields_valid &= optional_ip(ui, l.text("dns_upstream"), &mut c.upstream);
+                    if advanced {
+                        ui.horizontal_wrapped(|ui| {
+                            let label = ui.label(l.text("dns_negative_ttl"));
+                            let mut ttl = c.negative_ttl_seconds.unwrap_or_default();
+                            if ui
+                                .add(egui::DragValue::new(&mut ttl).range(0..=604800))
+                                .labelled_by(label.id)
+                                .changed()
+                            {
+                                c.negative_ttl_seconds = (ttl > 0).then_some(ttl);
+                            }
+                        });
+                    }
+                    let label = |kind: DnsType| {
+                        if advanced {
+                            kind.label().to_owned()
+                        } else {
+                            format!("{kind:?}")
+                        }
+                    };
                     let mut remove = None;
                     for (index, r) in c.records.iter_mut().enumerate() {
                         ui.push_id(index, |ui| {
                             ui.separator();
                             field(ui, l.text("dns_record_name"), &mut r.name);
                             egui::ComboBox::new("dns-type", l.text("dns_record_type"))
-                                .selected_text(format!("{:?}", r.record_type))
+                                .selected_text(label(r.record_type))
                                 .show_ui(ui, |ui| {
-                                    for t in [DnsType::A, DnsType::Mx, DnsType::Ns] {
-                                        ui.selectable_value(
-                                            &mut r.record_type,
-                                            t,
-                                            format!("{t:?}"),
-                                        );
+                                    let limit = if advanced { DnsType::ALL.len() } else { 3 };
+                                    for t in DnsType::ALL.into_iter().take(limit) {
+                                        ui.selectable_value(&mut r.record_type, t, label(t));
                                     }
                                 });
                             field(ui, l.text("dns_record_value"), &mut r.value);
@@ -93,6 +125,45 @@ impl Workbench {
                         ui.add(egui::DragValue::new(&mut c.port).range(1..=65535))
                             .labelled_by(label.id);
                         field(ui, l.text("http_root"), &mut c.root);
+                        if (expert && !certificates.is_empty() || c.tls.is_some())
+                            && app.extension.is_none()
+                            && !c.administration
+                        {
+                            let mut selected = c.tls.as_ref().map(|tls| tls.certificate.clone());
+                            egui::ComboBox::new("tls-certificate", l.text("tls_certificate"))
+                                .selected_text(selected.as_ref().map_or("HTTP", Id::as_str))
+                                .show_ui(ui, |ui| {
+                                    ui.selectable_value(&mut selected, None, "HTTP");
+                                    for certificate in &certificates {
+                                        ui.selectable_value(
+                                            &mut selected,
+                                            Some(certificate.clone()),
+                                            certificate.as_str(),
+                                        );
+                                    }
+                                });
+                            if selected.as_ref() != c.tls.as_ref().map(|tls| &tls.certificate) {
+                                if selected.is_some() && c.port == 80 {
+                                    c.port = 443;
+                                }
+                                if selected.is_none() && c.port == 443 {
+                                    c.port = 80;
+                                }
+                                c.tls = selected.map(|certificate| TlsServerConfig {
+                                    certificate,
+                                    private_exponent: 1,
+                                });
+                            }
+                            if let Some(tls) = &mut c.tls {
+                                ui.label(l.text("tls_warning"));
+                                let label = ui.label(l.text("tls_private_exponent"));
+                                ui.add(
+                                    egui::DragValue::new(&mut tls.private_exponent)
+                                        .range(1..=65534),
+                                )
+                                .labelled_by(label.id);
+                            }
+                        }
                         let mut form = c.form_path.clone().unwrap_or_default();
                         if field(ui, l.text("http_form_path"), &mut form).changed() {
                             c.form_path = (!form.is_empty()).then_some(form);
@@ -229,7 +300,28 @@ impl Workbench {
             }
             ui.label(l.text("http_loading"));
         }
-        ui.label(format!("HTTP {} · {}", app.browser.status, app.browser.url));
+        if let Some(tls) = &app.browser.tls {
+            ui.label(l.text("tls_warning"));
+            match tls {
+                sns_apps::TlsView::Pending => ui.label(l.text("tls_pending")),
+                sns_apps::TlsView::Established => {
+                    ui.label(format!("🔒 {}", l.text("tls_established")))
+                }
+                sns_apps::TlsView::Rejected(code) => {
+                    ui.colored_label(Color32::LIGHT_RED, l.describe_error(code))
+                }
+            };
+        }
+        ui.label(format!(
+            "{} {} · {}",
+            if app.browser.tls.is_some() {
+                "HTTPS"
+            } else {
+                "HTTP"
+            },
+            app.browser.status,
+            app.browser.url
+        ));
         if draft.web_generation != app.browser.generation {
             draft.web_generation = app.browser.generation;
             draft.web_images.clear();
