@@ -11033,8 +11033,8 @@
       "evidence": [],
       "verification": [
         {
-          "recipe": "Trunk routé, pont v2, rejet des versions incompatibles, boucle bornée et RSTP",
-          "command": "cargo test -p sns-engine --test switching -p sns-bridge --test bridge -p sns-project --test contracts -p sns-topology --test editor --locked --offline",
+          "recipe": "Trunk routé, pont v2, rejet des versions incompatibles, boucle bornée et RSTP, commandes Expert et capture Metal",
+          "command": "cargo test -p sns-engine --test switching -p sns-bridge --test bridge -p sns-project --test contracts -p sns-topology --test editor --locked --offline && env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --features ui-snapshots --test switching_extended --locked --offline",
           "result": "pass",
           "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0",
           "revision": "sha256:8202a78ab7fc96fe49bb40f8a071853b06989abe9c67c2f953e073f4c1645adc",

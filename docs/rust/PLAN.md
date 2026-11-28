@@ -682,7 +682,7 @@ Vue générée depuis [taches.json](taches.json). Les chemins sont des cibles pr
 - Exigences : [F-DOC-006](../agnostique/CATALOGUE.md#f-doc-006).
 - Prérequis : aucun.
 - Cibles : `crates/sns-render`, `crates/sns-ui-egui`, `apps/sns-web`.
-- Fichiers réalisés : `apps/sns-web/verify_workbench_chromium.mjs`, `crates/sns-render/src/assets.rs`, `crates/sns-render/src/lib.rs`, `crates/sns-render/src/png.rs`, `crates/sns-render/src/svg.rs`, `crates/sns-render/tests/svg.rs`, `crates/sns-ui-egui/src/workbench/export_ui.rs`, `crates/sns-ui-egui/src/workbench/file_export.rs`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-EXPORT-SVG.md`, `docs/verification/j9-svg-export-chromium.png`.
+- Fichiers réalisés : `apps/sns-web/verify_workbench_chromium.mjs`, `crates/sns-render/src/assets.rs`, `crates/sns-render/src/lib.rs`, `crates/sns-render/src/png.rs`, `crates/sns-render/src/svg.rs`, `crates/sns-render/tests/svg.rs`, `crates/sns-ui-egui/src/workbench/export_ui.rs`, `crates/sns-ui-egui/src/workbench/file_export.rs`, `crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png`, `docs/rust/decisions/D-025-extensions-j9.md`, `docs/verification/J9-EXPORT-SVG.md`, `docs/verification/j9-svg-export-chromium.png`.
 - Approche : D-025. Exporter la scène courante en SVG autonome dans les deux représentations.
 - Validation : implémenter les recettes de chaque exigence liée, ajouter leurs preuves dans les deux registres et vérifier les contrats communs.
 

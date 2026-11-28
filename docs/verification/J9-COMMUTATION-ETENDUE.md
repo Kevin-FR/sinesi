@@ -76,3 +76,16 @@ faits du schéma 13 et le refus des deux projets rétrogradés au profil 10.
 La CLI a aussi exécuté le triangle avec `switching = {"loop_demo": true}`
 et un ping vers `192.168.1.10` à 0 µs. La trace contient 14 transits et
 deux abandons `switch.demo_limit` pour le même identifiant de trame.
+
+## Atelier Expert
+
+Le harnais `switching_extended`, avec `ui-snapshots`, réussit ses deux
+tests sur macOS. Il active RSTP, choisit
+un port d’extrémité admissible, passe en mode démonstration, retire une
+association de sous-interface et active la configuration v2 du modem.
+Le projet sauvegardé porte les choix attendus. La capture Metal du routeur
+montre le trunk et les champs IPv4 et VLAN de l’inspecteur Expert.
+
+```sh
+SNS_SWITCHING_UI_CAPTURE=/tmp/sinesi-switching.okM5D5/router-on-stick-ui.png env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --features ui-snapshots --test switching_extended --locked --offline
+```
