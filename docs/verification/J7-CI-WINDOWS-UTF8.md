@@ -56,6 +56,23 @@ Les résultats locaux couvrent l’encodage et les octets du checkout. La
 nouvelle exécution de la matrice GitHub Actions et les recettes Windows
 interactives suivent leurs propres vérifications.
 
+## Harnais du pont réseau
+
+La matrice a franchi les contrôles Python, puis le test négatif du pont a
+atteint son délai sous Windows. Le pont écrit son salut avant de lire le
+trafic du pair. Le test fermait sa socket sans lire ce salut, avec un risque
+de réinitialisation avant que les octets puissent être contrôlés.
+Le pair de test lit maintenant le salut, attend le diagnostic du pont
+pour la version et la taille invalides, et ferme seulement son côté
+écriture pour vérifier la troncature. Les délais identifient le cas attendu.
+[Journal du job Windows](https://github.com/Kevin-FR/sinesi/actions/runs/46160877482)
+
+`cargo test -p sns-bridge --test bridge --locked --offline` passe les trois
+tests sur macOS 27.2.1 arm64. Clippy passe pour le crate. Le binaire GNU x64
+reconstruit passe les trois tests sous CrossOver 26.1.0 en série et en parallèle.
+La barrière CI poursuit désormais les autres binaires de test du workspace
+après un échec et renvoie un résultat global en échec le cas échéant.
+
 ## Fichiers modifiés
 
 - `.gitattributes`
@@ -66,4 +83,6 @@ interactives suivent leurs propres vérifications.
 - `scripts/check_png_exports.py`
 - `scripts/docs.py`
 - `scripts/inspect_filius.py`
+- `crates/sns-bridge/tests/bridge.rs`
+- `xtask/src/main.rs`
 - `docs/verification/J7-CI-WINDOWS-UTF8.md`

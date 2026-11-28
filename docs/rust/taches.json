@@ -2475,6 +2475,17 @@
             "docs/verification/j6-revalidation-functional-ui.log",
             "docs/verification/j6-revalidation-contracts.log"
           ]
+        },
+        {
+          "recipe": "R-PONT — état de fermeture déterministe dans le harnais et trois essais en boucle locale",
+          "command": "cargo test -p sns-bridge --test bridge --locked --offline; cargo clippy -p sns-bridge --all-targets --locked --offline -- -D warnings; harnais bridge x64 GNU sous CrossOver en série et en parallèle",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 avec Rust 1.95.0, puis PE GNU x64 sous CrossOver 26.1.0. Les trois essais passent dans chaque configuration ciblée.",
+          "revision": "sha256:d1c8471be321870a590dbc94afd4ec037295253397a3de8c3ea98b3a5d8553b1",
+          "artifacts": [
+            "docs/verification/J7-CI-WINDOWS-UTF8.md",
+            "crates/sns-bridge/tests/bridge.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -2496,7 +2507,9 @@
         "docs/agnostique/APPLICATIONS_J6.md",
         "docs/rust/J6.md",
         "docs/verification/J6-REVALIDATION.md",
-        "docs/verification/J6.md"
+        "docs/verification/J6.md",
+        "docs/verification/J7-CI-WINDOWS-UTF8.md",
+        "crates/sns-bridge/tests/bridge.rs"
       ]
     },
     {
@@ -4724,6 +4737,17 @@
             "docs/verification/S13-LIVRAISON-J7.md",
             ".github/workflows/packages.yml"
           ]
+        },
+        {
+          "recipe": "R-PONT — état de fermeture déterministe dans le harnais et trois essais en boucle locale",
+          "command": "cargo test -p sns-bridge --test bridge --locked --offline; cargo clippy -p sns-bridge --all-targets --locked --offline -- -D warnings; harnais bridge x64 GNU sous CrossOver en série et en parallèle",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 avec Rust 1.95.0, puis PE GNU x64 sous CrossOver 26.1.0. Les trois essais passent dans chaque configuration ciblée.",
+          "revision": "sha256:d1c8471be321870a590dbc94afd4ec037295253397a3de8c3ea98b3a5d8553b1",
+          "artifacts": [
+            "docs/verification/J7-CI-WINDOWS-UTF8.md",
+            "crates/sns-bridge/tests/bridge.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -4836,7 +4860,9 @@
         "scripts/check_png_exports.py",
         "scripts/docs.py",
         "scripts/inspect_filius.py",
-        "docs/verification/J7-CI-WINDOWS-UTF8.md"
+        "docs/verification/J7-CI-WINDOWS-UTF8.md",
+        "crates/sns-bridge/tests/bridge.rs",
+        "xtask/src/main.rs"
       ]
     },
     {

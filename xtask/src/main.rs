@@ -61,7 +61,13 @@ fn plan(task: &str) -> Result<Vec<Step>, String> {
                 "-D",
                 "warnings",
             ]));
-            steps.push(cargo(&["test", "--workspace", "--locked", "--offline"]));
+            steps.push(cargo(&[
+                "test",
+                "--workspace",
+                "--no-fail-fast",
+                "--locked",
+                "--offline",
+            ]));
             for name in ["icons", "diagram", "symbols-icons", "symbols-diagram"] {
                 let (image, metadata) = match name {
                     "icons" => (

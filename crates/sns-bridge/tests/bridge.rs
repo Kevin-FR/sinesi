@@ -3,8 +3,8 @@ use sns_bridge::{Bridge, BridgeEvent, Driver};
 use sns_engine::{Engine, Limits};
 use sns_model::*;
 use std::{
-    io::Write,
-    net::TcpStream,
+    io::{Read, Write},
+    net::{Shutdown, TcpStream},
     path::Path,
     time::{Duration, Instant},
 };
@@ -27,7 +27,8 @@ fn tick(d: &mut Driver, e: &mut Engine) {
     e.pump(128, Some(e.now() + 5000)).unwrap();
     std::thread::sleep(Duration::from_millis(5));
 }
-fn wait(timeout: u64, mut f: impl FnMut() -> bool) {
+#[track_caller]
+fn wait(timeout: u64, description: &str, mut f: impl FnMut() -> bool) {
     let until = Instant::now() + Duration::from_secs(timeout);
     while Instant::now() < until {
         if f() {
@@ -35,7 +36,7 @@ fn wait(timeout: u64, mut f: impl FnMut() -> bool) {
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    panic!("bridge test deadline");
+    panic!("bridge test deadline while waiting for {description}");
 }
 #[test]
 fn bridge_child_process() {
@@ -54,7 +55,7 @@ fn bridge_child_process() {
         },
     )
     .unwrap();
-    wait(3, || {
+    wait(3, "the child listener", || {
         tick(&mut d, &mut e);
         if let Some(v) = d.views().get(&id("modem"))
             && v.state == "bridge.listening"
@@ -64,7 +65,7 @@ fn bridge_child_process() {
         }
         false
     });
-    wait(8, || {
+    wait(8, "the parent stop signal", || {
         tick(&mut d, &mut e);
         dir.join("stop").exists()
     });
@@ -91,7 +92,9 @@ fn two_real_instances_exchange_ping_record_external_inputs_and_disconnect() {
         .spawn()
         .unwrap();
     let mut child = Child(child);
-    wait(3, || dir.path().join("endpoint").exists());
+    wait(3, "the child endpoint file", || {
+        dir.path().join("endpoint").exists()
+    });
     let endpoint = std::fs::read_to_string(dir.path().join("endpoint")).unwrap();
     let mut e = engine(false);
     let mut d = Driver::default();
@@ -104,7 +107,7 @@ fn two_real_instances_exchange_ping_record_external_inputs_and_disconnect() {
         },
     )
     .unwrap();
-    wait(3, || {
+    wait(3, "the child bridge connection", || {
         tick(&mut d, &mut e);
         d.views()
             .get(&id("modem"))
@@ -124,7 +127,7 @@ fn two_real_instances_exchange_ping_record_external_inputs_and_disconnect() {
         },
     })
     .unwrap();
-    wait(4, || {
+    wait(4, "the simulated ICMP reply", || {
         tick(&mut d, &mut e);
         e.trace().iter().any(|t| t.kind == "icmp.echo.reply")
     });
@@ -197,7 +200,7 @@ fn listening() -> (Bridge, String) {
     })
     .unwrap();
     let mut endpoint = None;
-    wait(2, || {
+    wait(2, "the modem listener", || {
         for e in b.poll() {
             if let BridgeEvent::Listening(a) = e {
                 endpoint = Some(a.to_string());
@@ -207,6 +210,37 @@ fn listening() -> (Bridge, String) {
     });
     (b, endpoint.unwrap())
 }
+
+fn expect_disconnect(bridge: &Bridge, expected: &str) {
+    wait(2, expected, || {
+        for event in bridge.poll() {
+            match event {
+                BridgeEvent::Packet(_) => panic!("received a packet while waiting for {expected}"),
+                BridgeEvent::Disconnected(code) => {
+                    assert_eq!(code, expected);
+                    return true;
+                }
+                _ => {}
+            }
+        }
+        false
+    });
+}
+
+fn check_raw_peer(expected: &str, send: impl FnOnce(&mut TcpStream)) {
+    const GREETING: &[u8] = b"SNS-BRIDGE/1\n";
+    let (bridge, endpoint) = listening();
+    let mut peer = TcpStream::connect(endpoint).unwrap();
+    peer.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    let mut received = [0; GREETING.len()];
+    peer.read_exact(&mut received).expect("read modem greeting");
+    assert_eq!(&received, GREETING);
+    // Keep the socket open while the modem examines the bytes. Closing with
+    // unread data can reset the stream before the protocol check runs.
+    send(&mut peer);
+    expect_disconnect(&bridge, expected);
+}
+
 #[test]
 fn absent_endpoint_bad_version_oversize_and_mid_frame_cut_have_explicit_states() {
     // Reserve then close a local port, making refusal deterministic on the test host.
@@ -218,40 +252,20 @@ fn absent_endpoint_bad_version_oversize_and_mid_frame_cut_have_explicit_states()
         endpoint: address.to_string(),
     })
     .unwrap();
-    wait(2, || {
-        b.poll()
-            .iter()
-            .any(|e| matches!(e,BridgeEvent::Disconnected(c)if c=="bridge.endpoint_unavailable"))
+    expect_disconnect(&b, "bridge.endpoint_unavailable");
+
+    check_raw_peer("bridge.incompatible_version", |peer| {
+        peer.write_all(b"SNS-BRIDGE/2\n").unwrap();
     });
-    for case in 0..3 {
-        let (b, endpoint) = listening();
-        let mut raw = TcpStream::connect(endpoint).unwrap();
-        if case == 0 {
-            raw.write_all(b"SNS-BRIDGE/2\n").unwrap();
-        } else {
-            raw.write_all(b"SNS-BRIDGE/1\n").unwrap();
-            if case == 1 {
-                raw.write_all(&((BRIDGE_MAX_PACKET + 1) as u32).to_be_bytes())
-                    .unwrap();
-            } else {
-                raw.write_all(&1000u32.to_be_bytes()).unwrap();
-                raw.write_all(b"{\"version\":1").unwrap();
-            }
-        }
-        drop(raw);
-        let expected = if case == 0 {
-            "bridge.incompatible_version"
-        } else if case == 1 {
-            "bridge.message_too_large"
-        } else {
-            "bridge.disconnected"
-        };
-        wait(2, || {
-            let events = b.poll();
-            assert!(!events.iter().any(|e| matches!(e, BridgeEvent::Packet(_))));
-            events
-                .iter()
-                .any(|e| matches!(e,BridgeEvent::Disconnected(c)if c==expected))
-        });
-    }
+    check_raw_peer("bridge.message_too_large", |peer| {
+        peer.write_all(b"SNS-BRIDGE/1\n").unwrap();
+        peer.write_all(&((BRIDGE_MAX_PACKET + 1) as u32).to_be_bytes())
+            .unwrap();
+    });
+    check_raw_peer("bridge.disconnected", |peer| {
+        peer.write_all(b"SNS-BRIDGE/1\n").unwrap();
+        peer.write_all(&1000u32.to_be_bytes()).unwrap();
+        peer.write_all(b"{\"version\":1").unwrap();
+        peer.shutdown(Shutdown::Write).unwrap();
+    });
 }
