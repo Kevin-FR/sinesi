@@ -127,3 +127,13 @@ par un tiret sont acceptés. L’installation et le retrait portent sur
 l’application et ses inscriptions système. Les projets et données de récupération
 restent dans leurs emplacements utilisateur. Chaque plateforme doit être
 qualifiée avec les parcours natifs de la recette.
+
+Sous Windows, un second paquet fournit le bureau et le CLI dans un dossier
+portable. L’utilisateur extrait le dossier et ouvre l’exécutable graphique.
+Le paquet ne requiert ni installation, ni inscription système. Les préférences
+et la récupération peuvent voyager avec le dossier extrait. Les projets restent
+dans le dossier d’enregistrement choisi par l’utilisateur.
+
+Sous Arch Linux x86_64, le paquet système fournit le bureau, la commande de
+terminal et l’inscription du type de projet. Le retrait préserve les projets
+et les données utilisateur.

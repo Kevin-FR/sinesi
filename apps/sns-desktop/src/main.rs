@@ -1,3 +1,8 @@
+#![cfg_attr(
+    all(windows, feature = "windows-portable"),
+    windows_subsystem = "windows"
+)]
+
 mod launch;
 use eframe::egui;
 use sns_settings::{
@@ -5,7 +10,7 @@ use sns_settings::{
     configuration::Sources,
     diagnostics::{self, Event, Journal, Logging},
 };
-use std::process::ExitCode;
+use std::{path::PathBuf, process::ExitCode};
 enum Application {
     Workbench(Box<sns_ui_egui::Workbench>),
     Prototype(Box<sns_ui_egui::prototype::SinesiUi>),
@@ -30,11 +35,8 @@ fn run() -> Result<(), String> {
             .text("launch.working_directory_failed")
             .to_owned()
     })?;
-    let prepared = launch.prepare(
-        &cwd,
-        Sources::native(),
-        sns_settings::default_session_directory(),
-    );
+    let (sources, session) = native_profile();
+    let prepared = launch.prepare(&cwd, sources, session);
     let language = prepared.configuration.effective.language;
     let (log_path, file) = if let Some(path) = &prepared.log_file {
         let protected = [
@@ -71,11 +73,37 @@ fn run() -> Result<(), String> {
     outcome
 }
 
+fn native_profile() -> (Sources, Option<PathBuf>) {
+    let mut sources = Sources::native();
+    let mut session = sns_settings::default_session_directory();
+    if let Some(profile) = portable_profile() {
+        if std::env::var_os("SINESI_SETTINGS_PATH").is_none() {
+            sources.user = Some(profile.join("settings.json"));
+        }
+        if std::env::var_os("SINESI_SESSION_DIR").is_none() {
+            session = Some(profile.join("sessions"));
+        }
+    }
+    (sources, session)
+}
+
+fn portable_profile() -> Option<PathBuf> {
+    if !cfg!(target_os = "windows") {
+        return None;
+    }
+    let executable = std::env::current_exe().ok()?;
+    let directory = executable.parent()?;
+    directory
+        .join("portable.txt")
+        .is_file()
+        .then(|| directory.join("SinesiData"))
+}
+
 fn run_prepared(
     launch: launch::Launch,
     prepared: launch::Prepared,
     journal: Journal,
-    log_path: Option<std::path::PathBuf>,
+    log_path: Option<PathBuf>,
 ) -> Result<(), String> {
     let language = prepared.configuration.effective.language;
     journal.record(Event::ConfigurationResolved);

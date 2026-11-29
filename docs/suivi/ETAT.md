@@ -1,6 +1,6 @@
 # État de reprise — Sinesi
 
-## Situation courante — 28 novembre 2026
+## Situation courante — 29 novembre 2026
 
 **J0 à J6 sont qualifiés localement. J7 reste ouvert pour la livraison native.
 La refonte élève RS-UX-J8 a ses preuves de harnais sur les trois systèmes et de
@@ -16,6 +16,63 @@ RS-EXTENSIONS-J8.** FR EN ES IT PT DE et les vues Icônes/Schéma sont conservé
 
 Les registres et leurs preuves sont l’autorité. Les résumés historiques ne ferment
 pas une exigence; [leur chronologie antérieure](ETAT-HISTORIQUE-2026-11-08.md) est conservée.
+
+## Bureau et repères visuels — 29 novembre 2026
+
+Le Bureau distingue les logiciels installés de l’offre à installer et
+explique le rôle de chaque logiciel. Le catalogue et les onglets principaux
+utilisent des pictogrammes avec libellés. Les boutons d’installation et
+d’ouverture gardent un nom accessible complet. Le test d’installation du
+Terminal par Entrée et la recette clavier à 150 % passent dans les six
+langues. [Capture et commandes de vérification](../verification/J9-REPERES-BUREAU.md)
+
+## Arch Linux x86_64 — 29 novembre 2026
+
+Le paquet `sinesi-0.1.0-1-x86_64.pkg.tar.zst` s’installe avec `pacman` dans
+un conteneur Arch rolling neuf. L’ouverture associée, le clavier à 150 %,
+la sauvegarde et le ping réussissent dans les douze cas X11. Les 61 fichiers
+d’exercice gardent leur empreinte après retrait. Le bureau rend un projet
+en Wayland sous Weston headless. La régression Debian amd64 confirme les
+douze cas sur le harnais d’accessibilité partagé. La fabrication Arch est
+configurée dans Packages. [Paquet, commandes et preuves](../verification/ARCH-LINUX.md)
+
+## Windows portable et affichage haute densité — 29 novembre 2026
+
+Le ZIP Windows x64 autonome s’extrait dans un dossier inscriptible et se
+lance par `Sinesi.exe`. Le profil et la récupération restent dans
+`SinesiData` à côté de l’exécutable. Les deux exécutables PE et les six
+empreintes de fichiers du ZIP ont été contrôlés. Le job de fabrication MSVC
+est prêt dans le workflow Packages. [Fabrication et vérification du ZIP](../verification/WINDOWS-PORTABLE.md)
+
+Sous Windows, le zoom s’adapte à une vue trop petite et retrouve la valeur
+demandée lorsque la surface s’agrandit. Le harnais simule deux densités
+système dans six langues et deux vues. Il vérifie aussi l’accès clavier
+aux préférences. `cargo xtask ui` réussit les comparaisons de référence.
+Dans le test direct du ZIP, la VM Windows est restée accessible en lecture.
+L’entrée distante et l’ouverture par l’alias Parallels n’ont pas lancé
+`Sinesi.exe`. Le maintien de la fenêtre et la taille du texte restent à
+observer dans Windows. [Journal de la tentative](../verification/WINDOWS-PORTABLE.md#tentative-douverture-directe-dans-parallels)
+[Test, commande et capture](../verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md)
+
+## Recette des paquets J9 — 28 novembre 2026
+
+Les paquets publiés sur la révision `d00409a` ont été récupérés et leurs
+empreintes vérifiées. Le parcours natif à 150 % passe dans les six langues et
+les deux vues sur macOS arm64. Le CLI livré reproduit les cinq traces J9 et
+leurs rejeux. Le job de livraison Debian amd64 passe la matrice X11 complète
+et le retrait. Les douze cas passent aussi en émulation locale sur plusieurs
+exécutions, avec des reprises ciblées et un retrait validé. Sur Windows Server
+x64, le job confirme l’association shell et le retrait du paquet. La VM
+Windows 11 ARM64 locale exécute le paquet x64 après une mise à jour le
+29 novembre. Les contrôles hors interface et l’association shell passent
+dans la VM. Les deux passages clavier s’arrêtent au premier cas, avant
+l’envoi de touches, faute d’activation de la fenêtre dans le délai du harnais.
+[Paquets, commandes, résultats et journaux](../verification/RECETTE-NATIVE-J9-2026-11-28.md)
+
+Le kit deux postes réunit les paquets livrés, les projets et la procédure.
+Les fichiers du kit ont été contrôlés par empreinte. La prochaine exécution
+sur le réseau local couvre S36, la classe protégée et le transfert S08.
+[Procédure et critères d’acceptation](../verification/J9-DEUX-POSTES.md)
 
 ## Développement des extensions J9 — 28 novembre 2026
 
@@ -47,9 +104,7 @@ la fin de l’autosauvegarde et les réponses du séquenceur avant d’examiner
 le document ou d’envoyer une transaction concurrente.
 [Paquets natifs et journaux de construction](https://github.com/Kevin-FR/sinesi/actions/runs/46173019611)
 
-La qualification en conditions réelles suit le développement. Elle couvre
-notamment les parcours natifs de livraison et la collaboration sur deux postes
-du même réseau. Les essais automatisés de transport tournent en boucle locale.
+Les essais automatisés de transport de cette tranche tournent en boucle locale.
 
 ## Préparation de la recette finale — 28 novembre 2026
 

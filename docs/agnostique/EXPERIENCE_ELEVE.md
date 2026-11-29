@@ -26,6 +26,12 @@ Commandes visibles : espaces de travail, annuler/rétablir, nouveau, ouvrir,
 enregistrer, enregistrer sous, exemples, reprise de session, langue, préférences,
 aide, choix du niveau, pages Topologie/Échanges/Tables/Bureau.
 
+Les onglets de page associent leur libellé à un pictogramme. Les mêmes
+repères servent pendant la construction et la simulation. Les commandes
+de pause, reprise, pas à pas et arrêt gardent leur nom et un symbole
+distinct. Le Bureau présente le rôle de chaque logiciel du poste avant
+son installation. [Catalogue des logiciels](HOTES_J2.md#installation-service-et-fenêtre)
+
 Commandes réservées au niveau Expert : import Filius et rapport d’import,
 exécutions (scénarios, checkpoints, rejeu, diagnostic technique), export du
 réseau, ligne détaillée d’exécution.

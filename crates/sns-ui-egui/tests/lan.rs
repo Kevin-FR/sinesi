@@ -331,13 +331,19 @@ fn six_language_desktops_terminal_history_and_persistent_document() {
         settle(&mut h);
         h.get_by_label(language.text("desktop")).click();
         h.run();
+        h.get_by_label(language.text("software_available"));
+        h.get_by_label(language.text("software_desc.terminal"));
+        h.get_by_label(language.text("software_desc.dns_server"));
         h.get_by_label(&format!(
             "{} · {}",
             language.text("install"),
             language.text("terminal")
         ))
-        .click();
+        .focus();
+        h.run();
+        h.key_press(egui::Key::Enter);
         settle(&mut h);
+        h.get_by_label(language.text("software_installed"));
         assert_eq!(
             h.state()
                 .project()
@@ -399,6 +405,25 @@ fn six_language_desktops_terminal_history_and_persistent_document() {
                 .any(|f| f.path == "/notes")
         );
     }
+}
+
+#[test]
+#[cfg(feature = "ui-snapshots")]
+fn rendered_software_catalogue_on_a_fresh_host() {
+    let l = sns_i18n::Language::Fr;
+    let mut app = Workbench::new().unwrap();
+    app.choose_language(l);
+    let mut h = Harness::builder()
+        .with_size((1440., 980.))
+        .build_ui_state(|ui, state| state.show(ui), app);
+    h.run();
+    h.get_by_label(&format!("{} · F3", l.text("mode_test")))
+        .click();
+    settle(&mut h);
+    h.get_by_label(l.text("desktop")).click();
+    h.run();
+    h.get_by_label(l.text("software_available"));
+    h.snapshot("j9-bureau-catalogue-fr");
 }
 #[test]
 fn traffic_filters_export_and_clear_preserve_immutable_trace() {

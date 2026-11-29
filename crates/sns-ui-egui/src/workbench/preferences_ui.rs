@@ -19,8 +19,111 @@ pub(super) struct PreferencesUi {
     queued: Option<Settings>,
     applied: Option<(u16, UiFont)>,
     resize_window: bool,
+    windows_display: WindowsDisplay,
     pub last_canvas_size: Option<Vec2>,
     pub follow_canvas_size: bool,
+}
+
+struct WindowsDisplay {
+    enabled: bool,
+    requested_zoom: f32,
+    applied_zoom: f32,
+    previous_zoom: f32,
+}
+
+impl Default for WindowsDisplay {
+    fn default() -> Self {
+        Self {
+            enabled: cfg!(target_os = "windows"),
+            requested_zoom: 1.,
+            applied_zoom: 1.,
+            previous_zoom: 1.,
+        }
+    }
+}
+
+impl WindowsDisplay {
+    fn apply(
+        &mut self,
+        ctx: &egui::Context,
+        display: &DisplayPreferences,
+        changed: bool,
+        resize_window: &mut bool,
+    ) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        let (monitor, maximized, minimized) = ctx.input(|i| {
+            let viewport = i.viewport();
+            (
+                viewport.monitor_size,
+                viewport.maximized,
+                viewport.minimized,
+            )
+        });
+        let Some(monitor) = monitor.filter(|size| size.x > 0. && size.y > 0. && size.is_finite())
+        else {
+            return false;
+        };
+        let zoom = ctx.zoom_factor();
+        // egui adjusts the content rectangle during a zoom change, but the
+        // raw monitor metadata still uses the preceding pass's zoom.
+        let settled = (zoom - std::mem::replace(&mut self.previous_zoom, zoom)).abs() < 0.001;
+        let client = ctx.viewport_rect().size() * zoom;
+        let monitor = monitor * zoom;
+        if changed {
+            self.requested_zoom = f32::from(display.scale_percent) / 100.;
+        } else if (zoom - self.applied_zoom).abs() >= 0.001 {
+            // egui's keyboard zoom is temporary, independent of the profile.
+            self.requested_zoom = zoom;
+        }
+        let fitted_zoom = (client / egui::vec2(640., 440.)).min_elem().max(0.8);
+        let fitted_zoom = self.requested_zoom.min(fitted_zoom);
+        let zoom_changing = (zoom - fitted_zoom).abs() >= 0.001;
+        if zoom_changing {
+            ctx.set_zoom_factor(fitted_zoom);
+            self.applied_zoom = fitted_zoom;
+        } else {
+            self.applied_zoom = zoom;
+        }
+
+        if minimized == Some(true) {
+            return true;
+        }
+        if !settled {
+            ctx.request_repaint();
+            return true;
+        }
+        if *resize_window {
+            let requested = egui::vec2(
+                f32::from(display.window_width),
+                f32::from(display.window_height),
+            );
+            // The monitor bounds include the taskbar and window decorations. Let
+            // Windows choose the actual work area when the requested client cannot fit.
+            let available = monitor - egui::vec2(24., 80.);
+            if requested.x > available.x || requested.y > available.y {
+                if maximized != Some(true) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+                }
+            } else {
+                if zoom_changing {
+                    // InnerSize uses the zoom active when the native adapter applies it.
+                    return true;
+                }
+                if maximized == Some(true) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(false));
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(requested / zoom));
+            }
+            *resize_window = false;
+        } else if maximized != Some(true)
+            && (client.x > monitor.x + 1. || client.y > monitor.y + 1.)
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
+        }
+        true
+    }
 }
 impl Workbench {
     pub fn display_preferences(&self) -> &DisplayPreferences {
@@ -154,10 +257,14 @@ impl Workbench {
         }
     }
     pub(super) fn apply_display_style(&mut self, ctx: &egui::Context) {
-        let prefs = &self.preferences_ui.display;
+        let state = &mut self.preferences_ui;
+        let prefs = &state.display;
         let key = (prefs.scale_percent, prefs.font);
-        if self.preferences_ui.applied != Some(key) {
-            ctx.set_zoom_factor(prefs.scale_percent as f32 / 100.);
+        let scale_changed = state
+            .applied
+            .is_none_or(|(scale, _)| scale != prefs.scale_percent);
+        let changed = state.applied != Some(key);
+        if changed {
             ctx.all_styles_mut(|style| {
                 for font in style.text_styles.values_mut() {
                     if font.family != egui::FontFamily::Monospace {
@@ -168,16 +275,25 @@ impl Workbench {
                     }
                 }
             });
-            self.preferences_ui.applied = Some(key);
+            state.applied = Some(key);
         }
-        if self.preferences_ui.resize_window
+        if state
+            .windows_display
+            .apply(ctx, prefs, scale_changed, &mut state.resize_window)
+        {
+            return;
+        }
+        if changed {
+            ctx.set_zoom_factor(prefs.scale_percent as f32 / 100.);
+        }
+        if state.resize_window
             && (ctx.zoom_factor() - prefs.scale_percent as f32 / 100.).abs() < 0.001
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(
                 Vec2::new(prefs.window_width as f32, prefs.window_height as f32)
                     / ctx.zoom_factor(),
             ));
-            self.preferences_ui.resize_window = false;
+            state.resize_window = false;
         }
     }
     pub(super) fn toggle_preferences(&mut self) {
@@ -496,5 +612,163 @@ fn layout_key(layout: PanelLayout) -> &'static str {
         PanelLayout::InspectorRight => "preferences_right",
         PanelLayout::InspectorLeft => "preferences_left",
         PanelLayout::Tabs => "preferences_tabs",
+    }
+}
+
+#[cfg(test)]
+mod windows_display_tests {
+    use super::*;
+    use egui_kittest::{
+        Harness,
+        kittest::{NodeT as _, Queryable as _},
+    };
+
+    fn screen_frame(
+        h: &mut Harness<'_, Workbench>,
+        dpi: f32,
+        monitor_pixels: Vec2,
+        client_pixels: Vec2,
+        maximized: bool,
+    ) {
+        let previous_scale = dpi * h.ctx.zoom_factor();
+        h.set_size(client_pixels / previous_scale);
+        let viewport = h
+            .input_mut()
+            .viewports
+            .get_mut(&egui::ViewportId::ROOT)
+            .unwrap();
+        viewport.native_pixels_per_point = Some(dpi);
+        viewport.monitor_size = Some(monitor_pixels / previous_scale);
+        viewport.maximized = Some(maximized);
+        h.step();
+    }
+
+    #[test]
+    fn windows_fits_the_client_at_high_dpi_and_restores_the_requested_zoom_with_space() {
+        for language in Language::ALL {
+            for representation in [Representation::Icons, Representation::Diagram] {
+                let mut app = Workbench::new().unwrap();
+                app.preferences_ui.windows_display.enabled = true;
+                let mut h = Harness::builder()
+                    .with_size((1000., 700.))
+                    .build_ui_state(|ui, app| app.show(ui), app);
+                let persistent = Settings::default();
+                let mut effective = persistent.clone();
+                effective.language = language;
+                effective.display.representation = representation;
+                effective.display.scale_percent = 150;
+                h.state_mut().load_startup_configuration(
+                    sns_settings::configuration::ResolvedConfiguration {
+                        effective: effective.clone(),
+                        persistent: persistent.clone(),
+                        ..Default::default()
+                    },
+                );
+
+                let monitor = egui::vec2(1280., 800.);
+                let client = egui::vec2(1250., 700.);
+                screen_frame(&mut h, 1.5, monitor, client, false);
+                let commands = &h.output().viewport_output[&egui::ViewportId::ROOT].commands;
+                assert!(commands.contains(&egui::ViewportCommand::Maximized(true)));
+                assert!(
+                    !commands
+                        .iter()
+                        .any(|cmd| matches!(cmd, egui::ViewportCommand::InnerSize(_)))
+                );
+                for _ in 0..4 {
+                    screen_frame(&mut h, 1.5, monitor, client, true);
+                }
+                let reduced = h.ctx.zoom_factor();
+                assert!((1.0..1.15).contains(&reduced), "{reduced}");
+                assert!((h.ctx.pixels_per_point() - 1.5 * reduced).abs() < 0.001);
+                assert!(
+                    h.ctx
+                        .content_rect()
+                        .contains_rect(h.get_by_label(language.text("preferences")).rect())
+                );
+                for _ in 0..4 {
+                    screen_frame(&mut h, 2., monitor, client, true);
+                }
+                assert!((h.ctx.zoom_factor() - 0.8).abs() < 0.005);
+                let test = format!("{} · F3", language.text("mode_test"));
+                assert!(
+                    h.ctx
+                        .content_rect()
+                        .contains_rect(h.get_by_label(&test).rect())
+                );
+                let preferences = language.text("preferences");
+                for _ in 0..70 {
+                    if h.get_by_label(preferences).accesskit_node().is_focused() {
+                        break;
+                    }
+                    h.key_press(egui::Key::Tab);
+                    screen_frame(&mut h, 2., monitor, client, true);
+                }
+                assert!(h.get_by_label(preferences).accesskit_node().is_focused());
+                #[cfg(feature = "ui-snapshots")]
+                if language == Language::Fr
+                    && representation == Representation::Diagram
+                    && let Some(path) = std::env::var_os("SNS_WINDOWS_DPI_CAPTURE")
+                {
+                    h.render().unwrap().save(path).unwrap();
+                }
+                h.key_press(egui::Key::Enter);
+                screen_frame(&mut h, 2., monitor, client, true);
+                assert!(h.state().preferences_ui.open);
+                h.key_press(egui::Key::Escape);
+                screen_frame(&mut h, 2., monitor, client, true);
+
+                for _ in 0..4 {
+                    screen_frame(
+                        &mut h,
+                        1.5,
+                        egui::vec2(2880., 1800.),
+                        egui::vec2(1980., 1320.),
+                        false,
+                    );
+                }
+                assert!((h.ctx.zoom_factor() - 1.5).abs() < 0.001);
+                assert_eq!(h.state().display_preferences(), &effective.display);
+                assert_eq!(h.state().preferences_ui.persistent, persistent);
+            }
+        }
+    }
+
+    #[test]
+    fn windows_preferred_client_size_is_independent_of_app_zoom() {
+        let mut app = Workbench::new().unwrap();
+        app.preferences_ui.windows_display.enabled = true;
+        let mut h = Harness::builder()
+            .with_size((1320., 880.))
+            .build_ui_state(|ui, app| app.show(ui), app);
+        let monitor = egui::vec2(2560., 1600.);
+        let client = egui::vec2(1650., 1100.);
+        for _ in 0..3 {
+            screen_frame(&mut h, 1.25, monitor, client, false);
+        }
+        assert_eq!(h.ctx.zoom_factor(), 1.);
+        h.state_mut()
+            .set_display_preferences(DisplayPreferences {
+                scale_percent: 150,
+                ..Default::default()
+            })
+            .unwrap();
+        for _ in 0..3 {
+            screen_frame(&mut h, 1.25, monitor, client, false);
+        }
+        assert_eq!(h.ctx.zoom_factor(), 1.5);
+        h.state_mut()
+            .set_display_preferences(DisplayPreferences {
+                scale_percent: 150,
+                window_width: 1040,
+                window_height: 720,
+                ..Default::default()
+            })
+            .unwrap();
+        screen_frame(&mut h, 1.25, monitor, client, false);
+        let commands = &h.output().viewport_output[&egui::ViewportId::ROOT].commands;
+        assert!(commands.contains(&egui::ViewportCommand::InnerSize(
+            egui::vec2(1040., 720.) / 1.5
+        )));
     }
 }

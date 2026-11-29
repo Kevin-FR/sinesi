@@ -109,6 +109,8 @@ J6 est qualifié localement : [profil](APPLICATIONS_J6.md), [preuves](../verific
 - Annotations, PNG, PDF, exports structurés, recherche et parcours entre couches.
 - Duplication, alignement, préférences, FR/EN/ES/IT/PT/DE, aide et exemples remis à jour.
 - Distribution sur trois OS, association de fichiers et validation d’accessibilité.
+- Édition portable Windows exécutable depuis un dossier inscriptible, sans installation.
+- Paquet Arch Linux pour le bureau et le CLI, avec inscription du format de projet.
 
 **Porte de sortie :** R-IMPORT, R-REPRISE et R-RAPPORT réussies; parcours minimum validé sur chaque OS; contrôle visuel des exports et des textes traduits; tous les écarts de conversion connus sont visibles. Un fichier importé avec extension historique n’est pas exécuté automatiquement.
 

@@ -46,7 +46,9 @@ impl Prepared {
                 f32::from(display.window_width),
                 f32::from(display.window_height),
             ])
-            .with_min_inner_size(if self.small_screen {
+            .with_min_inner_size(if cfg!(target_os = "windows") {
+                [400., 280.]
+            } else if self.small_screen {
                 [640., 480.]
             } else {
                 [840., 600.]
@@ -469,7 +471,9 @@ fn launch_uses_system_theme_updates_and_reduces_the_compact_viewport_minimum() {
         let viewport = ready.viewport();
         assert_eq!(
             viewport.min_inner_size,
-            Some(if follow_system {
+            Some(if cfg!(target_os = "windows") {
+                egui::vec2(400., 280.)
+            } else if follow_system {
                 egui::vec2(640., 480.)
             } else {
                 egui::vec2(840., 600.)

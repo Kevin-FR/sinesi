@@ -1,5 +1,6 @@
 //! Workbench chrome responsibilities.
 use super::*;
+use icons::Icon;
 
 impl Workbench {
     pub fn show(&mut self, ui: &mut egui::Ui) {
@@ -136,14 +137,22 @@ impl Workbench {
             if self.mode == Mode::Simulation {
                 self.simulation_bar(ui);
             }
-            ui.horizontal(|ui| {
-                for (page, label) in [
-                    (Page::Topology, language.text("topology")),
-                    (Page::Trace, language.text("exchanges")),
-                    (Page::Tables, language.text("tables")),
-                    (Page::Desktop, language.text("desktop")),
+            ui.horizontal_wrapped(|ui| {
+                for (page, key, icon) in [
+                    (Page::Topology, "topology", Icon::Network),
+                    (Page::Trace, "exchanges", Icon::Exchange),
+                    (Page::Tables, "tables", Icon::Table),
+                    (Page::Desktop, "desktop", Icon::Desktop),
                 ] {
-                    ui.selectable_value(&mut self.page, page, label);
+                    if ui
+                        .add(egui::Button::selectable(
+                            self.page == page,
+                            (icon.atom(), language.text(key)),
+                        ))
+                        .clicked()
+                    {
+                        self.page = page;
+                    }
                 }
             });
             if let Some(error) = self.error.as_ref().or(self.worker.view.error.as_ref()) {

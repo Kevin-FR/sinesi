@@ -6,6 +6,11 @@ Ce complément à [LAN_J1](LAN_J1.md) et [TRANSPORT_J2](TRANSPORT_J2.md) fixe le
 
 Chaque ordinateur, portable ou routeur possède ses installations, fichiers et états d’application. Le catalogue expose les 13 logiciels identifiés par F-OS-002. Terminal, explorateur, éditeur de texte, afficheur d’images, client TCP et serveur echo sont utilisables en J2. Les autres logiciels peuvent être installés comme configuration, mais leur ouverture est explicitement indisponible avec leur jalon cible. Installer un logiciel ne constitue pas une preuve du protocole futur.
 
+Le Bureau du poste distingue les logiciels installés de ceux à installer.
+Chaque fiche présente un pictogramme, le nom et une phrase qui explique
+l’usage du logiciel. Le nom accessible d’une commande indique l’action et
+le logiciel concerné, même si son libellé visible est abrégé.
+
 Une installation est unique par type et par hôte. L’identifiant d’application est stable et unique dans le document. Installation, configuration et fichiers persistent; fenêtres, connexions, journaux et tâches en cours appartiennent à la simulation. Fermer une vue conserve son service. Arrêter ou désinstaller le logiciel ferme toutes les sockets qu’il possède, y compris les sessions acceptées. Arrêter/recommencer la simulation reconstruit les états d’exécution depuis le document.
 
 Le serveur echo écoute sur un port configuré. Il accepte plusieurs clients et renvoie les octets reçus par la connexion correspondante. Le client configure cible et port, affiche endpoints et état, envoie du texte UTF-8 et conserve les octets de réponse. L’écho utilise exclusivement le transport simulé : aucune livraison directe entre logiciels. Une réception de flux peut arriver en plusieurs fragments; la concaténation doit être identique au contenu envoyé, y compris après perte et retransmission.

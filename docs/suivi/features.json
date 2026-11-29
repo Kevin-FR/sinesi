@@ -2628,7 +2628,8 @@
       "baseline": "present",
       "requirement": "Proposer terminal, explorateur, éditeur, images, pare-feu, DNS, serveur/client génériques, serveur/navigateur web, serveur/client mail et P2P.",
       "acceptance": [
-        "Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte."
+        "Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte.",
+        "Le Bureau distingue les logiciels installés et à installer, explique leur rôle, et nomme le logiciel visé par chaque action accessible."
       ],
       "component": "applications",
       "milestone": "J2",
@@ -2666,6 +2667,20 @@
             "crates/sns-ui-egui/tests/lan.rs",
             "crates/sns-project/tests/contracts.rs",
             "crates/sns-vfs/tests/files.rs"
+          ]
+        },
+        {
+          "recipe": "Bureau — rôle des logiciels, distinction par statut et installation du Terminal par Entrée",
+          "command": "cargo xtask ui; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui/AccessKit et rendu Metal, six langues et deux vues.",
+          "revision": "sha256:a40d9c79442899b71bf55e44514c6394e2589f80fb7e406997e110f09a94efd7",
+          "artifacts": [
+            "docs/verification/J9-REPERES-BUREAU.md",
+            "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/mod.rs"
           ]
         }
       ]
@@ -8196,7 +8211,8 @@
       "baseline": "experimental",
       "requirement": "Préserver le choix de jeux d’icônes et améliorer dimensions, police et disposition des fenêtres.",
       "acceptance": [
-        "Une police agrandie reste lisible et la préférence persiste sans changement de réseau."
+        "Une police agrandie reste lisible et la préférence persiste sans changement de réseau.",
+        "Sous Windows, un agrandissement de 150 % reste utilisable sur une petite surface logique et revient à la valeur demandée quand l’espace le permet, sans réécrire la préférence."
       ],
       "component": "platform",
       "milestone": "J7",
@@ -8243,6 +8259,19 @@
             "contracts/preferences.schema.json",
             "fixtures/valid/preferences-v1.json",
             "fixtures/valid/preferences-v2.json"
+          ]
+        },
+        {
+          "recipe": "Windows haute densité — largeur utilisable, navigation au clavier et zoom restauré",
+          "command": "SNS_WINDOWS_DPI_CAPTURE=/tmp/sinesi-windows-dpi-harness.png env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --lib --features ui-snapshots windows_display_tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 avec Metal, harnais egui avec densité système Windows synthétique de 150 % et 200 %, six langues et deux vues.",
+          "revision": "sha256:b1c769600ed60bbfa7cd8f8abcd0633b823423d1e090a304461726b7c28d4803",
+          "artifacts": [
+            "docs/verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md",
+            "apps/sns-desktop/src/launch.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs",
+            "crates/sns-ui-egui/src/workbench/preferences_ui.rs"
           ]
         }
       ]
@@ -8529,7 +8558,9 @@
       "baseline": "present",
       "requirement": "Distribuer une application desktop autonome et associer le format projet sur les plateformes ciblées.",
       "acceptance": [
-        "Un utilisateur ouvre un projet depuis le gestionnaire de fichiers et désinstalle sans supprimer ses projets."
+        "Un utilisateur ouvre un projet depuis le gestionnaire de fichiers et désinstalle sans supprimer ses projets.",
+        "Sous Windows, l’exécutable du ZIP portable démarre depuis un dossier extrait sans installation et utilise les préférences et sessions du dossier portable.",
+        "Sur Arch Linux x86_64, le paquet système inscrit le format projet et le retrait conserve les fichiers utilisateur."
       ],
       "component": "platform",
       "milestone": "J7",
@@ -8794,6 +8825,58 @@
             "docs/verification/S13-LIVRAISON-J7.md",
             "packaging/build.py",
             "packaging/smoke-macos.sh"
+          ]
+        },
+        {
+          "recipe": "S09/S10 partiels — association des paquets livrés et conservation des documents au retrait",
+          "command": "sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard; sh packaging/smoke-macos.sh [ZIP livré] [sortie de retrait]; gh run view 46173019611 --repo Kevin-FR/sinesi --log",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, ouverture LaunchServices ciblée et retrait local. Livraison GitHub Actions sous Debian 12 amd64 avec GIO et sous Windows Server 2025 x64 avec ShellExecute. S09 depuis l’Explorateur Windows en attente.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-macos.sh",
+            "packaging/smoke-deb.sh",
+            "packaging/smoke-windows.ps1"
+          ]
+        },
+        {
+          "recipe": "S09 partiel — ouverture du projet associé avec le paquet livré dans Windows 11",
+          "command": "Lancer-recette-Windows.cmd, puis packaging/smoke-windows.ps1 -Keyboard avec l’EXE du run 46173019611",
+          "result": "pass",
+          "environment": "Windows 11 Professionnel build 26100 ARM64 sous Parallels, binaire x64 émulé. ShellExecute sélectionne Sinesi.Project et ouvre le projet Unicode. Explorer et clavier interactif non qualifiés.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-windows.ps1"
+          ]
+        },
+        {
+          "recipe": "Distribution Windows portable — archive, profil isolé et exécution des binaires extraits",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable --bin-dir [binaires PE] --output [dossier de livraison]; unzip -t [ZIP]; python3 packaging/smoke.py --windows-portable --desktop [adaptateur CrossOver vers Sinesi.exe] --cli [adaptateur CrossOver vers sinesi-cli.exe] --exercise-dir [dossier isolé]",
+          "result": "pass",
+          "environment": "Rust 1.95.0, MinGW GCC 12 POSIX, Debian 12 arm64 sous Docker, format PE32+ x64. Contrôles d’exécution hors interface avec CrossOver 26.1.0 sur macOS arm64. Le double-clic dans l’Explorateur Windows reste à vérifier.",
+          "revision": "sha256:c9126059463f890c80c3720157998c38208cdaf982fbb6cd39ea0ce875368550",
+          "artifacts": [
+            "docs/verification/WINDOWS-PORTABLE.md",
+            "packaging/build.py",
+            "packaging/smoke.py",
+            "packaging/test_build.py",
+            ".github/workflows/packages.yml"
+          ]
+        },
+        {
+          "recipe": "Arch Linux x86_64 — installation, association GIO et conservation des fichiers au retrait",
+          "command": "makepkg -D packaging/arch; sh packaging/smoke-arch.sh [paquet livré] [sortie isolée]",
+          "result": "pass",
+          "environment": "Arch Linux rolling x86_64 en conteneur sous émulation sur macOS arm64, Pacman 7.1 et glibc 2.44. Installation neuve, 20 fichiers de paquet vérifiés, 61 fichiers d’exercice préservés après pacman -R.",
+          "revision": "sha256:a44b882f9903c3c870e46329c708b8f41a083d1c5578744b084668b728366116",
+          "artifacts": [
+            "docs/verification/ARCH-LINUX.md",
+            "packaging/arch/PKGBUILD",
+            "packaging/smoke-arch.sh",
+            "packaging/smoke-linux-accessibility.py",
+            ".github/workflows/packages.yml"
           ]
         }
       ]
@@ -9511,6 +9594,32 @@
             "docs/verification/S13-LIVRAISON-J7.md",
             "packaging/build.py",
             "packaging/smoke-macos.sh"
+          ]
+        },
+        {
+          "recipe": "S10 partiel — clavier à 150 %, sauvegarde et ping avec les paquets livrés",
+          "command": "sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard; sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard de/icons de/diagram; gh run view --job 141065448374 --repo Kevin-FR/sinesi --log; sh packaging/smoke-deb.sh [DEB livré] [sortie vierge]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, session graphique locale, 12/12. Debian 12 amd64 X11/AT-SPI en CI sur hôte x64, 12/12, et en émulation locale sur plusieurs passages, 12/12. Clavier Windows en attente de démarrage de la VM.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-macos.sh",
+            "packaging/smoke-linux-accessibility.py"
+          ]
+        },
+        {
+          "recipe": "Arch Linux x86_64 — bureau X11 au clavier à 150 % et lancement Wayland",
+          "command": "sh packaging/smoke-arch.sh [paquet livré] [sortie isolée]; dbus-run-session -- sh [preuve]/smoke-wayland.sh [sortie Wayland]",
+          "result": "pass",
+          "environment": "Arch Linux rolling x86_64 émulé, Xvfb et AT-SPI 2.62.2, 12/12 langue et vue, Ctrl+S et ICMP. Weston headless 15.0.1, projet prêt et tampon Wayland rendu.",
+          "revision": "sha256:a44b882f9903c3c870e46329c708b8f41a083d1c5578744b084668b728366116",
+          "artifacts": [
+            "docs/verification/ARCH-LINUX.md",
+            "packaging/arch/PKGBUILD",
+            "packaging/smoke-arch.sh",
+            "packaging/smoke-linux-accessibility.py",
+            ".github/workflows/packages.yml"
           ]
         }
       ]
@@ -10572,7 +10681,8 @@
       "requirement": "Nommer les espaces par l’action de l’élève (Construire, Tester, Annoter), garder F2/F3/F4 et afficher une consigne visible traduite.",
       "acceptance": [
         "R-UX-003 : les trois espaces correspondent aux modes existants au clic et au clavier, avec consigne dans les six langues.",
-        "R-UX-004 : références graphiques six langues × Icônes/Schéma."
+        "R-UX-004 : références graphiques six langues × Icônes/Schéma.",
+        "Les onglets Topologie, Échanges, Tables et Bureau et les commandes de simulation associent un pictogramme à leur libellé accessible."
       ],
       "component": "presentation",
       "milestone": "J8",
@@ -10643,6 +10753,21 @@
             "crates/sns-ui-egui/tests/snapshots/t03-classe-clavier-rapport-fr.png",
             "docs/verification/t03-rapport-page-6.png",
             "docs/verification/s32-s40-source-macos.json"
+          ]
+        },
+        {
+          "recipe": "Repères — onglets illustrés et navigation au clavier à 150 %",
+          "command": "cargo xtask ui; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui/AccessKit et rendu Metal, six langues et deux vues.",
+          "revision": "sha256:a40d9c79442899b71bf55e44514c6394e2589f80fb7e406997e110f09a94efd7",
+          "artifacts": [
+            "docs/verification/J9-REPERES-BUREAU.md",
+            "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/src/workbench/icons.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs",
+            "crates/sns-ui-egui/src/workbench/toolbar.rs"
           ]
         }
       ]

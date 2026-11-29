@@ -23,6 +23,12 @@ figer les valeurs administrateur héritées. Le profil 1 ne contient que la lang
 hérite des valeurs d’affichage de priorité inférieure. Aucun fichier n’est réécrit
 pendant sa lecture ou par le contrôle de démarrage.
 
+La distribution Windows portable utilise un dossier de données à côté de
+l’exécutable pour les préférences et les sessions. Les chemins explicitement
+fournis par l’environnement ou au lancement conservent la priorité. La
+distribution portable démarre depuis le dossier extrait sans enregistrer
+d’association de fichiers.
+
 ## Contrats et validation
 
 - [configuration](../../contracts/configuration.schema.json), version 1 : valeurs

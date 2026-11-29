@@ -1,0 +1,51 @@
+# Build from a Sinesi source checkout. SINESI_BIN_DIR can supply the two release ELF files.
+_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+pkgname=sinesi
+pkgver=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\([^"]*\)"$/\1/p' "$_root/Cargo.toml")
+pkgver=${pkgver//-/_}
+pkgrel=1
+pkgdesc='Educational network simulator'
+arch=('x86_64')
+url='https://github.com/Kevin-FR/sinesi'
+license=('MIT' 'OFL-1.1')
+depends=(
+    'glibc' 'libgcc' 'libxkbcommon' 'libxkbcommon-x11' 'wayland'
+    'libx11' 'libxcursor' 'libxi' 'libxrandr' 'vulkan-icd-loader' 'libglvnd'
+    'desktop-file-utils' 'shared-mime-info' 'hicolor-icon-theme'
+)
+optdepends=(
+    'vulkan-driver: accelerated Vulkan rendering'
+    'vulkan-swrast: software Vulkan rendering'
+    'xdg-desktop-portal: native file chooser with a desktop portal backend'
+)
+makedepends=('binutils')
+if [[ -z ${SINESI_BIN_DIR:-} ]]; then
+    makedepends+=('rustup' 'pkgconf')
+fi
+options=('!strip' '!debug' '!lto')
+
+build() {
+    if [[ -z ${SINESI_BIN_DIR:-} ]]; then
+        cd "$_root"
+        CARGO_TARGET_DIR="$srcdir/target" cargo build --locked --offline --release -p sns-desktop -p sns-cli
+    fi
+}
+
+package() {
+    local bin_dir=${SINESI_BIN_DIR:-$srcdir/target/release}
+    local binary header app_id=fr.sinesi.Sinesi
+    for binary in sns-desktop sinesi; do
+        header=$(LC_ALL=C readelf -h -l "$bin_dir/$binary") || return 1
+        if [[ $header != *'Advanced Micro Devices X86-64'* || $header != *'/lib64/ld-linux-x86-64.so.2'* ]]; then
+            printf 'Expected a Linux x86_64 GNU release binary: %s\n' "$bin_dir/$binary" >&2
+            return 1
+        fi
+        install -Dm755 "$bin_dir/$binary" "$pkgdir/usr/bin/$binary"
+    done
+    install -Dm644 "$_root/packaging/linux/$app_id.desktop" "$pkgdir/usr/share/applications/$app_id.desktop"
+    install -Dm644 "$_root/packaging/linux/$app_id.xml" "$pkgdir/usr/share/mime/packages/$app_id.xml"
+    install -Dm644 "$_root/assets/network/icon/router.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$app_id.svg"
+    install -Dm644 "$_root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$_root/assets/fonts/OFL.txt" "$pkgdir/usr/share/licenses/$pkgname/Noto-OFL.txt"
+    install -Dm644 "$_root/assets/network/provenance.json" "$pkgdir/usr/share/licenses/$pkgname/network-asset-provenance.json"
+}

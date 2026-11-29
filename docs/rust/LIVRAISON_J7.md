@@ -6,8 +6,10 @@ Les formats et critères utilisateur figurent dans le [contrat portable](../agno
 | Plateforme | Distribution | Association |
 | --- | --- | --- |
 | Debian 12 et distributions compatibles | `.deb` avec bureau et CLI, construit pour l’architecture native | MIME dédié, entrée bureau qui passe `-- %f` au lanceur |
+| Arch Linux x86_64 | `.pkg.tar.zst` avec bureau et CLI, installé par `pacman` | Même entrée bureau et même type MIME que sous Debian |
 | macOS 13 et ultérieur | `Sinesi.app` dans un ZIP, avec bureau et CLI | UTI exporté et délégation AppKit des ouvertures au binaire de bureau |
 | Windows x64 | Installateur Inno Setup par utilisateur, avec bureau et CLI | ProgID dans HKCU et commande d’ouverture avec chemin entre guillemets |
+| Windows x64 | ZIP portable avec `Sinesi.exe` et `sinesi-cli.exe` | Ouverture des projets depuis Sinesi |
 
 Le lanceur AppKit reste actif pendant la vie des fenêtres qu’il a lancées.
 Chaque document reçu est ouvert dans son propre processus Rust. Un appel en
@@ -35,7 +37,7 @@ python3 packaging/build.py --output artifacts/packages
 ```
 
 Sous Windows, utiliser `python` si le lanceur Python n’est pas nommé
-`python3`. Sous Linux, construire dans Debian 12 ou une image compatible
+`python3`. Pour le `.deb`, construire dans Debian 12 ou une image compatible
 pour conserver la cible glibc du paquet. Si Cargo utilise un autre répertoire
 de sortie, le transmettre avec `--bin-dir <répertoire>/release`. Le fabricant
 Debian vérifie le format ELF et l’architecture des deux exécutables.
@@ -45,6 +47,52 @@ Sur macOS, le ZIP local contient
 une signature ad hoc. Une distribution téléchargée exige une qualification de
 signature et de notarisation distincte. L’installateur Windows préparé ne porte
 pas de signature éditeur.
+
+## Fabriquer le paquet Arch Linux x86_64
+
+Sur Arch Linux, préparer `base-devel`, `rustup` et les dépendances déclarées
+dans `packaging/arch/PKGBUILD`. En utilisateur ordinaire, depuis le dépôt
+Sinesi, préparer le cache Cargo et lancer le fabricant Arch. [Manuel makepkg](https://man.archlinux.org/man/makepkg.8.en)
+
+```sh
+cargo fetch --locked --target x86_64-unknown-linux-gnu
+mkdir -p artifacts/packages
+makepkg --dir packaging/arch BUILDDIR="$PWD/target/archlinux" PKGDEST="$PWD/artifacts/packages"
+sudo pacman -U artifacts/packages/sinesi-*-x86_64.pkg.tar.zst
+```
+
+`SINESI_BIN_DIR` peut désigner un dossier absolu contenant les binaires GNU
+Linux x86_64 de version correspondante, déjà compilés dans un environnement
+compatible. Le PKGBUILD assemble les mêmes ressources de bureau que le `.deb`.
+Le workflow installe le paquet, contrôle les bibliothèques et exerce la même
+recette X11 avec Xvfb, AT-SPI et `vulkan-swrast` pour le rendu logiciel.
+
+## Utiliser et fabriquer le ZIP Windows portable
+
+Extrayez entièrement `Sinesi-<version>-windows-x64-portable.zip` dans un
+dossier inscriptible et ouvrez `Sinesi.exe`. Sinesi lit le marqueur
+`portable.txt` à côté de l’exécutable et place les préférences et la récupération
+de session dans `SinesiData`. L’application se lance sans installation, sans
+élévation et sans inscription d’association. Fermez-la avant de déplacer le
+dossier complet. Le programme `sinesi-cli.exe` est la commande compagnon.
+
+Sur Windows x64, le workflow compile les deux exécutables avec le runtime C
+lié statiquement. Le sous-système graphique de `Sinesi.exe` est activé par la
+feature `sns-desktop/windows-portable`.
+
+```powershell
+cargo fetch --locked
+$env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+cargo build --release --locked --offline --target x86_64-pc-windows-msvc -p sns-desktop -p sns-cli --features sns-desktop/windows-portable
+python packaging/build.py --windows-portable --bin-dir target/x86_64-pc-windows-msvc/release --output artifacts/packages
+```
+
+Le ZIP peut aussi être assemblé sur un autre OS à partir des deux exécutables
+Windows x64 déjà compilés. Le fabricant vérifie le sous-système graphique du
+bureau et inscrit dans `SHA256SUMS` les empreintes des fichiers archivés.
+Le workflow extrait ensuite le ZIP et contrôle le profil local ainsi que les
+douze combinaisons langue/vue, le rejeu et les exports PNG. Le kit de recette
+pour deux postes reste disponible via `--windows-portable-kit`.
 
 ## Qualifier
 

@@ -1,4 +1,5 @@
 //! Native projections of host applications. No application runs on the GUI thread.
+mod catalogue;
 mod crypto_ui;
 mod extensions;
 mod file_import;
@@ -239,91 +240,7 @@ impl Workbench {
         egui::ScrollArea::vertical()
             .id_salt("software-catalogue")
             .show(ui, |ui| {
-                let has_crypto = host
-                    .applications
-                    .iter()
-                    .any(|app| app.software == Software::CryptoWorkshop.id());
-                let crypto = (self.expert() || has_crypto).then_some(Software::CryptoWorkshop);
-                for software in Software::ALL.into_iter().chain(crypto) {
-                    ui.push_id(software.id(), |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.strong(l.text(software.label_key()));
-                            let installed = host
-                                .applications
-                                .iter()
-                                .find(|a| a.extension.is_none() && a.software == software.id());
-                            if let Some(app) = installed {
-                                ui.label(l.text("installed"));
-                                if ui
-                                    .add_enabled(
-                                        software.available(),
-                                        egui::Button::new(format!(
-                                            "{} · {}",
-                                            l.text("open"),
-                                            l.text(software.label_key())
-                                        )),
-                                    )
-                                    .clicked()
-                                {
-                                    self.app_command(
-                                        &host.device,
-                                        AppCommand::OpenView {
-                                            application: app.id.clone(),
-                                        },
-                                    );
-                                }
-                                if ui
-                                    .button(format!(
-                                        "{} · {}",
-                                        l.text("uninstall"),
-                                        l.text(software.label_key())
-                                    ))
-                                    .clicked()
-                                {
-                                    if self
-                                        .desktop
-                                        .drafts
-                                        .get(&(host.device.clone(), app.id.clone()))
-                                        .is_some_and(|d| d.dirty)
-                                    {
-                                        self.error = Some("application.unsaved_draft".into());
-                                    } else {
-                                        self.app_command(
-                                            &host.device,
-                                            AppCommand::Uninstall {
-                                                application: app.id.clone(),
-                                            },
-                                        );
-                                    }
-                                }
-                                ui.label(l.text(if app.running { "active" } else { "inactive" }));
-                            } else if ui
-                                .button(format!(
-                                    "{} · {}",
-                                    l.text("install"),
-                                    l.text(software.label_key())
-                                ))
-                                .clicked()
-                            {
-                                let application = self.next_application_id();
-                                self.app_command(
-                                    &host.device,
-                                    AppCommand::Install {
-                                        application,
-                                        software,
-                                    },
-                                );
-                            }
-                            if !software.available() {
-                                ui.label(format!(
-                                    "{} · J{}",
-                                    l.text("unavailable"),
-                                    software.milestone()
-                                ));
-                            }
-                        })
-                    });
-                }
+                self.software_catalogue(ui, host);
                 self.extension_software(ui, host);
                 for unknown in host
                     .applications

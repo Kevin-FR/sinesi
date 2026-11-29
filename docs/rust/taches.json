@@ -879,6 +879,20 @@
             "crates/sns-project/tests/contracts.rs",
             "crates/sns-vfs/tests/files.rs"
           ]
+        },
+        {
+          "recipe": "Bureau — rôle des logiciels, distinction par statut et installation du Terminal par Entrée",
+          "command": "cargo xtask ui; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui/AccessKit et rendu Metal, six langues et deux vues.",
+          "revision": "sha256:a40d9c79442899b71bf55e44514c6394e2589f80fb7e406997e110f09a94efd7",
+          "artifacts": [
+            "docs/verification/J9-REPERES-BUREAU.md",
+            "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/mod.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -896,7 +910,14 @@
         "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
         "crates/sns-ui-egui/src/workbench/worker.rs",
         "crates/sns-ui-egui/tests/lan.rs",
-        "fixtures/valid/hosts.json"
+        "fixtures/valid/hosts.json",
+        "docs/verification/J9-REPERES-BUREAU.md",
+        "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+        "docs/agnostique/HOTES_J2.md",
+        "docs/suivi/ETAT.md",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-i18n/locales/messages.json",
+        "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs"
       ]
     },
     {
@@ -3661,6 +3682,71 @@
             "packaging/build.py",
             "packaging/smoke-macos.sh"
           ]
+        },
+        {
+          "recipe": "S09/S10 partiels — association des paquets livrés et conservation des documents au retrait",
+          "command": "sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard; sh packaging/smoke-macos.sh [ZIP livré] [sortie de retrait]; gh run view 46173019611 --repo Kevin-FR/sinesi --log",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, ouverture LaunchServices ciblée et retrait local. Livraison GitHub Actions sous Debian 12 amd64 avec GIO et sous Windows Server 2025 x64 avec ShellExecute. S09 depuis l’Explorateur Windows en attente.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-macos.sh",
+            "packaging/smoke-deb.sh",
+            "packaging/smoke-windows.ps1"
+          ]
+        },
+        {
+          "recipe": "Windows haute densité — largeur utilisable, navigation au clavier et zoom restauré",
+          "command": "SNS_WINDOWS_DPI_CAPTURE=/tmp/sinesi-windows-dpi-harness.png env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --lib --features ui-snapshots windows_display_tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 avec Metal, harnais egui avec densité système Windows synthétique de 150 % et 200 %, six langues et deux vues.",
+          "revision": "sha256:b1c769600ed60bbfa7cd8f8abcd0633b823423d1e090a304461726b7c28d4803",
+          "artifacts": [
+            "docs/verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md",
+            "apps/sns-desktop/src/launch.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs",
+            "crates/sns-ui-egui/src/workbench/preferences_ui.rs"
+          ]
+        },
+        {
+          "recipe": "S09 partiel — ouverture du projet associé avec le paquet livré dans Windows 11",
+          "command": "Lancer-recette-Windows.cmd, puis packaging/smoke-windows.ps1 -Keyboard avec l’EXE du run 46173019611",
+          "result": "pass",
+          "environment": "Windows 11 Professionnel build 26100 ARM64 sous Parallels, binaire x64 émulé. ShellExecute sélectionne Sinesi.Project et ouvre le projet Unicode. Explorer et clavier interactif non qualifiés.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-windows.ps1"
+          ]
+        },
+        {
+          "recipe": "Distribution Windows portable — archive, profil isolé et exécution des binaires extraits",
+          "command": "python3 -m unittest discover -s packaging -p test_build.py -v; python3 packaging/build.py --windows-portable --bin-dir [binaires PE] --output [dossier de livraison]; unzip -t [ZIP]; python3 packaging/smoke.py --windows-portable --desktop [adaptateur CrossOver vers Sinesi.exe] --cli [adaptateur CrossOver vers sinesi-cli.exe] --exercise-dir [dossier isolé]",
+          "result": "pass",
+          "environment": "Rust 1.95.0, MinGW GCC 12 POSIX, Debian 12 arm64 sous Docker, format PE32+ x64. Contrôles d’exécution hors interface avec CrossOver 26.1.0 sur macOS arm64. Le double-clic dans l’Explorateur Windows reste à vérifier.",
+          "revision": "sha256:c9126059463f890c80c3720157998c38208cdaf982fbb6cd39ea0ce875368550",
+          "artifacts": [
+            "docs/verification/WINDOWS-PORTABLE.md",
+            "packaging/build.py",
+            "packaging/smoke.py",
+            "packaging/test_build.py",
+            ".github/workflows/packages.yml"
+          ]
+        },
+        {
+          "recipe": "Arch Linux x86_64 — installation, association GIO et conservation des fichiers au retrait",
+          "command": "makepkg -D packaging/arch; sh packaging/smoke-arch.sh [paquet livré] [sortie isolée]",
+          "result": "pass",
+          "environment": "Arch Linux rolling x86_64 en conteneur sous émulation sur macOS arm64, Pacman 7.1 et glibc 2.44. Installation neuve, 20 fichiers de paquet vérifiés, 61 fichiers d’exercice préservés après pacman -R.",
+          "revision": "sha256:a44b882f9903c3c870e46329c708b8f41a083d1c5578744b084668b728366116",
+          "artifacts": [
+            "docs/verification/ARCH-LINUX.md",
+            "packaging/arch/PKGBUILD",
+            "packaging/smoke-arch.sh",
+            "packaging/smoke-linux-accessibility.py",
+            ".github/workflows/packages.yml"
+          ]
         }
       ],
       "actual_paths": [
@@ -4039,7 +4125,17 @@
         "docs/verification/s32-s40-source-macos.json",
         "docs/verification/s13-paquet-compat-macos.log",
         "docs/verification/s28-r-compat-01-source.json",
-        "docs/verification/s13-clavier-natif-macos.log"
+        "docs/verification/s13-clavier-natif-macos.log",
+        "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+        "docs/verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md",
+        "docs/agnostique/ROADMAP.md",
+        "README.md",
+        "packaging/test_build.py",
+        "packaging/windows/portable.txt",
+        "docs/verification/WINDOWS-PORTABLE.md",
+        "docs/verification/ARCH-LINUX.md",
+        "packaging/arch/PKGBUILD",
+        "packaging/smoke-arch.sh"
       ]
     },
     {
@@ -4772,6 +4868,45 @@
             "packaging/build.py",
             "packaging/smoke-macos.sh"
           ]
+        },
+        {
+          "recipe": "S10 partiel — clavier à 150 %, sauvegarde et ping avec les paquets livrés",
+          "command": "sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard; sh packaging/smoke-macos.sh [ZIP livré] [sortie isolée] --keyboard de/icons de/diagram; gh run view --job 141065448374 --repo Kevin-FR/sinesi --log; sh packaging/smoke-deb.sh [DEB livré] [sortie vierge]",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, session graphique locale, 12/12. Debian 12 amd64 X11/AT-SPI en CI sur hôte x64, 12/12, et en émulation locale sur plusieurs passages, 12/12. Clavier Windows en attente de démarrage de la VM.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "packaging/smoke-macos.sh",
+            "packaging/smoke-linux-accessibility.py"
+          ]
+        },
+        {
+          "recipe": "Windows haute densité — largeur utilisable, navigation au clavier et zoom restauré",
+          "command": "SNS_WINDOWS_DPI_CAPTURE=/tmp/sinesi-windows-dpi-harness.png env -u UPDATE_SNAPSHOTS cargo test -p sns-ui-egui --lib --features ui-snapshots windows_display_tests --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 avec Metal, harnais egui avec densité système Windows synthétique de 150 % et 200 %, six langues et deux vues.",
+          "revision": "sha256:b1c769600ed60bbfa7cd8f8abcd0633b823423d1e090a304461726b7c28d4803",
+          "artifacts": [
+            "docs/verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md",
+            "apps/sns-desktop/src/launch.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs",
+            "crates/sns-ui-egui/src/workbench/preferences_ui.rs"
+          ]
+        },
+        {
+          "recipe": "Arch Linux x86_64 — bureau X11 au clavier à 150 % et lancement Wayland",
+          "command": "sh packaging/smoke-arch.sh [paquet livré] [sortie isolée]; dbus-run-session -- sh [preuve]/smoke-wayland.sh [sortie Wayland]",
+          "result": "pass",
+          "environment": "Arch Linux rolling x86_64 émulé, Xvfb et AT-SPI 2.62.2, 12/12 langue et vue, Ctrl+S et ICMP. Weston headless 15.0.1, projet prêt et tampon Wayland rendu.",
+          "revision": "sha256:a44b882f9903c3c870e46329c708b8f41a083d1c5578744b084668b728366116",
+          "artifacts": [
+            "docs/verification/ARCH-LINUX.md",
+            "packaging/arch/PKGBUILD",
+            "packaging/smoke-arch.sh",
+            "packaging/smoke-linux-accessibility.py",
+            ".github/workflows/packages.yml"
+          ]
         }
       ],
       "actual_paths": [
@@ -4886,7 +5021,15 @@
         "scripts/inspect_filius.py",
         "docs/verification/J7-CI-WINDOWS-UTF8.md",
         "crates/sns-bridge/tests/bridge.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+        "docs/verification/J7-AFFICHAGE-HAUT-DPI-WINDOWS.md",
+        "apps/sns-desktop/src/launch.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/preferences_ui.rs",
+        "docs/verification/ARCH-LINUX.md",
+        "packaging/arch/PKGBUILD",
+        "packaging/smoke-arch.sh"
       ]
     },
     {
@@ -5457,6 +5600,18 @@
             "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
             "crates/sns-engine/tests/checkpoint.rs"
           ]
+        },
+        {
+          "recipe": "S08 partiel — chargement du projet fourni et contrôle d’activation par le CLI livré",
+          "command": "codesign --verify --deep --strict [bundle]; [CLI livré] run verification-s08-cli/inactif.json --until-us 1000000; [CLI livré] run verification-s08-cli/actif.json --until-us 1000000 --trace verification-s08-cli/actif.jsonl",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, CLI du ZIP livré. Démarrage refusé avant activation, écho et événement après activation. Réception et réouverture sur le second poste en attente.",
+          "revision": "d00409a21b5683ff9b8115cc34a0e542d1f5b64e",
+          "artifacts": [
+            "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+            "docs/verification/J9-DEUX-POSTES.md",
+            "docs/verification/WINDOWS-DEUX-PC.md"
+          ]
         }
       ],
       "actual_paths": [
@@ -5579,7 +5734,9 @@
         "docs/verification/S14-EXTENSIONS-TCP.md",
         "crates/sns-ui-egui/tests/snapshots/j8-extensions-templates-fr.png",
         "crates/sns-engine/tests/checkpoint.rs",
-        "docs/rust/decisions/D-024-portage-extensions-tcp.md"
+        "docs/rust/decisions/D-024-portage-extensions-tcp.md",
+        "docs/verification/RECETTE-NATIVE-J9-2026-11-28.md",
+        "docs/verification/J9-DEUX-POSTES.md"
       ]
     },
     {
@@ -5865,6 +6022,21 @@
             "docs/verification/J8-RELECTURE-TRAJET.md",
             "crates/sns-ui-egui/tests/student.rs"
           ]
+        },
+        {
+          "recipe": "Repères — onglets illustrés et navigation au clavier à 150 %",
+          "command": "cargo xtask ui; cargo clippy -p sns-ui-egui --all-targets --features ui-snapshots --locked --offline -- -D warnings",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui/AccessKit et rendu Metal, six langues et deux vues.",
+          "revision": "sha256:a40d9c79442899b71bf55e44514c6394e2589f80fb7e406997e110f09a94efd7",
+          "artifacts": [
+            "docs/verification/J9-REPERES-BUREAU.md",
+            "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+            "crates/sns-ui-egui/tests/lan.rs",
+            "crates/sns-ui-egui/src/workbench/icons.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs",
+            "crates/sns-ui-egui/src/workbench/toolbar.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -6049,7 +6221,10 @@
         "docs/verification/J8-RELECTURE-TRAJET.md",
         "docs/verification/j8-relecture-differences.txt",
         "docs/verification/j8-relecture-trajet-macos.log",
-        "docs/suivi/ETAT.md"
+        "docs/suivi/ETAT.md",
+        "docs/verification/J9-REPERES-BUREAU.md",
+        "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
+        "crates/sns-ui-egui/src/workbench/icons.rs"
       ]
     },
     {
@@ -6963,7 +7138,8 @@
         "docs/rust/SPRINTS.md",
         "docs/suivi/ETAT.md",
         "packaging/test_build.py",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "docs/verification/J9-DEUX-POSTES.md"
       ]
     },
     {
@@ -7403,7 +7579,9 @@
         "docs/rust/DEPENDANCES.md",
         "docs/rust/decisions/D-025-extensions-j9.md",
         "docs/verification/J9-COLLABORATION-CLASSE.md",
-        "fixtures/valid/collaboration-intentions.json"
+        "fixtures/valid/collaboration-intentions.json",
+        "docs/verification/J9-DEUX-POSTES.md",
+        "docs/suivi/ETAT.md"
       ]
     },
     {

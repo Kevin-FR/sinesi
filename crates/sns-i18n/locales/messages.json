@@ -1111,6 +1111,134 @@
     "pt": "Fechar vista",
     "de": "Ansicht schließen"
   },
+  "software_installed": {
+    "fr": "Logiciels installés",
+    "en": "Installed software",
+    "es": "Software instalado",
+    "it": "Software installato",
+    "pt": "Software instalado",
+    "de": "Installierte Software"
+  },
+  "software_available": {
+    "fr": "Logiciels à installer",
+    "en": "Available to install",
+    "es": "Software disponible",
+    "it": "Software da installare",
+    "pt": "Software disponível",
+    "de": "Software zum Installieren"
+  },
+  "software_desc.terminal": {
+    "fr": "Lance des commandes comme ping pour tester le réseau.",
+    "en": "Run commands like ping to test the network.",
+    "es": "Ejecuta comandos como ping para probar la red.",
+    "it": "Esegui comandi come ping per verificare la rete.",
+    "pt": "Executa comandos como ping para testar a rede.",
+    "de": "Teste das Netzwerk mit Befehlen wie ping."
+  },
+  "software_desc.file_explorer": {
+    "fr": "Parcours les dossiers et les fichiers de ce poste simulé.",
+    "en": "Browse folders and files on this simulated computer.",
+    "es": "Explora las carpetas y los archivos de este equipo simulado.",
+    "it": "Esplora le cartelle e i file di questo computer simulato.",
+    "pt": "Explora as pastas e os ficheiros deste computador simulado.",
+    "de": "Durchsuche die Ordner und Dateien dieses simulierten Rechners."
+  },
+  "software_desc.text_editor": {
+    "fr": "Crée et modifie des fichiers texte sur ce poste.",
+    "en": "Create and edit text files on this computer.",
+    "es": "Crea y edita archivos de texto en este equipo.",
+    "it": "Crea e modifica file di testo su questo computer.",
+    "pt": "Cria e edita ficheiros de texto neste computador.",
+    "de": "Erstelle und bearbeite Textdateien auf diesem Rechner."
+  },
+  "software_desc.image_viewer": {
+    "fr": "Affiche les images enregistrées sur ce poste.",
+    "en": "View images saved on this computer.",
+    "es": "Muestra las imágenes guardadas en este equipo.",
+    "it": "Visualizza le immagini salvate su questo computer.",
+    "pt": "Vê as imagens guardadas neste computador.",
+    "de": "Zeige Bilder an, die auf diesem Rechner gespeichert sind."
+  },
+  "software_desc.firewall": {
+    "fr": "Autorise ou bloque les échanges selon les règles du poste.",
+    "en": "Allow or block traffic according to this computer’s rules.",
+    "es": "Permite o bloquea el tráfico según las reglas del equipo.",
+    "it": "Consenti o blocca il traffico secondo le regole del computer.",
+    "pt": "Permite ou bloqueia o tráfego conforme as regras do computador.",
+    "de": "Erlaube oder blockiere Verkehr nach den Regeln dieses Rechners."
+  },
+  "software_desc.dns_server": {
+    "fr": "Associe un nom de domaine à une adresse IP.",
+    "en": "Match a domain name to an IP address.",
+    "es": "Asocia un nombre de dominio con una dirección IP.",
+    "it": "Associa un nome di dominio a un indirizzo IP.",
+    "pt": "Associa um nome de domínio a um endereço IP.",
+    "de": "Ordne einem Domainnamen eine IP-Adresse zu."
+  },
+  "software_desc.tcp_server": {
+    "fr": "Renvoie au client TCP le texte qu’il lui envoie.",
+    "en": "Send received text back to the TCP client.",
+    "es": "Devuelve al cliente TCP el texto que envía.",
+    "it": "Restituisce al client TCP il testo ricevuto.",
+    "pt": "Devolve ao cliente TCP o texto recebido.",
+    "de": "Sendet empfangenen Text an den TCP-Client zurück."
+  },
+  "software_desc.tcp_client": {
+    "fr": "Se connecte à un serveur TCP pour échanger du texte.",
+    "en": "Connect to a TCP server to exchange text.",
+    "es": "Se conecta a un servidor TCP para intercambiar texto.",
+    "it": "Si connette a un server TCP per scambiare testo.",
+    "pt": "Liga-se a um servidor TCP para trocar texto.",
+    "de": "Verbindet sich zum Textaustausch mit einem TCP-Server."
+  },
+  "software_desc.web_server": {
+    "fr": "Met des pages à disposition sur le réseau simulé.",
+    "en": "Make pages available on the simulated network.",
+    "es": "Publica páginas en la red simulada.",
+    "it": "Rende disponibili le pagine nella rete simulata.",
+    "pt": "Disponibiliza páginas na rede simulada.",
+    "de": "Stellt Seiten im simulierten Netzwerk bereit."
+  },
+  "software_desc.web_browser": {
+    "fr": "Ouvre les pages des serveurs web du réseau simulé.",
+    "en": "Open pages from web servers on the simulated network.",
+    "es": "Abre páginas de los servidores web de la red simulada.",
+    "it": "Apre le pagine dei server web della rete simulata.",
+    "pt": "Abre páginas dos servidores web da rede simulada.",
+    "de": "Öffnet Seiten von Webservern im simulierten Netzwerk."
+  },
+  "software_desc.mail_server": {
+    "fr": "Stocke les messages des boîtes mail et les distribue.",
+    "en": "Store and deliver messages for mailboxes.",
+    "es": "Almacena y distribuye mensajes de los buzones.",
+    "it": "Conserva e recapita i messaggi delle caselle di posta.",
+    "pt": "Guarda e entrega mensagens nas caixas de correio.",
+    "de": "Speichert und verteilt Nachrichten für Postfächer."
+  },
+  "software_desc.mail_client": {
+    "fr": "Écris, envoie et relève les messages de ta boîte mail.",
+    "en": "Write, send, and retrieve messages from your mailbox.",
+    "es": "Escribe, envía y recibe mensajes de tu buzón.",
+    "it": "Scrivi, invia e scarica i messaggi della tua casella.",
+    "pt": "Escreve, envia e recebe mensagens na tua caixa de correio.",
+    "de": "Schreibe, sende und empfange Nachrichten in deinem Postfach."
+  },
+  "software_desc.p2p": {
+    "fr": "Partage des fichiers directement entre des postes.",
+    "en": "Share files directly between computers.",
+    "es": "Comparte archivos directamente entre equipos.",
+    "it": "Condividi file direttamente tra computer.",
+    "pt": "Partilha ficheiros diretamente entre computadores.",
+    "de": "Teile Dateien direkt zwischen Rechnern."
+  },
+  "software_desc.crypto_workshop": {
+    "fr": "Explore le chiffrement et la signature sur des exemples.",
+    "en": "Explore encryption and signatures with examples.",
+    "es": "Explora el cifrado y las firmas con ejemplos.",
+    "it": "Esplora cifratura e firme con alcuni esempi.",
+    "pt": "Explora a cifragem e as assinaturas com exemplos.",
+    "de": "Lerne Verschlüsselung und Signaturen anhand von Beispielen kennen."
+  },
   "software": {
     "fr": "Logiciels",
     "en": "Software",

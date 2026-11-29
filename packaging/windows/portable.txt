@@ -1,0 +1,17 @@
+Sinesi portable pour Windows x64
+
+Extrayez tout le ZIP dans un dossier où vous pouvez écrire, puis ouvrez Sinesi.exe.
+Gardez ce fichier portable.txt à côté de Sinesi.exe. Les préférences et la
+récupération de session sont stockées dans SinesiData, à côté de Sinesi.exe.
+Ouvrez vos projets depuis Sinesi et enregistrez-les à l’emplacement de votre choix.
+Pour déplacer Sinesi, fermez l’application puis copiez le dossier complet.
+sinesi-cli.exe sert à utiliser Sinesi en ligne de commande.
+
+Sinesi portable for Windows x64
+
+Extract the entire ZIP to a writable folder, then open Sinesi.exe.
+Keep this portable.txt file next to Sinesi.exe. Settings and session recovery
+are stored in SinesiData next to Sinesi.exe.
+Open projects from Sinesi and save them wherever you want.
+To move Sinesi, close the application and copy the entire folder.
+Use sinesi-cli.exe to run Sinesi from the command line.

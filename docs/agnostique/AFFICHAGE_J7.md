@@ -13,13 +13,17 @@ le projet, l’exécution et les réglages d’une vue récupérée restent dist
   elle est indépendante du zoom du réseau et de la vitesse de simulation. La fonte
   de document embarquée est disponible hors ligne, avec repli pour les symboles;
   le texte technique à chasse fixe garde sa famille dédiée.
+- Sous Windows, une petite surface logique peut limiter temporairement
+  l’agrandissement de l’interface. La préférence est conservée et son
+  agrandissement complet revient quand l’espace le permet.
 - Les vues Icônes et Schéma restent disponibles. Leur choix devient la préférence
   par défaut; une vue de session récupérée peut temporairement choisir l’autre.
 - L’inspecteur peut se trouver à droite, à gauche ou dans des onglets. Une largeur
   insuffisante active automatiquement les onglets Réseau/Outils/Inspecteur. Les
   panneaux défilent et le réseau est recadré lors d’un changement d’affichage.
   Le zoom réseau reste disponible pour lire ses libellés après un cadrage global.
-- Les dimensions choisies pour la fenêtre principale sont réappliquées. Les
+- Les dimensions choisies pour la fenêtre principale sont réappliquées. Sous
+  Windows, elles sont ajustées à l’espace disponible en cas de débordement. Les
   fenêtres d’applications peuvent être agrandies et centrées à leur ouverture.
   Position et taille de l’aide et des applications sont mémorisées après interaction,
   par catégorie de logiciel. Elles sont contraintes à l’espace disponible sur le
@@ -62,6 +66,9 @@ les préférences ne peuvent pas écraser le projet ouvert ni la récupération.
    mémorisée et adaptée; terminal utilisable à 200 %.
 4. Charger les fixtures 1 et 2 puis des variantes invalides : original intact;
    une sauvegarde invalide conserve la destination précédente.
+5. Ouvrir un profil à 150 % sur une petite surface logique Windows, puis sur
+   une surface plus grande. Les commandes principales restent atteignables et
+   le profil conserve son réglage.
 
 Ce profil ne définit pas encore la priorité entre paramètres administrateur,
 utilisateur et ligne de commande (F-CFG-004), ni les associations de fichiers ou la

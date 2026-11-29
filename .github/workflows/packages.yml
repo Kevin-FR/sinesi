@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - '.github/workflows/packages.yml'
+      - 'apps/sns-desktop/Cargo.toml'
+      - 'apps/sns-desktop/src/main.rs'
       - 'packaging/**'
   workflow_dispatch:
     inputs:
@@ -41,6 +43,34 @@ jobs:
         with:
           name: Sinesi-linux-amd64
           path: artifacts/packages/
+          if-no-files-found: error
+  archlinux:
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    steps:
+      - name: Install Arch build and exercise tools
+        run: >-
+          pacman -Syu --noconfirm --needed base-devel git rustup python-atspi openbox
+          xorg-server-xvfb xorg-xauth xdotool vulkan-swrast
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build the Arch Linux x86_64 package
+        shell: bash
+        run: |
+          useradd --create-home sinesi-build
+          stage=$(mktemp -d)
+          chown sinesi-build "$stage"
+          makepkg_args=(--dir "$PWD/packaging/arch" "BUILDDIR=$stage" "SRCDEST=$stage" "PKGDEST=$stage")
+          metadata=$(runuser -u sinesi-build -- makepkg "${makepkg_args[@]}" --printsrcinfo)
+          mapfile -t dependencies < <(awk '$1 == "depends" { print $3 }' <<< "$metadata")
+          pacman -S --noconfirm --needed "${dependencies[@]}"
+          runuser -u sinesi-build -- cargo fetch --locked --target x86_64-unknown-linux-gnu
+          runuser -u sinesi-build -- makepkg "${makepkg_args[@]}" --noconfirm
+          install -Dm644 -t artifacts/packages "$stage"/sinesi-*.pkg.tar.zst
+      - run: sh packaging/smoke-arch.sh artifacts/packages/sinesi-*.pkg.tar.zst artifacts/archlinux-exercise
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: Sinesi-archlinux-x86_64
+          path: artifacts/packages/*.pkg.tar.zst
           if-no-files-found: error
   macos:
     runs-on: macos-15
@@ -104,4 +134,29 @@ jobs:
         with:
           name: Sinesi-windows-x64
           path: artifacts/packages/
+          if-no-files-found: error
+  windows-portable:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cargo fetch --locked --target x86_64-pc-windows-msvc
+      - name: Build the Windows x64 portable ZIP
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: '-C target-feature=+crt-static'
+        run: |
+          cargo build --release --locked --offline --target x86_64-pc-windows-msvc -p sns-desktop -p sns-cli --features sns-desktop/windows-portable
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python packaging/build.py --windows-portable --bin-dir target/x86_64-pc-windows-msvc/release --output artifacts/packages
+      - name: Verify the extracted portable application
+        run: |
+          $package = (Get-ChildItem artifacts/packages/Sinesi-*-windows-x64-portable.zip).FullName
+          python -m zipfile -t $package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $extracted = 'artifacts/Sinesi portable'
+          Expand-Archive -LiteralPath $package -DestinationPath $extracted
+          python packaging/smoke.py --windows-portable --desktop "$extracted/Sinesi.exe" --cli "$extracted/sinesi-cli.exe" --exercise-dir artifacts/portable-smoke
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: Sinesi-windows-x64-portable
+          path: artifacts/packages/Sinesi-*-windows-x64-portable.zip
           if-no-files-found: error

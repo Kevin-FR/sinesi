@@ -6,6 +6,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+windows-portable = []
+
 [dependencies]
 sns-model.workspace = true
 sns-settings.workspace = true

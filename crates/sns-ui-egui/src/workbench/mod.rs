@@ -16,6 +16,7 @@ mod file_export;
 mod help_ui;
 #[cfg(target_arch = "wasm32")]
 mod host_browser;
+mod icons;
 mod inspector;
 mod ipv6_ui;
 mod trace_table;

@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--desktop", type=Path, required=True)
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--exercise-dir", type=Path, required=True)
+    parser.add_argument("--windows-portable", action="store_true")
     args = parser.parse_args()
     workspace = args.exercise_dir.resolve()
     workspace.mkdir(parents=True)
@@ -24,12 +25,55 @@ def main():
         "SINESI_SESSION_DIR": str(workspace / "sessions"),
     }
 
-    def run(*command):
-        result = subprocess.run(command, cwd=workspace, env=environment,
-                                capture_output=True, encoding="utf-8", timeout=60)
+    def execute(command, env=environment):
+        return subprocess.run(command, cwd=workspace, env=env,
+                              capture_output=True, encoding="utf-8", timeout=60)
+
+    def run(*command, env=environment):
+        result = execute(command, env)
         if result.returncode:
             raise SystemExit(f"{command[0]} failed ({result.returncode}): {result.stderr.strip()}")
         return result.stdout
+
+    if args.windows_portable:
+        profile = desktop.parent / "SinesiData"
+        native_profile = workspace / "native" / "Sinesi"
+        for directory, language in ((profile, "it"), (native_profile, "de")):
+            directory.mkdir(parents=True)
+            (directory / "settings.json").write_text(
+                json.dumps({"settings_version": 1, "language": language}), encoding="utf-8"
+            )
+        portable_env = {
+            **environment,
+            "APPDATA": str(native_profile.parent),
+            "LOCALAPPDATA": str(native_profile.parent),
+            "PROGRAMDATA": str(workspace / "machine"),
+        }
+        for key in ("SINESI_SETTINGS_PATH", "SINESI_SESSION_DIR", "SINESI_ADMIN_CONFIG"):
+            portable_env.pop(key, None)
+        session = profile / "sessions"
+        session.mkdir()
+        log_path = session / "protected.jsonl"
+        probe = (desktop, "--check-config", "--language", "en", "--log-file", str(log_path))
+        report = json.loads(run(desktop, "--check-config", env=portable_env))
+        assert report["configuration"]["effective"]["language"] == "it"
+        settings_path = environment["SINESI_SETTINGS_PATH"]
+        Path(settings_path).write_text(
+            json.dumps({"settings_version": 1, "language": "en"}), encoding="utf-8"
+        )
+        explicit_env = {**portable_env, "SINESI_SETTINGS_PATH": settings_path}
+        report = json.loads(run(desktop, "--check-config", env=explicit_env))
+        assert report["configuration"]["effective"]["language"] == "en"
+        report = json.loads(run(desktop, "--check-config", "--settings",
+                                str(native_profile / "settings.json"), env=explicit_env))
+        assert report["configuration"]["effective"]["language"] == "de"
+        protected = execute(probe, portable_env)
+        assert protected.returncode == 1, protected
+        assert "This path is reserved for another application file." in protected.stderr
+        assert not log_path.exists()
+        run(*probe, "--session-dir", str(workspace / "sessions"), env=portable_env)
+        assert log_path.is_file()
+        print("OK — portable preferences and session beside the executable from another working directory")
 
     project = workspace / "- réseau de classe.sinesi"
     original = ROOT / "fixtures/legacy/lan.fls"

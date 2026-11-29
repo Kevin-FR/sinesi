@@ -11,6 +11,22 @@ qualifiés localement. Le [rapport PDF](docs/verification/J7-RAPPORT.md) couvre 
 schéma, les configurations et les paquets enregistrés par MAC, en six langues et
 dans les deux vues. Import complet, configuration et livraison restent ouverts.
 
+## Utiliser Sinesi sous Windows sans installation
+
+Dans les artefacts du workflow **Packages**, choisir
+`Sinesi-<version>-windows-x64-portable.zip`. Extraire le ZIP dans un dossier
+inscriptible et ouvrir `Sinesi.exe`. Le dossier `SinesiData` à côté de
+l’exécutable conserve les préférences et les sessions de récupération. Pour
+emporter ces données avec le logiciel, déplacer le dossier extrait en entier.
+Les projets s’ouvrent depuis **Ouvrir…** dans Sinesi.
+
+## Installer Sinesi sous Arch Linux
+
+Télécharger le paquet `sinesi-<version>-<révision>-x86_64.pkg.tar.zst`, puis
+l’installer avec `sudo pacman -U` en passant le chemin de ce fichier. Ouvrir
+**Sinesi** depuis le menu des applications. La commande `sinesi` est disponible
+dans le terminal. [Paquet et vérifications Arch Linux](docs/verification/ARCH-LINUX.md)
+
 ## Lancer le socle
 
 Le toolchain Rust 1.95.0 est défini dans `rust-toolchain.toml` et les dépendances dans `Cargo.lock`.

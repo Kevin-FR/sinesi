@@ -17,6 +17,11 @@ ROOT = PACKAGING.parent
 PROJECT_MIME = "application/vnd.sinesi.project+json"
 PROJECT_UTI = "fr.sinesi.project"
 APP_ID = "fr.sinesi.Sinesi"
+WINDOWS_NOTICES = {
+    "LICENSE": ROOT / "LICENSE",
+    "Noto-OFL.txt": ROOT / "assets/fonts/OFL.txt",
+    "network-asset-provenance.json": ROOT / "assets/network/provenance.json",
+}
 
 
 def run(*args):
@@ -114,19 +119,21 @@ def macos(bin_dir, stage, destination, version, arch):
     run("ditto", "-c", "-k", "--keepParent", app, destination)
 
 
-def windows_x64_binaries(bin_dir):
+def windows_x64_binaries(bin_dir, *, gui_desktop=False):
     binaries = [bin_dir / name for name in ("sns-desktop.exe", "sinesi.exe")]
     for binary in binaries:
         with binary.open("rb") as stream:
             dos = stream.read(64)
             if len(dos) == 64 and dos[:2] == b"MZ":
                 stream.seek(int.from_bytes(dos[60:64], "little"))
-                pe = stream.read(26)
+                pe = stream.read(94)
             else:
                 pe = b""
         machine = int.from_bytes(pe[4:6], "little")
         if pe[:4] != b"PE\0\0" or machine != 0x8664 or pe[24:26] != b"\x0b\x02":
             raise SystemExit(f"Expected a Windows x64 PE32+ binary: {binary}")
+        if gui_desktop and binary.name == "sns-desktop.exe" and pe[92:94] != b"\x02\x00":
+            raise SystemExit(f"Expected a Windows GUI binary built with sns-desktop/windows-portable: {binary}")
     return binaries
 
 
@@ -141,17 +148,7 @@ def windows(bin_dir, stage, destination, version, _arch):
     shutil.move(stage / f"Sinesi-{version}-windows-x64.exe", destination)
 
 
-def windows_portable_kit(bin_dir, destination, extension_project):
-    files = {binary.name: binary for binary in windows_x64_binaries(bin_dir)}
-    files.update({
-        "Lancer-Sinesi.cmd": PACKAGING / "windows/Lancer-Sinesi.cmd",
-        "LISEZ-MOI.txt": PACKAGING / "windows/LISEZ-MOI-DEUX-PC.txt",
-        "Atelier-deux-PC.sinesi": ROOT / "fixtures/valid/lan.json",
-        "Echo-de-la-classe.sinesi": extension_project,
-        "LICENSE": ROOT / "LICENSE",
-        "Noto-OFL.txt": ROOT / "assets/fonts/OFL.txt",
-        "network-asset-provenance.json": ROOT / "assets/network/provenance.json",
-    })
+def write_windows_zip(destination, files):
     with ZipFile(destination, "x", ZIP_DEFLATED, compresslevel=6) as archive:
         checksums = []
         for name, source in sorted(files.items()):
@@ -166,22 +163,50 @@ def windows_portable_kit(bin_dir, destination, extension_project):
         archive.writestr("SHA256SUMS", "".join(checksums))
 
 
+def windows_portable(bin_dir, _stage, destination, _version, _arch):
+    desktop, cli = windows_x64_binaries(bin_dir, gui_desktop=True)
+    write_windows_zip(destination, {
+        "Sinesi.exe": desktop,
+        "sinesi-cli.exe": cli,
+        "portable.txt": PACKAGING / "windows/portable.txt",
+        **WINDOWS_NOTICES,
+    })
+
+
+def windows_portable_kit(bin_dir, destination, extension_project):
+    files = {binary.name: binary for binary in windows_x64_binaries(bin_dir)}
+    write_windows_zip(destination, {
+        **files,
+        "Lancer-Sinesi.cmd": PACKAGING / "windows/Lancer-Sinesi.cmd",
+        "LISEZ-MOI.txt": PACKAGING / "windows/LISEZ-MOI-DEUX-PC.txt",
+        "Atelier-deux-PC.sinesi": ROOT / "fixtures/valid/lan.json",
+        "Echo-de-la-classe.sinesi": extension_project,
+        **WINDOWS_NOTICES,
+    })
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bin-dir", type=Path, default=ROOT / "target/release")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--windows-portable-kit", type=Path, metavar="EXTENSION_PROJECT",
-                        help="Package prebuilt Windows x64 binaries and the supplied echo project for two PCs")
+    windows_zip = parser.add_mutually_exclusive_group()
+    windows_zip.add_argument("--windows-portable", action="store_true",
+                             help="Package prebuilt Windows x64 binaries for use without installation")
+    windows_zip.add_argument("--windows-portable-kit", type=Path, metavar="EXTENSION_PROJECT",
+                             help="Package prebuilt Windows x64 binaries and the supplied echo project for two PCs")
     args = parser.parse_args()
     host = platform.system()
     machine = platform.machine().lower()
-    version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
     match host, machine:
         case _ if args.windows_portable_kit is not None:
             if not args.windows_portable_kit.is_file():
                 parser.error(f"Missing extension project: {args.windows_portable_kit}")
             arch = "x64"
             name = f"Sinesi-{version}-windows-x64-deux-PC.zip"
+        case _ if args.windows_portable:
+            arch = "x64"
+            builder, name = windows_portable, f"Sinesi-{version}-windows-x64-portable.zip"
         case "Linux", "x86_64" | "aarch64":
             arch = {"x86_64": "amd64", "aarch64": "arm64"}[machine]
             builder, name = linux, f"sinesi_{version}_{arch}.deb"
@@ -199,7 +224,8 @@ def main():
     if result.exists():
         parser.error(f"Package already exists: {result}")
     bin_dir = args.bin_dir.resolve()
-    extension = ".exe" if host == "Windows" or args.windows_portable_kit is not None else ""
+    windows_binary = host == "Windows" or args.windows_portable or args.windows_portable_kit is not None
+    extension = ".exe" if windows_binary else ""
     for name in ("sns-desktop", "sinesi"):
         if not (bin_dir / (name + extension)).is_file():
             parser.error(f"Missing release binary: {bin_dir / (name + extension)}")

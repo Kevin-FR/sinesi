@@ -653,7 +653,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Proposer terminal, explorateur, éditeur, images, pare-feu, DNS, serveur/client génériques, serveur/navigateur web, serveur/client mail et P2P.
-- Recette : Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte.
+- Recette : Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte. Le Bureau distingue les logiciels installés et à installer, explique leur rôle, et nomme le logiciel visé par chaque action accessible.
 - Composant : `applications`; jalon : `J2`; état : `verified`.
 - Prérequis fonctionnels : F-EQU-001, F-TCP-001, F-UDP-001.
 - Preuve : [_archive/filius-master/src/main/resources/config/Desktop_fr_FR.txt](../../_archive/filius-master/src/main/resources/config/Desktop_fr_FR.txt#L1), ligne 1, `Ligne de commande`.
@@ -1884,7 +1884,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `filius`; état du référentiel : `experimental`.
 - Exigence : Préserver le choix de jeux d’icônes et améliorer dimensions, police et disposition des fenêtres.
-- Recette : Une police agrandie reste lisible et la préférence persiste sans changement de réseau.
+- Recette : Une police agrandie reste lisible et la préférence persiste sans changement de réseau. Sous Windows, un agrandissement de 150 % reste utilisable sur une petite surface logique et revient à la valeur demandée quand l’espace le permet, sans réécrire la préférence.
 - Composant : `platform`; jalon : `J7`; état : `verified`.
 - Prérequis fonctionnels : F-PROJ-001.
 - Preuve : [_archive/filius-master/src/main/java/filius/gui/LanguageSelectionDialog.java](../../_archive/filius-master/src/main/java/filius/gui/LanguageSelectionDialog.java#L83), ligne 83, `private void initializeSettings`.
@@ -1928,7 +1928,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Distribuer une application desktop autonome et associer le format projet sur les plateformes ciblées.
-- Recette : Un utilisateur ouvre un projet depuis le gestionnaire de fichiers et désinstalle sans supprimer ses projets.
+- Recette : Un utilisateur ouvre un projet depuis le gestionnaire de fichiers et désinstalle sans supprimer ses projets. Sous Windows, l’exécutable du ZIP portable démarre depuis un dossier extrait sans installation et utilise les préférences et sessions du dossier portable. Sur Arch Linux x86_64, le paquet système inscrit le format projet et le retrait conserve les fichiers utilisateur.
 - Composant : `platform`; jalon : `J7`; état : `implemented`.
 - Prérequis fonctionnels : F-PROJ-001.
 - Preuve : [_archive/filius-master/Readme.md](../../_archive/filius-master/Readme.md#L23), ligne 23, `## Installation`.
@@ -2235,7 +2235,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Nommer les espaces par l’action de l’élève (Construire, Tester, Annoter), garder F2/F3/F4 et afficher une consigne visible traduite.
-- Recette : R-UX-003 : les trois espaces correspondent aux modes existants au clic et au clavier, avec consigne dans les six langues. R-UX-004 : références graphiques six langues × Icônes/Schéma.
+- Recette : R-UX-003 : les trois espaces correspondent aux modes existants au clic et au clavier, avec consigne dans les six langues. R-UX-004 : références graphiques six langues × Icônes/Schéma. Les onglets Topologie, Échanges, Tables et Bureau et les commandes de simulation associent un pictogramme à leur libellé accessible.
 - Composant : `presentation`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : F-UX-001.
 

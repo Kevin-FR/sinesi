@@ -2,6 +2,7 @@
 //! Every button posts the same transaction as the headless path; the level only
 //! chooses which commands are offered.
 use super::*;
+use icons::Icon;
 use sns_settings::display::Level;
 
 const BUILD: Color32 = Color32::from_rgb(0x1D, 0x4E, 0xD8);
@@ -208,12 +209,13 @@ impl Workbench {
     pub(super) fn simulation_bar(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
         ui.horizontal_wrapped(|ui| {
+            let (motion, key) = if self.worker.view.running {
+                (Icon::Pause, "pause")
+            } else {
+                (Icon::Play, "resume")
+            };
             if ui
-                .button(if self.worker.view.running {
-                    language.text("pause")
-                } else {
-                    language.text("resume")
-                })
+                .add(egui::Button::new((motion.atom(), language.text(key))))
                 .clicked()
             {
                 self.worker.submit(Job::Running(!self.worker.view.running));
@@ -221,13 +223,19 @@ impl Workbench {
             if ui
                 .add_enabled(
                     !self.worker.view.running,
-                    egui::Button::new(language.text("step")),
+                    egui::Button::new((Icon::Step.atom(), language.text("step"))),
                 )
                 .clicked()
             {
                 self.worker.submit(Job::Step);
             }
-            if ui.button(language.text("stop")).clicked() {
+            if ui
+                .add(egui::Button::new((
+                    Icon::Stop.atom(),
+                    language.text("stop"),
+                )))
+                .clicked()
+            {
                 self.set_mode(Mode::Design);
             }
             ui.label(language.text("speed"));
