@@ -157,6 +157,11 @@ Le [guide egui_kittest](https://github.com/emilk/egui/blob/0.37.0/crates/egui_ki
 
 Le [lockfile](../../Cargo.lock) fixe notamment egui/eframe 0.37.0, rfd 0.17.2 et image 0.25.10. J2 active PNG/JPEG/GIF/BMP pour les images virtuelles, avec quotas de décodage. Les crates de domaine sns-apps/sns-vfs/sns-i18n restent sans GUI et sns-settings conserve la préférence de langue hors projet. Voir [J2](J2.md) pour le graphe et les limites des dialogues modaux. Aucun fork winit ni brique Craft supplémentaire n’a été introduit pour ce jalon.
 
+Le bureau détaché utilise [eframe 0.37.0 avec un correctif local](../../third_party/eframe/README.sinesi.md).
+Le backend natif WGPU installe l’adaptateur AccessKit dans chaque fenêtre
+secondaire. La version d’egui et le graphe de bibliothèques restent ceux
+du lockfile. [Diagnostic et recette](../verification/J9-BUREAU-DETACHE.md#accessibilité-de-la-fenêtre-détachée--3-décembre-2026)
+
 ## Dépendances J3
 
 Le rendu des SVG fournis active uniquement `egui_extras/svg` et ses helpers CPU, sans image loader réseau. Le lockfile fixe resvg/usvg 0.45.1 et tiny-skia 0.11.4 sur ce chemin. Les graphismes sont intégrés au binaire avec leurs empreintes; les protocoles ne reçoivent aucune dépendance de rendu supplémentaire. Voir [J3](J3.md).

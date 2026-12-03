@@ -11,12 +11,19 @@ pub(super) struct FileImport {
     epoch: u64,
     generation: u64,
     revision: u64,
+    cancelled: bool,
     result: mpsc::Receiver<Result<Option<FileCommand>, String>>,
 }
 
 impl FileImport {
     pub(super) fn folder_for(&self, host: &Id, application: &Id) -> Option<&str> {
         (&self.host == host && &self.application == application).then_some(self.folder.as_str())
+    }
+
+    pub(super) fn cancel_for(&mut self, host: &Id, application: &Id) {
+        if self.folder_for(host, application).is_some() {
+            self.cancelled = true;
+        }
     }
 }
 
@@ -94,6 +101,7 @@ impl Workbench {
             epoch: self.worker.epoch,
             generation: self.worker.view.generation,
             revision: self.worker.view.revision,
+            cancelled: false,
             result,
         });
     }
@@ -141,6 +149,7 @@ impl Workbench {
             epoch: self.worker.epoch,
             generation: self.worker.view.generation,
             revision: self.worker.view.revision,
+            cancelled: false,
             result,
         });
         Ok(())
@@ -152,24 +161,27 @@ impl Workbench {
         };
         if self.mode != Mode::Simulation || import.epoch != self.worker.epoch {
             self.desktop.file_import = None;
+            context.request_repaint();
             return;
         }
         if self.worker.pending_commands() {
             context.request_repaint_after(Duration::from_millis(20));
             return;
         }
-        if import.generation != self.worker.view.generation
-            || import.revision != self.worker.view.revision
-            || !self.worker.view.hosts.iter().any(|host| {
-                host.device == import.host
-                    && host.applications.iter().any(|app| {
-                        app.id == import.application
-                            && app.visible
-                            && Software::parse(&app.software) == Some(Software::FileExplorer)
-                    })
-            })
+        if !import.cancelled
+            && (import.generation != self.worker.view.generation
+                || import.revision != self.worker.view.revision
+                || !self.worker.view.hosts.iter().any(|host| {
+                    host.device == import.host
+                        && host.applications.iter().any(|app| {
+                            app.id == import.application
+                                && app.visible
+                                && Software::parse(&app.software) == Some(Software::FileExplorer)
+                        })
+                }))
         {
             self.desktop.file_import = None;
+            context.request_repaint();
             return;
         }
         let outcome = match import.result.try_recv() {
@@ -181,6 +193,10 @@ impl Workbench {
             }
         };
         let import = self.desktop.file_import.take().unwrap();
+        context.request_repaint();
+        if import.cancelled {
+            return;
+        }
         match outcome {
             Ok(Some(command)) => self.file_command(&import.host, &import.application, command),
             Ok(None) => {}
@@ -342,6 +358,83 @@ mod tests {
         finish(&mut workbench);
         assert_eq!(workbench.project(), &before);
         assert!(workbench.error.is_none());
+    }
+
+    #[test]
+    fn host_file_import_cannot_apply_after_leaving_its_desktop_view() {
+        for (action, ready_before_click) in
+            [("host_desktop.home", true), ("host_desktop.close", false)]
+        {
+            let (mut workbench, host, _, application) = setup();
+            workbench.open_host_desktop(host.clone());
+            workbench.open_application(&host, &application, true);
+            workbench.wait_for_worker().unwrap();
+            let before = workbench.project().clone();
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("late.txt");
+            std::fs::write(&path, "late contents").unwrap();
+            let (release, selected) = mpsc::channel();
+            workbench
+                .begin_host_file_import(&host, &application, "/cours", move || {
+                    selected.recv().unwrap();
+                    Some(path)
+                })
+                .unwrap();
+            let mut harness = egui_kittest::Harness::builder()
+                .with_size((1400., 980.))
+                .build_ui_state(|ui, state| state.show(ui), workbench);
+            for _ in 0..3 {
+                harness.step();
+            }
+            let language = harness.state().language;
+            harness.get_by_label(language.text("import_file"));
+            let mut release = Some(release);
+            if ready_before_click {
+                release.take().unwrap().send(()).unwrap();
+                let import = harness.state_mut().desktop.file_import.as_mut().unwrap();
+                let outcome = import.result.recv_timeout(Duration::from_secs(5)).unwrap();
+                let (ready, result) = mpsc::sync_channel(1);
+                ready.send(outcome).unwrap();
+                import.result = result;
+            }
+            let position = harness.get_by_label(language.text(action)).rect().center();
+            harness.input_mut().events.extend([
+                egui::Event::PointerMoved(position),
+                egui::Event::PointerButton {
+                    pos: position,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                },
+                egui::Event::PointerButton {
+                    pos: position,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ]);
+            harness.step();
+            assert!(
+                harness
+                    .query_by_label(language.text("import_file"))
+                    .is_none()
+            );
+            if let Some(release) = release {
+                let workbench = harness.state_mut();
+                workbench.open_host_desktop(host.clone());
+                workbench.open_application(&host, &application, true);
+                workbench.wait_for_worker().unwrap();
+                for _ in 0..3 {
+                    harness.step();
+                }
+                harness.get_by_label(language.text("import_file"));
+                release.send(()).unwrap();
+            }
+            finish(harness.state_mut());
+
+            assert_eq!(harness.state().project(), &before, "{action}");
+            assert!(harness.state().error.is_none());
+        }
     }
 
     #[test]

@@ -552,7 +552,7 @@ impl Workbench {
                 self.port_click(nic.id.clone());
             }
         }
-        if let Some(port) = &self.cable {
+        if let Some(port) = self.cable_start() {
             ui.label(
                 language
                     .format("cable_start", &[("port", port.as_str())])
@@ -577,45 +577,48 @@ impl Workbench {
 
     fn simulation_actions(&mut self, ui: &mut egui::Ui, device: &Device) {
         let language = self.language;
-        if device.kind == DeviceKind::Switch {
-            if ui.button(language.text("purge_sat")).clicked() {
-                self.worker.submit(Job::Command(Command::PurgeSat {
-                    device: device.id.clone(),
-                }));
-            }
-        } else {
-            if ui.button(language.text("open_desktop")).clicked() {
-                self.open_host_desktop(device.id.clone());
-            }
-            ui.heading(language.text("ping_title"));
-            let label = ui.label(language.text("ping_target"));
-            ui.text_edit_singleline(&mut self.target)
-                .labelled_by(label.id);
-            ui.add(
-                egui::DragValue::new(&mut self.ttl)
-                    .range(0..=255)
-                    .prefix("TTL "),
-            );
-            let ping = egui::Button::new(language.text("send_ping"));
-            let ping = if ui.visuals().dark_mode {
-                ping
+        let id = ui.make_persistent_id("simulation-actions");
+        ui.scope_builder(egui::UiBuilder::new().scope_id(id), |ui| {
+            if device.kind == DeviceKind::Switch {
+                if ui.button(language.text("purge_sat")).clicked() {
+                    self.worker.submit(Job::Command(Command::PurgeSat {
+                        device: device.id.clone(),
+                    }));
+                }
             } else {
-                ping.fill(theme::LIGHT_SELECTION)
-            };
-            if ui.add(ping).clicked() {
-                self.worker.submit(Job::Command(Command::Ping {
-                    source: device.id.clone(),
-                    destination: self.target.clone(),
-                    ttl: self.ttl,
-                }));
+                if ui.button(language.text("open_desktop")).clicked() {
+                    self.open_host_desktop(device.id.clone());
+                }
+                ui.heading(language.text("ping_title"));
+                let label = ui.label(language.text("ping_target"));
+                ui.text_edit_singleline(&mut self.target)
+                    .labelled_by(label.id);
+                ui.add(
+                    egui::DragValue::new(&mut self.ttl)
+                        .range(0..=255)
+                        .prefix("TTL "),
+                );
+                let ping = egui::Button::new(language.text("send_ping"));
+                let ping = if ui.visuals().dark_mode {
+                    ping
+                } else {
+                    ping.fill(theme::LIGHT_SELECTION)
+                };
+                if ui.add(ping).clicked() {
+                    self.worker.submit(Job::Command(Command::Ping {
+                        source: device.id.clone(),
+                        destination: self.target.clone(),
+                        ttl: self.ttl,
+                    }));
+                }
+                if ui.button(language.text("purge_arp")).clicked() {
+                    self.worker.submit(Job::Command(Command::PurgeArp {
+                        device: device.id.clone(),
+                    }));
+                }
             }
-            if ui.button(language.text("purge_arp")).clicked() {
-                self.worker.submit(Job::Command(Command::PurgeArp {
-                    device: device.id.clone(),
-                }));
-            }
-        }
-        ui.label(language.text("paused_hint"));
+            ui.label(language.text("paused_hint"));
+        });
     }
 }
 

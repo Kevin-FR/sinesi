@@ -93,7 +93,7 @@ fn field(ui: &mut egui::Ui, label: &str, value: &mut String) -> egui::Response {
         .labelled_by(label.id)
 }
 fn error(ui: &mut egui::Ui, language: Language, e: impl ToString) {
-    ui.colored_label(Color32::LIGHT_RED, language.describe_error(&e.to_string()));
+    ui.colored_label(theme::error(ui), language.describe_error(&e.to_string()));
 }
 fn line(language: Language, line: &Line) -> String {
     match line {
@@ -455,6 +455,7 @@ impl Workbench {
     }
 
     fn terminal_ui(&mut self, ui: &mut egui::Ui, host: &Id, app: &AppView, draft: &mut Draft) {
+        draft.history = draft.history.min(app.history.len());
         // Horizontal scrolling gives its child a wide layout. Keep terminal actions
         // within the actual viewport so enlarged controls wrap before clipping.
         ui.set_max_width((ui.clip_rect().right() - ui.min_rect().left() - 16.).clamp(100., 860.));
@@ -464,6 +465,10 @@ impl Workbench {
             .max_height(300.)
             .stick_to_bottom(true)
             .show(ui, |ui| {
+                ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
+                    node.set_role(egui::Role::Log);
+                    node.set_label(l.text("terminal_output"));
+                });
                 let expert = self.expert();
                 let mut command: Option<&str> = None;
                 for entry in &app.lines {
@@ -490,11 +495,13 @@ impl Workbench {
         ui.horizontal_wrapped(|ui| {
             ui.label(format!("{} >", app.cwd));
             let response = field(ui, l.text("terminal_input"), &mut draft.input);
+            let send = ui.button(l.text("send")).clicked();
             let focused = response.has_focus() || response.lost_focus();
             if focused && ui.input(|i| i.key_pressed(egui::Key::ArrowUp)) {
                 draft.history = draft.history.saturating_add(1).min(app.history.len());
                 if draft.history > 0 {
                     draft.input = app.history[app.history.len() - draft.history].clone();
+                    ui.ctx().request_repaint();
                 }
             }
             if focused && ui.input(|i| i.key_pressed(egui::Key::ArrowDown)) {
@@ -504,6 +511,7 @@ impl Workbench {
                 } else {
                     app.history[app.history.len() - draft.history].clone()
                 };
+                ui.ctx().request_repaint();
             }
             if focused && ui.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::C)) {
                 self.app_command(
@@ -514,9 +522,7 @@ impl Workbench {
                 );
                 draft.input.clear();
                 response.request_focus();
-            } else if (focused && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-                || ui.button(l.text("send")).clicked()
-            {
+            } else if send || (focused && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
                 self.app_command(
                     host,
                     AppCommand::Terminal {

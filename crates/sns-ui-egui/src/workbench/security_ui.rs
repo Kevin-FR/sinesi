@@ -436,7 +436,7 @@ impl Workbench {
             }
             let config = draft.parsed();
             if let Err(e) = &config {
-                ui.colored_label(Color32::LIGHT_RED, l.describe_error(&e.to_string()));
+                ui.colored_label(theme::error(ui), l.describe_error(&e.to_string()));
             }
             save = ui
                 .add_enabled(
@@ -555,7 +555,7 @@ impl Workbench {
             }
             let parsed = draft.parsed(host);
             if let Err(e) = &parsed {
-                ui.colored_label(Color32::LIGHT_RED, l.describe_error(&e.to_string()));
+                ui.colored_label(theme::error(ui), l.describe_error(&e.to_string()));
             }
             save = ui
                 .add_enabled(

@@ -204,12 +204,13 @@ fn selective_undo_replays_a_proven_inverse_and_refuses_an_intersection() {
     let student = join_as(&mut host, VERSION, "Learner").unwrap();
     let original = host.editor().project().layout.devices[0].clone();
     let mut replica = Replica::new(&host.snapshot().unwrap()).unwrap();
+    let position = |device: &str, x| Position {
+        device_id: id(device),
+        x,
+        y: 50.,
+    };
     let movement = |device: &str, x| Intent::Move {
-        positions: vec![Position {
-            device_id: id(device),
-            x,
-            y: 50.,
-        }],
+        positions: vec![position(device, x)],
     };
     let first = verified(
         host.submit(&teacher, request("move-a", 0, movement("host-a", 20.)), 0)
@@ -256,13 +257,24 @@ fn selective_undo_replays_a_proven_inverse_and_refuses_an_intersection() {
     assert_eq!(rejected.conflicting_revision, Some(Decimal(3)));
 
     verified(
-        host.submit(&teacher, request("later-a", 3, movement("host-a", 60.)), 0)
-            .0,
+        host.submit(
+            &teacher,
+            request(
+                "move-both",
+                3,
+                Intent::Move {
+                    positions: vec![position("host-a", 60.), position("host-b", 65.)],
+                },
+            ),
+            0,
+        )
+        .0,
     );
     verified(
-        host.submit(&student, request("overlap", 4, movement("host-a", 70.)), 0)
+        host.submit(&student, request("overlap", 4, movement("host-b", 70.)), 0)
             .0,
     );
+    let before = host.snapshot().unwrap();
     let rejected = denied(
         host.submit(
             &teacher,
@@ -278,8 +290,12 @@ fn selective_undo_replays_a_proven_inverse_and_refuses_an_intersection() {
         .0,
     );
     assert_eq!(rejected.code, "collab.conflict");
+    assert_eq!(rejected.entities, BTreeSet::from([id("host-b")]));
     assert_eq!(rejected.author, Some(student));
     assert_eq!(rejected.conflicting_revision, Some(Decimal(5)));
+    let after = host.snapshot().unwrap();
+    assert_eq!(after.revision, before.revision);
+    assert_eq!(after.project_sha256, before.project_sha256);
 }
 
 #[test]

@@ -1127,6 +1127,14 @@
     "pt": "Rede",
     "de": "Netzwerk"
   },
+  "host_desktop.network_configuration": {
+    "fr": "Configuration réseau",
+    "en": "Network configuration",
+    "es": "Configuración de red",
+    "it": "Configurazione di rete",
+    "pt": "Configuração de rede",
+    "de": "Netzwerkkonfiguration"
+  },
   "host_desktop.close": {
     "fr": "Fermer le bureau",
     "en": "Close desktop",
@@ -3014,6 +3022,14 @@
     "it": "Comando del terminale",
     "pt": "Comando do terminal",
     "de": "Terminalbefehl"
+  },
+  "terminal_output": {
+    "fr": "Sortie du terminal",
+    "en": "Terminal output",
+    "es": "Salida del terminal",
+    "it": "Output del terminale",
+    "pt": "Saída do terminal",
+    "de": "Terminalausgabe"
   },
   "terminal_help": {
     "fr": "Commandes simulées. Chemins entre guillemets acceptés. ping : -c/-n nombre (4 par défaut), -b diffusion explicite. Ctrl+C interrompt ping/capture. Les noms locaux sont ceux des hôtes; DNS viendra en J4. route affiche les routes. traceroute commence à TTL=1. arpsend IP-source IP-cible injecte une réponse ARP uniquement simulée.",

@@ -95,6 +95,51 @@ fn harness(app: Workbench) -> Harness<'static, Workbench> {
         .with_size((1600., 1050.))
         .build_ui_state(|ui, state| state.show(ui), app)
 }
+
+#[test]
+fn preferences_readonly_diagnostic_uses_the_effective_theme() {
+    let l = Language::Fr;
+    let dir = tempfile::tempdir().unwrap();
+    let user = dir.path().join("profile.json");
+    write(&user, json!({"configuration_version":999}));
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        let resolved = configuration::resolve(Sources {
+            user: Some(user.clone()),
+            overrides: Overrides {
+                language: Some(json!(l)),
+                ..Default::default()
+            },
+            ..Default::default()
+        });
+        let app = Workbench::with_configuration(resolved, None, None).unwrap();
+        let mut h = harness(app);
+        h.ctx.set_theme(theme);
+        h.run();
+        h.get_by_label(l.text("close_view")).click();
+        h.run();
+        h.get_by_label(l.text("preferences")).click();
+        h.run();
+
+        let message = l.text("configuration_readonly");
+        let color = h
+            .output()
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::Shape::Text(text) if text.galley.text() == message => {
+                    Some(text.galley.job.sections[0].format.color)
+                }
+                _ => None,
+            })
+            .expect("visible read-only diagnostic");
+        let expected = match theme {
+            egui::Theme::Light => h.ctx.style_of(theme).visuals.error_fg_color,
+            egui::Theme::Dark => egui::Color32::LIGHT_RED,
+        };
+        assert_eq!(color, expected, "{theme:?}");
+    }
+}
+
 #[test]
 fn invalid_startup_values_are_localized_in_six_languages_both_views_and_leave_network_and_files_intact()
  {
@@ -594,6 +639,11 @@ fn compact_cable_tool_shows_the_canvas_on_activation_and_resets_the_first_endpoi
 
         h.get_by_label(tools).click();
         h.run();
+        h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::C);
+        h.run();
+        h.get_by_label(language.text("add_workstation"));
+        assert!(h.query_by_label(&device_label).is_none());
+
         h.get_by_label(&format!("{} · C", language.text("cable_tool")))
             .click();
         h.run();
@@ -609,11 +659,40 @@ fn compact_cable_tool_shows_the_canvas_on_activation_and_resets_the_first_endpoi
         h.get_by_label(language.text("add_workstation"));
         assert!(h.query_by_label(&device_label).is_none());
 
-        h.key_press(egui::Key::C);
+        h.key_down(egui::Key::C);
         h.run();
         h.get_by_label(first);
         h.get_by_label(&device_label);
         assert!(h.query_by_label(&second).is_none());
+
+        h.key_down(egui::Key::C);
+        h.run();
+        h.get_by_label(first);
+        h.key_up(egui::Key::C);
+        h.run();
+        assert_eq!(h.state().project(), &project);
+
+        h.get_by_label(tools).click();
+        h.run();
+        h.get_by_label(language.text("add_workstation")).click();
+        h.run();
+        let label = h.state().project().devices.last().unwrap().label.clone();
+        let added_device = language
+            .format("canvas_device", &[("label", &label)])
+            .unwrap();
+        h.get_by_label(language.text("preferences_canvas")).click();
+        h.run();
+        h.get_by_label(&added_device).click();
+        h.run();
+        let added_endpoint = language
+            .format("cable_step_second", &[("device", &label)])
+            .unwrap();
+        h.get_by_label(&added_endpoint);
+
+        h.get_by_label(language.text("undo")).click();
+        h.run();
+        h.get_by_label(first);
+        assert!(h.query_by_label(&added_endpoint).is_none());
         assert_eq!(h.state().project(), &project);
     }
 }

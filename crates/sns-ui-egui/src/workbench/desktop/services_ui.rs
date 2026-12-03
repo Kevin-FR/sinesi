@@ -308,7 +308,7 @@ impl Workbench {
                     ui.label(format!("🔒 {}", l.text("tls_established")))
                 }
                 sns_apps::TlsView::Rejected(code) => {
-                    ui.colored_label(Color32::LIGHT_RED, l.describe_error(code))
+                    ui.colored_label(theme::error(ui), l.describe_error(code))
                 }
             };
         }
@@ -476,7 +476,7 @@ fn optional_ip(ui: &mut egui::Ui, label: &str, ip: &mut Option<std::net::Ipv4Add
     }
     let valid = text.is_empty() || text.parse::<std::net::Ipv4Addr>().is_ok();
     if !valid {
-        ui.colored_label(Color32::LIGHT_RED, "IPv4");
+        ui.colored_label(theme::error(ui), "IPv4");
     }
     valid
 }

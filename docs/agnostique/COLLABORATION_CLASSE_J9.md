@@ -58,9 +58,12 @@ ou d’alignement acceptées pour l’auteur. Le séquenceur conserve les positi
 antérieures connues. Il applique l’inverse avec la transaction de déplacement
 existante, lorsque l’auteur est le même et que les changements postérieurs
 sont disjoints. Un déplacement sans position antérieure, un changement non
-pris en charge ou une intersection reçoit un diagnostic. En cas d’intersection,
-le rejet fournit l’auteur, la révision et les entités concernées. L’instantané
-après annulation assure la convergence également chez les nouveaux arrivants.
+pris en charge ou une intersection reçoit un diagnostic. En cas de conflit, le
+rejet indique l’auteur et la révision du changement incompatible le plus récent.
+Il énumère uniquement les entités touchées à la fois par ce changement et par le
+déplacement à annuler. Si ce changement concerne tout le projet, le rejet énumère
+toutes les entités du déplacement. L’instantané après annulation assure la
+convergence également chez les nouveaux arrivants.
 
 ## Cadrage du flux protégé
 

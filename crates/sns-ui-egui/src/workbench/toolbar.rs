@@ -273,7 +273,10 @@ impl Workbench {
             {
                 self.set_mode(Mode::Design);
             }
-            if !light {
+            if light {
+                // Keep the following controls' auto IDs when the speed label is hidden.
+                ui.skip_ahead_auto_ids(1);
+            } else {
                 ui.label(language.text("speed"));
             }
             if ui

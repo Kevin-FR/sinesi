@@ -55,3 +55,30 @@ pendant l’attente du verrou partagé avec les vérifications globales.
 Les recettes avec deux machines, le pare-feu et la fenêtre native interviennent
 après le développement. Le rôle d’observateur permet de suivre le projet et le
 flux du professeur. L’hôte seul pilote le moteur de la simulation diffusée.
+
+## Conflit d’annulation sélective — 3 décembre 2026
+
+Le [test du séquenceur](../../crates/sns-collab/tests/session.rs) demande
+l’annulation d’un déplacement de deux postes après qu’un autre auteur a
+retouché l’un d’eux. Le refus désigne ce seul poste, l’auteur de la retouche et
+sa révision. La révision courante et l’empreinte du projet sont conservées.
+
+Le [test du pont](../../crates/sns-bridge/tests/collaboration.rs) exerce une
+classe protégée en boucle locale. Il vérifie le diagnostic reçu par l’éditeur
+et le succès d’une annulation sans intersection. L’instantané arrive avant le
+reçu chez les répliques, qui convergent sur la même révision et la même
+empreinte.
+
+Environnement de la tranche du 3 décembre : macOS 27.2.1 (26B131) arm64,
+Rust 1.95.0 et sockets en boucle locale sur `127.0.0.1`. Révision de base
+`132f538`, avec l’empreinte du diff Rust indiquée dans les registres.
+
+| Commande | Résultat |
+| --- | --- |
+| `cargo test -p sns-collab --test session --locked --offline selective_undo_replays_a_proven_inverse_and_refuses_an_intersection` | Avant correction, code 101 et un échec. Le rejet contient `host-a` et `host-b` au lieu du seul `host-b`. Après correction, code 0, un test réussi et sept filtrés. |
+| `cargo test -p sns-bridge --test collaboration --locked --offline protected_classroom_reports_the_partial_conflict_and_replicates_a_disjoint_undo` | Code 0, un test réussi et sept filtrés. |
+| `cargo test -p sns-collab -p sns-bridge --locked --offline` | Code 0, 23 tests réussis, avec une exécution enfant réussie en sus. |
+| `cargo clippy -p sns-collab -p sns-bridge --all-targets --locked --offline -- -D warnings` | Code 0. |
+
+La recette de classe en fenêtre native sur deux machines du même réseau
+reste nécessaire à la qualification de F-ADV-014. [Recette sur deux postes](J9-DEUX-POSTES.md#classe-protégée-j9)

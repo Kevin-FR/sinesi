@@ -168,8 +168,7 @@ impl Workbench {
                             self.selected.clear();
                             self.draft = None;
                             self.annotations = Default::default();
-                            self.cable = None;
-                            self.cabling = false;
+                            self.reset_canvas_gestures();
                             self.event_index = None;
                             self.filter.clear();
                             self.path = None;

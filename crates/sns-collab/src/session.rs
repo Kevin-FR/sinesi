@@ -362,18 +362,19 @@ impl Host {
         {
             return Err(reject(self, "collab.session_command_limit"));
         }
-        let (mut scope, leases, inverse) = match intent {
+        let (mut scope, leases, inverse, conflict_base) = match intent {
             Intent::UndoSelection { revision } => {
                 let (scope, operation) = self.selective_inverse(author, request, revision.0)?;
-                (scope, BTreeSet::new(), Some(operation))
+                // Include changes already seen by the requester since the selected edit.
+                (scope, BTreeSet::new(), Some(operation), revision.0)
             }
             _ => {
                 let (scope, leases) = intent_scope(intent, &self.editor);
-                (scope, leases, None)
+                (scope, leases, None, base)
             }
         };
         if let Some(change) = self.changes.iter().rev().find(|change| {
-            if change.revision <= base || matches!(intent, Intent::Move { .. }) {
+            if change.revision <= conflict_base || matches!(intent, Intent::Move { .. }) {
                 return false;
             }
             scope.whole_project
@@ -538,28 +539,21 @@ impl Host {
                 None,
             ));
         };
-        let reject = |code, conflict: &Change| {
+        let reject = |code| {
             self.rejection(
                 Some(request),
                 code,
                 change.scope.entities.clone(),
-                Some(&conflict.author),
-                Some(conflict.revision),
+                Some(&change.author),
+                Some(change.revision),
             )
         };
         if &change.author != author {
-            return Err(reject("collab.history_owned", change));
+            return Err(reject("collab.history_owned"));
         }
         let Some(positions) = &change.inverse_positions else {
-            return Err(reject("collab.history_unsupported", change));
+            return Err(reject("collab.history_unsupported"));
         };
-        if let Some(later) = self.changes.iter().rev().find(|later| {
-            later.revision > revision
-                && (later.scope.whole_project
-                    || !change.scope.entities.is_disjoint(&later.scope.entities))
-        }) {
-            return Err(reject("collab.conflict", later));
-        }
         Ok((
             change.scope.clone(),
             Intent::Move {

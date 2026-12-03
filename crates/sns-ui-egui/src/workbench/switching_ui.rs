@@ -338,7 +338,7 @@ impl Workbench {
                     config.native_mismatch(self.project(), &draft.port)
                 {
                     ui.colored_label(
-                        Color32::LIGHT_YELLOW,
+                        theme::warning(ui),
                         language
                             .format(
                                 "vlan.native_warning",

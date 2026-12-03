@@ -353,6 +353,7 @@ impl Workbench {
         self.close_collaboration_for_replacement();
         self.session_ui.can_save = true;
         self.set_mode(Mode::Design);
+        self.reset_canvas_gestures();
         self.editor = editor;
         self.duplicate_omitted = 0;
         self.desktop = Default::default();
@@ -422,6 +423,42 @@ mod tests {
         assert_eq!(workbench.project(), &project);
         assert_eq!(workbench.path, Some(path));
         assert!(!workbench.editor.dirty());
+    }
+
+    #[test]
+    fn document_replacement_clears_cable_and_drag_even_with_matching_ids() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("network.json");
+        let mut project = Workbench::new().unwrap().project().clone();
+        project.links.clear();
+        let first = project.devices[0].interfaces[0].id.clone();
+        let second = project.devices[1].interfaces[0].id.clone();
+        let mut workbench = Workbench::from_project(project.clone()).unwrap();
+        project.name = "Replacement".into();
+        sns_project::save_project(&path, &project).unwrap();
+
+        workbench.toggle_cable();
+        workbench.port_click(first.clone());
+        assert_eq!(workbench.cable, Some(first));
+        let positions = vec![project.layout.devices[0].clone()];
+        workbench.drag = Some(Drag {
+            origin: Pos2::ZERO,
+            positions: positions.clone(),
+        });
+        workbench.preview = positions;
+        workbench
+            .begin_document_load(Replacement::Open, || Some(path))
+            .unwrap();
+        finish_open(&mut workbench);
+
+        assert_eq!(workbench.mode, Mode::Design);
+        assert_eq!(workbench.project(), &project);
+        assert!(!workbench.cabling);
+        assert!(workbench.drag.is_none());
+        assert!(workbench.preview.is_empty());
+        workbench.port_click(second.clone());
+        assert_eq!(workbench.cable, Some(second));
+        assert!(workbench.project().links.is_empty());
     }
 
     #[test]

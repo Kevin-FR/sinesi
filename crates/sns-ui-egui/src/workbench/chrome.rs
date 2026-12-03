@@ -4,9 +4,14 @@ use icons::Icon;
 
 impl Workbench {
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        let interactive = self.show_workbench(ui);
+        let closing =
+            ui.input(|input| input.viewport().close_requested()) || self.session_ui.close_requested;
+        let interactive = self.show_workbench(ui) && !closing;
         if !ui.ctx().embed_viewports() {
             self.host_desktop_windows(ui.ctx(), interactive);
+        }
+        if interactive {
+            self.poll_host_file_import(ui.ctx());
         }
     }
 
@@ -108,9 +113,6 @@ impl Workbench {
             }
             return false;
         }
-        if self.pending.is_none() && !self.session_ui.close_requested {
-            self.poll_host_file_import(ui.ctx());
-        }
         self.link_conditions_window(ui.ctx());
         self.update_activity(ui.ctx());
         if (ui.input(|i| i.viewport().close_requested()) || self.session_ui.close_requested)
@@ -179,7 +181,7 @@ impl Workbench {
             if let Some(error) = self.error.as_ref().or(self.worker.view.error.as_ref()) {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(
-                        theme::tone(ui, Color32::LIGHT_RED, ui.visuals().error_fg_color),
+                        theme::error(ui),
                         language
                             .format("error", &[("message", &language.describe_error(error))])
                             .unwrap(),

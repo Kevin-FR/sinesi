@@ -186,10 +186,7 @@ impl Workbench {
             }
         };
         if self.observation.filter_error {
-            ui.colored_label(
-                theme::tone(ui, Color32::LIGHT_RED, ui.visuals().error_fg_color),
-                l.text("trace.invalid_filter"),
-            );
+            ui.colored_label(theme::error(ui), l.text("trace.invalid_filter"));
         }
     }
     pub(super) fn journey_window(&mut self, ctx: &egui::Context) {
@@ -219,10 +216,7 @@ impl Workbench {
                     path.anchor.as_str()
                 ));
                 if path.incomplete {
-                    ui.colored_label(
-                        theme::tone(ui, Color32::LIGHT_YELLOW, ui.visuals().warn_fg_color),
-                        l.text("journey_incomplete"),
-                    );
+                    ui.colored_label(theme::warning(ui), l.text("journey_incomplete"));
                 }
                 ui.horizontal_wrapped(|ui| {
                     let mut changed = ui

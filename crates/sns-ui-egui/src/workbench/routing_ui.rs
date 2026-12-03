@@ -173,7 +173,7 @@ impl Workbench {
                                 && route.metric == 16
                             {
                                 ui.colored_label(
-                                    Color32::LIGHT_RED,
+                                    theme::error(ui),
                                     format!("16 · {}", l.text("route_unreachable")),
                                 );
                             } else if matches!(

@@ -123,7 +123,7 @@ pub struct Workbench {
     stp_draft: Option<stp_ui::StpDraft>,
     cable: Option<Id>,
     cabling: bool,
-    cable_notice: Option<String>,
+    cable_notice: Option<[String; 2]>,
     packets: packets::Packets,
     story_review: Option<story_ui::Review>,
     missions: missions_ui::MissionsUi,
@@ -485,10 +485,7 @@ impl Workbench {
         self.mode = mode;
         self.desktop.clear_host_desktops();
         self.story_review = None;
-        self.cable = None;
-        self.cabling = false;
-        self.preview.clear();
-        self.drag = None;
+        self.reset_canvas_gestures();
         self.annotations.cancel_gesture();
     }
 

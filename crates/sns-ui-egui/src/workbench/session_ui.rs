@@ -575,6 +575,7 @@ impl Workbench {
             desktop::DesktopState::restore_recovery(editing.desktop, &recovery.record.project)?;
         editor.mark_unsaved();
         self.set_mode(Mode::Design);
+        self.reset_canvas_gestures();
         self.editor = editor;
         self.desktop = desktop;
         self.extensions = Default::default();
@@ -657,7 +658,7 @@ impl Workbench {
             "session_enabled"
         }));
         if let Some(error) = &self.session_ui.error {
-            ui.colored_label(Color32::LIGHT_RED, l.describe_error(error));
+            ui.colored_label(theme::error(ui), l.describe_error(error));
         }
     }
     pub(super) fn session_window(&mut self, ctx: &egui::Context) {
@@ -729,7 +730,7 @@ impl Workbench {
                     close = ui.button(l.text("session_later")).clicked();
                 });
                 if let Some(e) = &self.session_ui.error {
-                    ui.colored_label(Color32::LIGHT_RED, l.describe_error(e));
+                    ui.colored_label(theme::error(ui), l.describe_error(e));
                 }
             });
         if restore {

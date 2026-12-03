@@ -31,6 +31,15 @@ impl Workbench {
             self.save(save_as);
         }
         let keys = ctx.input(|i| {
+            let cable = i.events.iter().any(|event| {
+                matches!(event, egui::Event::Key {
+                    key: egui::Key::C,
+                    pressed: true,
+                    repeat: false,
+                    modifiers,
+                    ..
+                } if modifiers.is_none())
+            });
             (
                 i.modifiers.command,
                 i.modifiers.shift,
@@ -39,7 +48,7 @@ impl Workbench {
                 i.key_pressed(egui::Key::Z),
                 i.key_pressed(egui::Key::Y),
                 i.key_pressed(egui::Key::Delete),
-                i.key_pressed(egui::Key::C),
+                cable,
                 i.key_pressed(egui::Key::F2),
                 i.key_pressed(egui::Key::F3),
                 i.key_pressed(egui::Key::F4),
@@ -48,7 +57,7 @@ impl Workbench {
                 i.key_pressed(egui::Key::D),
             )
         });
-        let (command, shift, n, o, z, y, delete, c, f2, f3, f4, f5, escape, duplicate) = keys;
+        let (command, shift, n, o, z, y, delete, cable, f2, f3, f4, f5, escape, duplicate) = keys;
         if command {
             if n {
                 self.replace(Replacement::New);
@@ -71,7 +80,7 @@ impl Workbench {
             if delete && self.mode == Mode::Design {
                 self.delete();
             }
-            if c && self.mode == Mode::Design {
+            if cable && self.mode == Mode::Design {
                 self.toggle_cable();
             }
             if f2 {

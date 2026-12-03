@@ -243,7 +243,7 @@ impl Workbench {
                     } else {
                         text
                     };
-                    ui.colored_label(Color32::LIGHT_RED, text);
+                    ui.colored_label(theme::error(ui), text);
                 }
             });
         self.extensions.open = open;

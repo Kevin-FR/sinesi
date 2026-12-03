@@ -638,6 +638,17 @@
             "docs/verification/j8-extensions-diagnostic-before-labels.png",
             "crates/sns-ui-egui/tests/snapshots/j8-extensions-diagnostic.png"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — ouverture d’un autre projet réutilisant les mêmes identifiants en cours de câblage et de déplacement",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/document.rs",
+            "crates/sns-ui-egui/src/workbench/canvas.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -684,7 +695,8 @@
         "docs/verification/structure-document-save-ui-initial.log",
         "docs/verification/structure-document-save-ui.log",
         "scripts/inspect_filius.py",
-        "scripts/test_filius_inspection.py"
+        "scripts/test_filius_inspection.py",
+        "crates/sns-ui-egui/src/workbench/canvas.rs"
       ]
     },
     {
@@ -857,7 +869,7 @@
         "crates/sns-apps",
         "crates/sns-ui-egui/src/hosts"
       ],
-      "approach": "Registre AppId et événements applicatifs; séparer installation, service actif et vue egui; panneaux par hôte dans sns-ui-egui avec API de socket simulée. Le Bureau flottant du poste réutilise le catalogue, les commandes et les vues applicatives. La fenêtre native du poste réutilise la vue et les commandes de l’atelier. Chaque poste ouvert possède sa fenêtre et son écran courant.",
+      "approach": "Registre AppId et événements applicatifs; séparer installation, service actif et vue egui; panneaux par hôte dans sns-ui-egui avec API de socket simulée. Le Bureau flottant du poste réutilise le catalogue, les commandes et les vues applicatives. La fenêtre native du poste réutilise la vue et les commandes de l’atelier. Chaque poste ouvert possède sa fenêtre et son écran courant. Le backend WGPU d’eframe installe un adaptateur AccessKit par fenêtre pour publier les contrôles du Bureau détaché.",
       "verification": [
         {
           "recipe": "J2 complet — R-TCP, R-FICHIERS, bureau/terminal, observation et six langues",
@@ -931,6 +943,51 @@
             "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
             "crates/sns-ui-egui/tests/host_desktop.rs"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — fermeture des vues, indépendance des bureaux et identité des tuiles au redimensionnement",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/tests/host_desktop.rs"
+          ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — priorité IPv4 et IPv6 globale puis adresse locale au lien du poste",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/src/workbench/ipv6_ui.rs"
+          ]
+        },
+        {
+          "recipe": "Accessibilité du bureau détaché — arbre du viewport enfant, navigation et identifiants stables dans les six langues",
+          "command": "cargo test -p sns-ui-egui --lib --locked --offline detached_desktop; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0. Deux tests ciblés réussis. Suite graphique Metal : 148 tests réussis, deux ignorés, trois comparaisons du Bureau intégré réussies. Intégration de fenêtres simulée avec arbres AccessKit séparés.",
+          "revision": "132f538 + tranche Accessibilité du bureau détaché (non commitée)",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "docs/verification/J9-BUREAU-DETACHE.md"
+          ]
+        },
+        {
+          "recipe": "Accessibilité native du bureau détaché — inspection et actions AX sur deux fenêtres de poste",
+          "command": "cargo build -p sns-desktop --locked --offline; swift docs/verification/j9-bureau-detache-ax.swift target/debug/sns-desktop positive",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, Swift 6.4.2. Binaire debug en session graphique, API d’accessibilité macOS en français.",
+          "revision": "132f538 + tranche Accessibilité du bureau détaché (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-BUREAU-DETACHE.md",
+            "docs/verification/j9-bureau-detache-ax.swift",
+            "third_party/eframe/src/native/wgpu_integration.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -969,7 +1026,13 @@
         "crates/sns-ui-egui/tests/snapshots/j9-host-terminal-fr.png",
         "docs/verification/J9-BUREAU-DETACHE.md",
         "docs/verification/j9-bureau-detache-macos.png",
-        "docs/verification/J9-BUREAUX-SIMULTANES.md"
+        "docs/verification/J9-BUREAUX-SIMULTANES.md",
+        "Cargo.toml",
+        "Cargo.lock",
+        "docs/rust/DEPENDANCES.md",
+        "third_party/eframe",
+        "third_party/eframe/src/native/wgpu_integration.rs",
+        "docs/verification/j9-bureau-detache-ax.swift"
       ]
     },
     {
@@ -1053,6 +1116,18 @@
             "crates/sns-ui-egui/tests/snapshots/host-file-import-pending.png",
             "crates/sns-ui-egui/tests/snapshots/host-file-import-failed.png"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — sélections d’import retournées pendant la navigation ou après fermeture et réouverture",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/file_import.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/src/workbench/chrome.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -1077,7 +1152,8 @@
         "docs/verification/T02-UX-IMPORT.md",
         "docs/verification/t02-reference-macos.log",
         "crates/sns-ui-egui/tests/snapshots/host-file-import-pending.png",
-        "crates/sns-ui-egui/tests/snapshots/host-file-import-failed.png"
+        "crates/sns-ui-egui/tests/snapshots/host-file-import-failed.png",
+        "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs"
       ]
     },
     {
@@ -1332,6 +1408,17 @@
             "crates/sns-project/tests/contracts.rs",
             "crates/sns-vfs/tests/files.rs"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — historique du terminal après redémarrage de la simulation",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/src/workbench/desktop/mod.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -1340,7 +1427,8 @@
         "crates/sns-engine/tests/applications.rs",
         "crates/sns-model/src/apps.rs",
         "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
-        "crates/sns-ui-egui/tests/lan.rs"
+        "crates/sns-ui-egui/tests/lan.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs"
       ]
     },
     {
@@ -1829,6 +1917,17 @@
             "docs/verification/j4-recipes.log",
             "docs/verification/j4-gpu.log"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — priorité IPv4 et IPv6 globale puis adresse locale au lien du poste",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/src/workbench/ipv6_ui.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -1845,7 +1944,9 @@
         "crates/sns-ui-egui/src/workbench/worker.rs",
         "docs/agnostique/SERVICES_J4.md",
         "docs/rust/J4.md",
-        "fixtures/valid/services.json"
+        "fixtures/valid/services.json",
+        "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+        "crates/sns-ui-egui/src/workbench/ipv6_ui.rs"
       ]
     },
     {
@@ -6114,6 +6215,42 @@
             "docs/verification/J9-ATELIER.md",
             "crates/sns-ui-egui/tests/configuration.rs"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — raccourci de câblage, annulation d’un port et confirmation dans la langue active",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/tests/configuration.rs",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/src/workbench/commands.rs",
+            "crates/sns-ui-egui/src/workbench/canvas.rs"
+          ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — identité des commandes et focus du ping lors d’un changement de thème système",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/src/workbench/toolbar.rs",
+            "crates/sns-ui-egui/src/workbench/inspector.rs"
+          ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — ouverture d’un autre projet réutilisant les mêmes identifiants en cours de câblage et de déplacement",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/src/workbench/document.rs",
+            "crates/sns-ui-egui/src/workbench/canvas.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -6353,6 +6490,42 @@
             "crates/sns-ui-egui/tests/snapshots/j9-light-cable-diagram-fr.png",
             "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9/SHA256SUMS"
           ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — diagnostics selon le thème et libellés complets à faible zoom dans les deux vues",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/tests/configuration.rs",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/src/workbench/theme.rs",
+            "crates/sns-ui-egui/src/workbench/canvas.rs"
+          ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — identité des commandes et focus du ping lors d’un changement de thème système",
+          "command": "cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Harnais egui et comparaisons GPU, 156 tests réussis, 2 ignorés. Les fenêtres détachées sont simulées dans le harnais.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/src/workbench/toolbar.rs",
+            "crates/sns-ui-egui/src/workbench/inspector.rs"
+          ]
+        },
+        {
+          "recipe": "Stabilisation du 3 décembre — compilation de l’atelier navigateur",
+          "command": "CARGO_TARGET_DIR=target/wasm-stabilisation cargo build -p sns-web --target wasm32-unknown-unknown --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64 (26B131), Rust 1.95.0. Module WebAssembly produit en profil dev. Exécution dans un navigateur à qualifier séparément.",
+          "revision": "132f538 + diff sns-ui-egui sha256:b4b1ea5e6fd12874595f058d7a033786cc6dff20c3fe6b2fcaab73cca76e109d",
+          "artifacts": [
+            "apps/sns-web/src/workbench.rs",
+            "crates/sns-ui-egui/src/workbench/mod.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -6380,7 +6553,29 @@
         "crates/sns-ui-egui/tests/snapshots/j9-light-test-icons-fr.png",
         "crates/sns-ui-egui/tests/snapshots/j9-light-test-diagram-fr.png",
         "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9",
-        "docs/verification/J9-ATELIER.md"
+        "docs/verification/J9-ATELIER.md",
+        "crates/sns-ui-egui/src/workbench/arp_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/mod.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/services_ui.rs",
+        "crates/sns-ui-egui/src/workbench/export_ui.rs",
+        "crates/sns-ui-egui/src/workbench/extensions.rs",
+        "crates/sns-ui-egui/src/workbench/ipv6_ui.rs",
+        "crates/sns-ui-egui/src/workbench/routing_ui.rs",
+        "crates/sns-ui-egui/src/workbench/security_ui.rs",
+        "crates/sns-ui-egui/src/workbench/session_ui.rs",
+        "crates/sns-ui-egui/src/workbench/switching_ui.rs",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-diagram-pt.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-de.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-en.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-es.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-it.png",
+        "crates/sns-ui-egui/tests/snapshots/j7-compact-light-icons-pt.png"
       ]
     },
     {
@@ -7708,6 +7903,18 @@
             "crates/sns-bridge/tests/collaboration.rs",
             "crates/sns-ui-egui/src/workbench/collaboration.rs"
           ]
+        },
+        {
+          "recipe": "Annulation sélective en classe protégée — intersection et convergence",
+          "command": "cargo test -p sns-collab --test session --locked --offline selective_undo_replays_a_proven_inverse_and_refuses_an_intersection && cargo test -p sns-bridge --test collaboration --locked --offline protected_classroom_reports_the_partial_conflict_and_replicates_a_disjoint_undo",
+          "result": "pass",
+          "environment": "macOS 27.2.1 (26B131) arm64, Rust 1.95.0, séquenceur et transport protégé sur 127.0.0.1",
+          "revision": "132f538 + diff Rust sha256:816d396c64cf2f4d0d9288a35f4828a508c2bc548bb5a0e49e047bdc9d4eb6d1",
+          "artifacts": [
+            "docs/verification/J9-COLLABORATION-CLASSE.md",
+            "crates/sns-collab/tests/session.rs",
+            "crates/sns-bridge/tests/collaboration.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -7737,7 +7944,10 @@
         "docs/verification/J9-COLLABORATION-CLASSE.md",
         "fixtures/valid/collaboration-intentions.json",
         "docs/verification/J9-DEUX-POSTES.md",
-        "docs/suivi/ETAT.md"
+        "docs/suivi/ETAT.md",
+        "docs/suivi/features.json",
+        "docs/rust/taches.json",
+        "docs/rust/PLAN.md"
       ]
     },
     {
@@ -7886,5 +8096,5 @@
       ]
     }
   ],
-  "date": "2026-11-28"
+  "date": "2026-12-03"
 }

@@ -5,7 +5,10 @@ use sns_collab::{
     Host, Intent, MissionSubmission, Projection, Replica, Request, SimulationObservation,
     project_digest,
 };
-use sns_model::{Decimal, DeviceKind, Id, MAX_BODY_BYTES, MAX_PROJECT_DOCUMENT_BYTES, VirtualFile};
+use sns_model::{
+    Decimal, DeviceKind, Id, MAX_BODY_BYTES, MAX_PROJECT_DOCUMENT_BYTES, Position, Project,
+    VirtualFile,
+};
 use sns_topology::Editor;
 use std::{
     collections::BTreeMap,
@@ -151,6 +154,115 @@ fn protected_classroom_converges_for_observers_and_delivers_the_report_only_to_h
         event,
         SessionEvent::ReportReceipt(_) | SessionEvent::ReportReceived { .. }
     )));
+}
+
+#[test]
+fn protected_classroom_reports_the_partial_conflict_and_replicates_a_disjoint_undo() {
+    let project: Project =
+        serde_json::from_str(include_str!("../../../fixtures/valid/lan.json")).unwrap();
+    let [a, b, c] = ["host-a", "host-b", "host-c"].map(|name| Id::new(name).unwrap());
+    let original_c = project
+        .layout
+        .devices
+        .iter()
+        .find(|p| p.device_id == c)
+        .unwrap()
+        .clone();
+    let (host, endpoint, code) = start_with(Editor::new(project).unwrap(), Session::host_classroom);
+    let mut guest = join(endpoint, code.clone(), None);
+    let mut guest_copy = replica(&mut guest);
+    let submit = |session: &Session, name: &str, base, intent| {
+        session
+            .send(Action::Submit(Request {
+                command_id: Id::new(name).unwrap(),
+                base_revision: Decimal(base),
+                intent,
+            }))
+            .unwrap();
+    };
+    let movement = |positions: &[(&Id, f32)]| Intent::Move {
+        positions: positions
+            .iter()
+            .map(|(id, x)| Position {
+                device_id: (*id).clone(),
+                x: *x,
+                y: 80.,
+            })
+            .collect(),
+    };
+    let undo = |revision| Intent::UndoSelection {
+        revision: Decimal(revision),
+    };
+    let move_accepted = |event| match event {
+        SessionEvent::Accepted(accepted) => Some(accepted),
+        SessionEvent::Rejected(rejected) => panic!("{rejected:?}"),
+        SessionEvent::Closed(reason) => panic!("{reason}"),
+        _ => None,
+    };
+    for (name, base, intent) in [
+        ("move-c", 0, movement(&[(&c, 310.)])),
+        ("move-pair", 1, movement(&[(&a, 130.), (&b, 430.)])),
+    ] {
+        submit(&guest, name, base, intent);
+        let accepted = waiting(&mut guest, move_accepted);
+        assert_eq!(accepted.revision, Decimal(base + 1));
+        guest_copy.apply(&accepted).unwrap();
+    }
+    submit(&host, "move-b", 2, movement(&[(&b, 450.)]));
+    let conflicting_move = waiting(&mut guest, move_accepted);
+    assert_eq!(conflicting_move.revision, Decimal(3));
+    guest_copy.apply(&conflicting_move).unwrap();
+
+    let mut observer = Session::follow(JoinSession {
+        endpoint,
+        code,
+        pseudonym: "Follower".into(),
+        expected_profile: None,
+    })
+    .unwrap();
+    let mut observer_copy = replica(&mut observer);
+    assert_eq!(observer_copy.editor().revision(), 3);
+    submit(&guest, "undo-pair", 3, undo(2));
+    let rejection = waiting(&mut guest, |event| match event {
+        SessionEvent::Rejected(rejected) => Some(rejected),
+        SessionEvent::Closed(reason) => panic!("{reason}"),
+        _ => None,
+    });
+    assert_eq!(rejection.code, "collab.conflict");
+    assert_eq!(rejection.revision, Decimal(3));
+    assert_eq!(rejection.author.as_ref(), Some(&conflicting_move.author));
+    assert_eq!(rejection.conflicting_revision, Some(Decimal(3)));
+    assert_eq!(rejection.entities, [b.clone()].into());
+
+    submit(&guest, "undo-c", 3, undo(1));
+    for (session, copy) in [
+        (&mut guest, &mut guest_copy),
+        (&mut observer, &mut observer_copy),
+    ] {
+        waiting(session, |event| match event {
+            SessionEvent::Snapshot(snapshot) => {
+                assert_eq!(snapshot.revision, Decimal(4));
+                copy.synchronize(&snapshot).unwrap();
+                None
+            }
+            SessionEvent::Accepted(accepted) => {
+                assert_eq!(accepted.request.command_id.as_str(), "undo-c");
+                assert_eq!(copy.editor().revision(), 4, "snapshot must precede receipt");
+                copy.apply(&accepted).unwrap();
+                Some(())
+            }
+            SessionEvent::Closed(reason) => panic!("{reason}"),
+            _ => None,
+        });
+        let layout = &copy.editor().project().layout.devices;
+        assert_eq!(layout.iter().find(|p| p.device_id == a).unwrap().x, 130.);
+        assert_eq!(layout.iter().find(|p| p.device_id == b).unwrap().x, 450.);
+        assert_eq!(layout.iter().find(|p| p.device_id == c), Some(&original_c));
+    }
+    assert_eq!(
+        guest_copy.editor().project(),
+        observer_copy.editor().project()
+    );
 }
 
 #[test]

@@ -89,7 +89,7 @@ pub(super) fn configure(
     };
     let Some(bindings) = result else {
         ui.colored_label(
-            Color32::LIGHT_RED,
+            theme::error(ui),
             language.text("arp.protection.invalid_policy"),
         );
         return false;
@@ -97,7 +97,7 @@ pub(super) fn configure(
     policy.bindings = bindings;
     if policy.validate(device).is_err() {
         ui.colored_label(
-            Color32::LIGHT_RED,
+            theme::error(ui),
             language.text("arp.protection.invalid_policy"),
         );
         return false;
@@ -134,6 +134,6 @@ pub(super) fn show_alerts(
         } else {
             language.text("arp_rejected_alert")
         };
-        ui.colored_label(Color32::LIGHT_RED, format!("{label} · {address}"));
+        ui.colored_label(theme::error(ui), format!("{label} · {address}"));
     }
 }

@@ -434,7 +434,7 @@ impl Workbench {
                         .on_hover_text(saved.path.display().to_string());
                 }
                 if let Some(error) = &self.export_ui.error {
-                    ui.colored_label(Color32::LIGHT_RED, l.describe_error(error));
+                    ui.colored_label(theme::error(ui), l.describe_error(error));
                 }
             });
         self.export_ui.open = open;

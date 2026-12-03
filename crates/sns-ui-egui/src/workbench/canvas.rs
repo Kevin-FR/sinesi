@@ -4,15 +4,22 @@ use super::*;
 const LIGHT_PAPER: Color32 = Color32::from_rgb(246, 248, 250);
 
 impl Workbench {
+    pub(super) fn reset_canvas_gestures(&mut self) {
+        self.cable = None;
+        self.cabling = false;
+        self.cable_notice = None;
+        self.drag = None;
+        self.preview.clear();
+        self.rectangle = None;
+    }
+
     pub(super) fn port_click(&mut self, port: Id) {
-        if let Some(start) = self.cable.take() {
+        if let Some(start) = self.cable_start().cloned() {
+            self.cable = None;
             let names = [&start, &port].map(|p| self.port_device_name(p));
             self.apply(Edit::Connect { a: start, b: port });
             self.cable_notice = match (&self.error, names) {
-                (None, [Some(a), Some(b)]) => self
-                    .language
-                    .format("cable_done", &[("a", &a), ("b", &b)])
-                    .ok(),
+                (None, [Some(a), Some(b)]) => Some([a, b]),
                 _ => None,
             };
         } else {
@@ -21,12 +28,31 @@ impl Workbench {
             self.cable_notice = None;
         }
     }
-    fn port_device_name(&self, port: &Id) -> Option<String> {
+    fn port_owner(&self, port: &Id) -> Option<&Device> {
         self.project()
             .devices
             .iter()
             .find(|d| d.interfaces.iter().any(|i| &i.id == port))
-            .map(|d| self.device_label(d))
+    }
+    fn port_device_name(&self, port: &Id) -> Option<String> {
+        self.port_owner(port).map(|d| self.device_label(d))
+    }
+    fn cable_port_free(&self, port: &Id) -> bool {
+        !self
+            .project()
+            .links
+            .iter()
+            .any(|link| link.endpoints.contains(port))
+            && self
+                .project()
+                .switching
+                .as_ref()
+                .is_none_or(|config| !config.router_subinterfaces.contains_key(port))
+    }
+    pub(super) fn cable_start(&self) -> Option<&Id> {
+        self.cable
+            .as_ref()
+            .filter(|port| self.port_owner(port).is_some() && self.cable_port_free(port))
     }
     /// Step-by-step guidance for the two-click cable gesture, drawn over the canvas.
     fn cable_banner(&self, ui: &mut egui::Ui, rect: Rect) {
@@ -41,7 +67,7 @@ impl Workbench {
                     &[("device", &self.port_device_name(port).unwrap_or_default())],
                 )
                 .unwrap(),
-            (None, Some(notice)) => notice.clone(),
+            (None, Some([a, b])) => l.format("cable_done", &[("a", a), ("b", b)]).unwrap(),
             (None, None) => l.text("cable_step_first").to_owned(),
         };
         let painter = ui.painter_at(rect);
@@ -95,6 +121,9 @@ impl Workbench {
         );
     }
     pub(super) fn canvas(&mut self, ui: &mut egui::Ui) {
+        if self.cable.is_some() && self.cable_start().is_none() {
+            self.cable = None;
+        }
         let language = self.language;
         let light = !ui.visuals().dark_mode;
         let journey_device = self.journey_event().map(|e| e.device_id.clone());
@@ -524,6 +553,11 @@ impl Workbench {
             );
             caption.wrap.max_rows = 1;
             let caption = painter.layout_job(caption);
+            let r = if light && caption.elided {
+                r.on_hover_text(caption.text())
+            } else {
+                r
+            };
             let size = caption.size();
             let inside = self.art.diagram
                 && matches!(symbol, DeviceSymbol::Router | DeviceSymbol::Switch)
@@ -610,18 +644,7 @@ impl Workbench {
                 let free = self
                     .project()
                     .device(&id)
-                    .and_then(|d| {
-                        d.interfaces.iter().find(|i| {
-                            !self
-                                .project()
-                                .links
-                                .iter()
-                                .any(|l| l.endpoints.contains(&i.id))
-                                && self.project().switching.as_ref().is_none_or(|config| {
-                                    !config.router_subinterfaces.contains_key(&i.id)
-                                })
-                        })
-                    })
+                    .and_then(|d| d.interfaces.iter().find(|i| self.cable_port_free(&i.id)))
                     .map(|i| i.id.clone());
                 if let Some(port) = free {
                     self.port_click(port);

@@ -334,7 +334,7 @@ impl Workbench {
             .show(ctx, |ui| {
                 ui.label(l.text("preferences_hint"));
                 if !self.settings_writable {
-                    ui.colored_label(Color32::LIGHT_RED, l.text("configuration_readonly"));
+                    ui.colored_label(theme::error(ui), l.text("configuration_readonly"));
                 }
                 if has_issues {
                     reopen_configuration = ui.button(l.text("configuration_title")).clicked();

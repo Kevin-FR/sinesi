@@ -1,5 +1,82 @@
 # État de reprise — Sinesi
 
+## Stabilisation de l’atelier — 3 décembre 2026
+
+Revue de `18339e5..132f538` sur les bureaux simultanés, l’atelier
+Construire / Tester et le thème clair. Les fichiers touchés et les preuves
+figurent dans les [exigences](features.json) et les [tâches Rust](../rust/taches.json).
+
+- **Bureaux et fichiers** — quitter un écran ferme sa vue et conserve son
+  service. Un import en attente est écarté si son Explorateur est quitté,
+  y compris lorsque le résultat arrive pendant cette frame. Les tuiles
+  gardent leur identifiant au redimensionnement. Le bureau affiche aussi
+  l’adresse IPv6 locale au lien quand aucune autre adresse n’est disponible.
+  Le rappel du Terminal tient compte de l’historique de la nouvelle simulation.
+- **Atelier** — le raccourci C ignore les accords de touches et la répétition.
+  Le câblage écarte les premiers ports devenus indisponibles, réinitialise
+  les gestes lors d’un remplacement et traduit sa confirmation à l’affichage.
+  Le champ de ping conserve le focus lors du changement de thème couvert
+  par le harnais. Les libellés tronqués du canevas clair se lisent au survol,
+  et les diagnostics utilisent les couleurs de leur thème.
+
+Sur macOS 27.2.1 arm64, Rust 1.95.0, `cargo xtask ci` réussit avec Clippy,
+463 tests workspace réussis, neuf ignorés et quatre preuves PNG décodées.
+`cargo xtask ui` compte 156 tests réussis, deux ignorés et aucun échec,
+avec les références graphiques existantes. La construction et le contrôle
+de `sns-web` pour `wasm32-unknown-unknown` passent en profil dev.
+`cargo xtask check`, `cargo xtask layers`, `python3 scripts/docs.py render`
+et `python3 scripts/docs.py check` réussissent.
+
+La preuve sur les fenêtres secondaires repose sur le harnais. La prochaine
+recette exerce deux bureaux côte à côte dans une session native et confirme
+le déplacement, la remise au premier plan et la fermeture indépendante sur
+les systèmes visés. Le contrôle documentaire utilise l’inventaire historique
+de Filius, dont l’archive locale est absente dans ce worktree.
+
+## Accessibilité du bureau détaché — 3 décembre 2026
+
+F-OS-001 dans RS-APPLICATIONS-J2. Le correctif local d’eframe 0.37.0
+installe l’adaptateur AccessKit de chaque fenêtre de poste avant son
+affichage. L’arbre propre au poste expose l’accueil, le catalogue, les
+logiciels, le Terminal et la configuration réseau. Les libellés sont
+disponibles en FR, EN, ES, IT, PT et DE. Les tuiles d’accueil gardent leur
+identifiant après changement du nombre de colonnes.
+
+La tranche touche `Cargo.toml`, `Cargo.lock`, `third_party/eframe`,
+`desktop/host_ui.rs`, `desktop/mod.rs`, le catalogue de traductions, les
+registres et la sonde Swift. Sur macOS 27.2.1 arm64, `cargo test -p
+sns-ui-egui --lib --locked --offline detached_desktop` réussit avec deux
+tests. `cargo build -p sns-desktop --locked --offline` réussit. La sonde
+`swift docs/verification/j9-bureau-detache-ax.swift target/debug/sns-desktop positive`
+ouvre le Terminal par AccessKit, lit la réponse d’`ipconfig` et confirme
+que fermer un bureau préserve l’arbre de l’autre. `cargo xtask check`,
+Clippy sur `sns-ui-egui` et `sns-desktop` et la compilation de contrôle
+WebAssembly passent. `cargo xtask ui` réussit avec 148 tests et deux
+ignorés, dont la comparaison des trois références intégrées du Bureau.
+La lecture par VoiceOver sur macOS et les recettes natives Windows et
+Linux restent à exercer.
+[Diagnostic, recette et témoins](../verification/J9-BUREAU-DETACHE.md#accessibilité-de-la-fenêtre-détachée--3-décembre-2026)
+
+## Conflit d’annulation sélective en classe — 3 décembre 2026
+
+F-ADV-014 dans RS-COLLAB-CLASSROOM-J9. Après un déplacement groupé, le
+séquenceur désigne les seuls postes concernés par la retouche incompatible
+la plus récente. Il indique l’auteur et la révision de cette retouche et
+conserve le projet en cas de refus.
+
+La tranche touche `crates/sns-collab/src/session.rs`, les tests
+`crates/sns-collab/tests/session.rs` et `crates/sns-bridge/tests/collaboration.rs`,
+le contrat de classe et les registres. Le test du séquenceur reproduit le
+diagnostic initial trop large et passe après correction. Le test du pont
+vérifie le refus puis la convergence après une annulation disjointe sur
+macOS arm64, en boucle locale. `cargo test -p sns-collab -p sns-bridge --locked --offline`
+passe 23 tests. Clippy ciblé, `cargo xtask check` et `python3 scripts/docs.py check`
+réussissent après régénération des vues.
+[Commandes et résultats](../verification/J9-COLLABORATION-CLASSE.md#conflit-dannulation-sélective--3-décembre-2026)
+
+La prochaine qualification de F-ADV-014 reste la recette de classe protégée
+sur deux machines physiques du même réseau local. [Recette sur deux postes](../verification/J9-DEUX-POSTES.md#classe-protégée-j9)
+
 ## Situation courante — 1er décembre 2026
 
 **J0 à J6 sont qualifiés localement. J7 reste ouvert pour la livraison native.

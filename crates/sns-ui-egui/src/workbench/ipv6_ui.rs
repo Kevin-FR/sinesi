@@ -1,3 +1,4 @@
+use super::theme;
 use sns_i18n::Language;
 use sns_model::{Device, Id, Interface, Ipv6Config, Ipv6Gateway, Ipv6Route, Ipv6StaticAddress};
 use std::{collections::BTreeMap, net::Ipv6Addr};
@@ -112,7 +113,7 @@ pub(super) fn edit_interface(
     match address_list(&input.addresses) {
         Ok(addresses) => config.addresses = addresses,
         Err(code) => {
-            ui.colored_label(egui::Color32::LIGHT_RED, language.text(code));
+            ui.colored_label(theme::error(ui), language.text(code));
             return false;
         }
     }
@@ -142,7 +143,7 @@ pub(super) fn edit_interface(
         let mut read = |ui: &mut egui::Ui, key, text: &str| match parse_optional_address(text) {
             Ok(address) => Some(address),
             Err(()) => {
-                ui.colored_label(egui::Color32::LIGHT_RED, language.text(key));
+                ui.colored_label(theme::error(ui), language.text(key));
                 valid = false;
                 None
             }
@@ -257,10 +258,7 @@ pub(super) fn edit_router(
             true
         }
         Err(()) => {
-            ui.colored_label(
-                egui::Color32::LIGHT_RED,
-                language.text("ipv6.invalid_route"),
-            );
+            ui.colored_label(theme::error(ui), language.text("ipv6.invalid_route"));
             false
         }
     }

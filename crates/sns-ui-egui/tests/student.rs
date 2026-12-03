@@ -255,6 +255,80 @@ fn light_theme_keeps_the_guided_cable_readable_in_both_views() {
 }
 
 #[test]
+fn simulation_controls_keep_their_identity_on_system_theme_change() {
+    let app = Workbench::new().unwrap();
+    let l = app.language();
+    let device = l
+        .format(
+            "canvas_device",
+            &[("label", &app.project().devices[0].label)],
+        )
+        .unwrap();
+    let mut h = harness(app);
+    h.ctx.set_theme(egui::ThemePreference::System);
+    h.input_mut().system_theme = Some(egui::Theme::Light);
+    h.run();
+    h.get_by_label(&device).click();
+    h.run();
+    h.key_press(egui::Key::F3);
+    settle(&mut h);
+
+    let controls = |h: &Harness<'_, Workbench>| {
+        [
+            h.get_by_label(l.text("ping_target")).accesskit_node().id(),
+            h.get_by_role_and_label(egui::Role::Slider, l.text("speed"))
+                .accesskit_node()
+                .id(),
+            h.get_by_label(l.text("drop_hold")).accesskit_node().id(),
+        ]
+    };
+    let light = controls(&h);
+    h.get_by_label(l.text("ping_target")).focus();
+    h.run();
+    assert!(h.get_by_label(l.text("ping_target")).is_focused());
+
+    h.input_mut().system_theme = Some(egui::Theme::Dark);
+    h.run();
+    assert_eq!(h.ctx.theme(), egui::Theme::Dark);
+    assert_eq!(controls(&h), light);
+    assert!(h.get_by_label(l.text("ping_target")).is_focused());
+}
+
+#[test]
+fn light_canvas_shows_the_full_label_of_a_device_at_minimum_zoom() {
+    let app = Workbench::new().unwrap();
+    let language = app.language();
+    let mut project = app.project().clone();
+    let label = project.devices[2].label.clone();
+    // Keep devices in view when changing zoom around the canvas origin.
+    let origin = project.layout.devices[2].clone();
+    for position in &mut project.layout.devices {
+        position.x -= origin.x;
+        position.y -= origin.y;
+    }
+    let mut h = harness(Workbench::from_project(project).unwrap());
+    h.ctx.set_theme(egui::Theme::Light);
+    h.ctx
+        .global_style_mut(|style| style.interaction.tooltip_delay = 0.);
+    h.run();
+    h.get_by_role_and_label(egui::Role::Slider, language.text("zoom"))
+        .set_value_accesskit(0.25);
+    h.run();
+    for view in ["view_icons", "view_diagram"] {
+        h.get_by_label(language.text(view)).click();
+        h.run();
+        let device_label = language
+            .format("canvas_device", &[("label", &label)])
+            .unwrap();
+        h.get_by_label(&device_label).hover();
+        h.run();
+        h.get_by_label(&device_label)
+            .get_by_role(egui::Role::Tooltip)
+            .get_by_label(&label);
+    }
+}
+
+#[test]
 fn illustrated_palette_and_guided_cable_connect_a_new_computer_in_six_languages() {
     #[cfg(feature = "ui-snapshots")]
     let mut snapshots = egui_kittest::SnapshotResults::new();
@@ -310,6 +384,16 @@ fn illustrated_palette_and_guided_cable_connect_a_new_computer_in_six_languages(
                     .unwrap(),
             );
             assert_eq!(h.state().mode, Mode::Design);
+            if l == Language::Fr {
+                h.state_mut().choose_language(Language::De);
+                h.run();
+                h.get_by_label(
+                    &Language::De
+                        .format("cable_done", &[("a", &added.label), ("b", &switch.label)])
+                        .unwrap(),
+                );
+                assert_eq!(h.state().project().links.len(), links + 1);
+            }
         }
     }
 }

@@ -72,3 +72,11 @@ fn light(style: &mut egui::Style) {
 pub(super) fn tone(ui: &Ui, dark: Color32, light: Color32) -> Color32 {
     if ui.visuals().dark_mode { dark } else { light }
 }
+
+pub(super) fn error(ui: &Ui) -> Color32 {
+    tone(ui, Color32::LIGHT_RED, ui.visuals().error_fg_color)
+}
+
+pub(super) fn warning(ui: &Ui) -> Color32 {
+    tone(ui, Color32::LIGHT_YELLOW, ui.visuals().warn_fg_color)
+}
