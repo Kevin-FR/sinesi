@@ -186,7 +186,10 @@ impl Workbench {
             }
         };
         if self.observation.filter_error {
-            ui.colored_label(Color32::LIGHT_RED, l.text("trace.invalid_filter"));
+            ui.colored_label(
+                theme::tone(ui, Color32::LIGHT_RED, ui.visuals().error_fg_color),
+                l.text("trace.invalid_filter"),
+            );
         }
     }
     pub(super) fn journey_window(&mut self, ctx: &egui::Context) {
@@ -216,7 +219,10 @@ impl Workbench {
                     path.anchor.as_str()
                 ));
                 if path.incomplete {
-                    ui.colored_label(Color32::LIGHT_YELLOW, l.text("journey_incomplete"));
+                    ui.colored_label(
+                        theme::tone(ui, Color32::LIGHT_YELLOW, ui.visuals().warn_fg_color),
+                        l.text("journey_incomplete"),
+                    );
                 }
                 ui.horizontal_wrapped(|ui| {
                     let mut changed = ui
@@ -421,7 +427,11 @@ impl Workbench {
                     let active = sns_trace::layer(event) == i;
                     egui::Frame::group(ui.style())
                         .fill(if active {
-                            Color32::from_rgb(25, 78, 100)
+                            theme::tone(
+                                ui,
+                                Color32::from_rgb(25, 78, 100),
+                                Color32::from_rgb(219, 234, 254),
+                            )
                         } else {
                             Color32::TRANSPARENT
                         })

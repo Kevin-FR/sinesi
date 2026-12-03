@@ -1,6 +1,6 @@
 # État de reprise — Sinesi
 
-## Situation courante — 29 novembre 2026
+## Situation courante — 1er décembre 2026
 
 **J0 à J6 sont qualifiés localement. J7 reste ouvert pour la livraison native.
 La refonte élève RS-UX-J8 a ses preuves de harnais sur les trois systèmes et de
@@ -9,13 +9,100 @@ RS-EXTENSIONS-J8.** FR EN ES IT PT DE et les vues Icônes/Schéma sont conservé
 
 | Registre de référence | État |
 | --- | --- |
-| [196 exigences](features.json) | **192 verified**, 4 implemented |
-| [65 lots Rust](../rust/taches.json) | **59 verified**, 6 in_progress |
+| [197 exigences](features.json) | **193 verified**, 4 implemented |
+| [66 lots Rust](../rust/taches.json) | **60 verified**, 6 in_progress |
 | J7 | **20 exigences vérifiées sur 22**, 2 implémentées à qualifier |
 | Lots en cours de qualification ou de suivi | RS-PLATFORM-J7, RS-QUALITY-J7, RS-EXTENSIONS-J8, RS-COLLAB-J9, RS-COLLAB-CLASSROOM-J9, RS-FUTURE-J9 |
 
 Les registres et leurs preuves sont l’autorité. Les résumés historiques ne ferment
 pas une exigence; [leur chronologie antérieure](ETAT-HISTORIQUE-2026-11-08.md) est conservée.
+
+## Bureaux simultanés — 2 décembre 2026
+
+F-OS-001 dans RS-APPLICATIONS-J2. L’atelier ouvre une fenêtre par poste,
+avec son écran et ses logiciels. Ouvrir de nouveau un poste ramène sa
+fenêtre au premier plan. La fermeture d’un bureau préserve les autres et
+le passage à Construire ferme tous les bureaux de la simulation.
+
+La tranche touche `desktop/host_ui.rs`, `desktop/mod.rs`, `chrome.rs`,
+`mod.rs` et `tests/host_desktop.rs`. Deux tests ciblés passent sur macOS
+arm64, dont la comparaison des trois captures intégrées. Clippy, la
+compilation WebAssembly et le binaire de bureau recompilé passent. Le
+prochain contrôle porte sur l’usage côte à côte dans une session macOS
+déverrouillée. [Commandes et résultats](../verification/J9-BUREAUX-SIMULTANES.md)
+
+## Bureau du poste détaché — 1er décembre 2026
+
+F-OS-001 dans RS-APPLICATIONS-J2. Dans l’application de bureau, le clic
+ouvre une fenêtre système indépendante. Le navigateur utilise la fenêtre
+intégrée à l’atelier. La tranche touche `desktop/host_ui.rs` et `chrome.rs`.
+
+Le binaire recompilé a été exercé sur macOS arm64. La fenêtre du poste a
+été déplacée à côté de la topologie, redimensionnée, utilisée pour saisir
+`ipconfig` puis fermée avec le bouton macOS. Le harnais compare les trois
+références de la fenêtre intégrée. Les contrôles internes du poste détaché
+restent à exposer au lecteur d’écran sur macOS. Les manipulations natives
+sous Windows et Linux restent à vérifier. [Recette et capture](../verification/J9-BUREAU-DETACHE.md)
+
+## Bureau du poste depuis la topologie — 1er décembre 2026
+
+F-OS-001 et F-OS-002 dans RS-APPLICATIONS-J2. En simulation, un clic sur un
+ordinateur ou un portable ouvre sa fenêtre. L’accueil, le catalogue, les
+logiciels et la configuration réseau du poste y sont accessibles. Entrée
+sélectionne l’équipement et le bouton de l’inspecteur ouvre le Bureau au
+clavier.
+
+La tranche touche `desktop/host_ui.rs`, les modules de catalogue et de vues
+applicatives, les points d’entrée de l’atelier et le catalogue des langues.
+`tests/host_desktop.rs` exerce le Bureau dans une grande fenêtre et en format
+compact. Les trois captures du harnais montrent l’accueil, le Catalogue et le
+Terminal. `cargo xtask ui` réussit avec 146 tests et deux ignorés sur
+macOS arm64. Clippy, les contrôles du dépôt, la compilation WebAssembly et le
+lanceur de bureau en mode contrôle réussissent. La prochaine qualification porte sur la manipulation dans la
+fenêtre native. [Recette et captures](../verification/J9-BUREAU-POSTE.md)
+
+## Atelier Construire / Tester — 1er décembre 2026
+
+F-UX-002 et F-UX-003 dans RS-UX-J8, F-UX-007 dans RS-UX-THEME-J9.
+Le thème clair fait ressortir l’espace actif et le canevas pointillé des deux
+vues. Les légendes restent lisibles à faible zoom. En mode Tester, le ping et
+le Bureau du poste sélectionné sont accessibles en haut de l’inspecteur. En
+fenêtre compacte, l’activation du câble à la souris ou avec C affiche le
+canevas et sa consigne.
+
+La tranche touche `toolbar.rs`, `chrome.rs`, `theme.rs`, `canvas.rs`,
+`inspector.rs` et `commands.rs` dans le workbench. Les tests de
+`configuration.rs` et `student.rs` couvrent le retour au canevas, les vues
+claires et les six langues en format compact. Les quatorze références claires
+précédentes sont archivées avec leurs empreintes.
+
+Sur macOS arm64, `cargo xtask ui` réussit avec 145 tests et deux ignorés.
+`cargo xtask check`, Clippy, la compilation WebAssembly, le contrôle du
+lanceur de bureau sans fenêtre et les contrôles des registres réussissent.
+La prochaine qualification porte sur la fenêtre native et son accessibilité
+système. [Commandes et captures](../verification/J9-ATELIER.md)
+
+## Thème clair par défaut — 1er décembre 2026
+
+F-UX-007 / RS-UX-THEME-J9. L’atelier s’ouvre en thème clair, en natif comme
+sur le web. `-n` suit toujours le système, avec repli clair. Le thème clair
+utilise une palette pour la classe : fonds bleu très pâle, texte foncé, accent
+bleu et coins arrondis. Le canevas Icônes devient clair, avec une trame de
+points, des cartes blanches et des câbles sarcelle foncé. Les textes d’erreur et
+de réussite restent lisibles. Le thème sombre et ses références sont inchangés.
+
+Fichiers : `crates/sns-ui-egui/src/workbench/theme.rs` (nouveau), `canvas.rs`,
+`preferences_ui.rs`, `annotations.rs`, `chrome.rs`, `missions_ui.rs`,
+`trace_ui.rs`, `apps/sns-desktop/src/launch.rs`, `main.rs`, `apps/sns-web`
+(lancement et couleurs de page), `tests/student.rs`, deux nouvelles références
+`j9-light-cable-*` et les douze `j7-compact-light-*` régénérées.
+
+Exécuté sur macOS arm64 : `cargo xtask ui` (toutes les références sombres et
+historiques identiques), test de lancement `sns-desktop`, Clippy, vérification
+wasm de `sns-web`, `cargo xtask check`. Limites : harnais seulement, pas de
+fenêtre native ni d’autre système observés. Prochaine action : observer la
+fenêtre native en thème clair et faire relire la palette par un enseignant.
+[Détails et références](../verification/J9-THEME-CLAIR.md)
 
 ## Bureau et repères visuels — 29 novembre 2026
 

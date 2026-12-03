@@ -6,6 +6,20 @@ Ce complément à [LAN_J1](LAN_J1.md) et [TRANSPORT_J2](TRANSPORT_J2.md) fixe le
 
 Chaque ordinateur, portable ou routeur possède ses installations, fichiers et états d’application. Le catalogue expose les 13 logiciels identifiés par F-OS-002. Terminal, explorateur, éditeur de texte, afficheur d’images, client TCP et serveur echo sont utilisables en J2. Les autres logiciels peuvent être installés comme configuration, mais leur ouverture est explicitement indisponible avec leur jalon cible. Installer un logiciel ne constitue pas une preuve du protocole futur.
 
+En simulation, un clic sur un ordinateur ou un portable ouvre son Bureau.
+Sur le bureau natif, la fenêtre du poste se déplace et se redimensionne
+indépendamment de la topologie. Plusieurs bureaux peuvent être ouverts
+ensemble, chacun dans sa propre fenêtre. Sélectionner de nouveau le même
+poste remet sa fenêtre au premier plan. Dans le navigateur, les fenêtres
+s’affichent dans l’atelier. Leur titre indique le nom du poste et l’adresse
+effective disponible.
+L’accueil lance les logiciels installés dans cette fenêtre.
+Le catalogue gère les installations du poste et la page Réseau affiche sa
+configuration effective. Entrée sélectionne l’équipement sur la topologie.
+La commande « Ouvrir le bureau » de l’inspecteur donne accès à la fenêtre au
+clavier. Fermer un Bureau laisse les autres ouverts et conserve les
+installations, les fichiers et les services du poste.
+
 Le Bureau du poste distingue les logiciels installés de ceux à installer.
 Chaque fiche présente un pictogramme, le nom et une phrase qui explique
 l’usage du logiciel. Le nom accessible d’une commande indique l’action et

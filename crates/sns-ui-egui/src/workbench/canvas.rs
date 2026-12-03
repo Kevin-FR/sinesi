@@ -1,6 +1,8 @@
 //! Workbench canvas responsibilities.
 use super::*;
 
+const LIGHT_PAPER: Color32 = Color32::from_rgb(246, 248, 250);
+
 impl Workbench {
     pub(super) fn port_click(&mut self, port: Id) {
         if let Some(start) = self.cable.take() {
@@ -43,50 +45,77 @@ impl Workbench {
             (None, None) => l.text("cable_step_first").to_owned(),
         };
         let painter = ui.painter_at(rect);
+        let light = !ui.visuals().dark_mode;
+        let finished = self.cable.is_none() && self.cable_notice.is_some();
+        let ink = if !light {
+            Color32::WHITE
+        } else if finished {
+            Color32::from_rgb(18, 91, 67)
+        } else {
+            theme::LIGHT_INK
+        };
         let galley = painter.layout(
             text,
             egui::FontId::proportional(15.),
-            Color32::WHITE,
-            rect.width() - 64.,
+            ink,
+            (rect.width() - 64.).max(1.),
         );
-        let pill = Rect::from_center_size(
-            Pos2::new(rect.center().x, rect.bottom() - 32.),
-            galley.size() + Vec2::new(32., 16.),
-        );
-        let fill = if self.cable.is_none() && self.cable_notice.is_some() {
-            Color32::from_rgb(0x15, 0x80, 0x3D)
-        } else {
-            Color32::from_rgb(0x0F, 0x1E, 0x33)
+        let size = galley.size() + Vec2::new(32., 16.);
+        let (offset, radius, fill, border) = match (light, finished) {
+            (true, true) => (
+                14. + size.y / 2.,
+                8.,
+                Color32::from_rgb(236, 250, 243),
+                Stroke::new(1., Color32::from_rgb(36, 124, 92)),
+            ),
+            (true, false) => (
+                14. + size.y / 2.,
+                8.,
+                Color32::WHITE,
+                Stroke::new(1., theme::LIGHT_ACCENT),
+            ),
+            (false, _) => (
+                32.,
+                999.,
+                if finished {
+                    Color32::from_rgb(0x15, 0x80, 0x3D)
+                } else {
+                    Color32::from_rgb(0x0F, 0x1E, 0x33)
+                },
+                Stroke::new(2., Color32::from_rgb(0xFD, 0xBA, 0x74)),
+            ),
         };
-        painter.rect(
-            pill,
-            999.,
-            fill,
-            Stroke::new(2., Color32::from_rgb(0xFD, 0xBA, 0x74)),
-            egui::StrokeKind::Outside,
-        );
+        let pill = Rect::from_center_size(Pos2::new(rect.center().x, rect.bottom() - offset), size);
+        painter.rect(pill, radius, fill, border, egui::StrokeKind::Outside);
         // A real label keeps the instruction readable by assistive technologies.
         ui.put(
             pill.shrink2(Vec2::new(16., 8.)),
-            egui::Label::new(
-                egui::RichText::new(galley.text())
-                    .size(15.)
-                    .color(Color32::WHITE),
-            )
-            .selectable(false),
+            egui::Label::new(egui::RichText::new(galley.text()).size(15.).color(ink))
+                .selectable(false),
         );
     }
     pub(super) fn canvas(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
+        let light = !ui.visuals().dark_mode;
         let journey_device = self.journey_event().map(|e| e.device_id.clone());
         let (steps, reviewed) = self.story_steps();
         let reviewed_device =
             reviewed.map(|i| self.trace()[steps[i].event_index].device_id.clone());
         ui.horizontal(|ui| {
-            if ui
-                .add(egui::Slider::new(&mut self.zoom, 0.25..=3.).text(language.text("zoom")))
-                .changed()
-            {
+            let zoom = egui::Slider::new(&mut self.zoom, 0.25..=3.).text(language.text("zoom"));
+            let zoom = if light {
+                zoom.custom_formatter(|value, _| format!("{:.0} %", value * 100.))
+                    .custom_parser(|text| {
+                        text.trim_end_matches('%')
+                            .trim()
+                            .parse::<f64>()
+                            .ok()
+                            .map(|percent| percent / 100.)
+                    })
+            } else {
+                zoom
+            };
+            if ui.add(zoom).changed() {
                 self.preferences_ui.follow_canvas_size = false;
             }
             if ui.button(language.text("fit")).clicked() {
@@ -94,9 +123,14 @@ impl Workbench {
                 self.preferences_ui.follow_canvas_size = true;
             }
         });
-        ui.label(language.text("canvas_hint"));
+        let hint = egui::RichText::new(language.text("canvas_hint"));
+        ui.label(if light { hint.weak() } else { hint });
         let story_height = if self.mode == Mode::Simulation {
-            (ui.available_height() * 0.3).clamp(120., 220.)
+            if light {
+                (ui.available_height() * 0.24).clamp(100., 180.)
+            } else {
+                (ui.available_height() * 0.3).clamp(120., 220.)
+            }
         } else {
             0.
         };
@@ -147,8 +181,9 @@ impl Workbench {
                 .fold(Pos2::new(f32::MIN, f32::MIN), |a, p| {
                     Pos2::new(a.x.max(p.x), a.y.max(p.y))
                 });
+            let vertical_margin = if light { 76. } else { 100. };
             self.zoom = ((rect.width() - 130.) / (max.x - min.x + 100.))
-                .min((rect.height() - 100.) / (max.y - min.y + 80.))
+                .min((rect.height() - vertical_margin) / (max.y - min.y + 80.))
                 .clamp(0.25, 2.);
             self.pan = rect.size() / 2.
                 - Vec2::new((min.x + max.x) / 2., (min.y + max.y) / 2.) * self.zoom;
@@ -170,18 +205,30 @@ impl Workbench {
                 .map(|p| world_to_screen(p.x, p.y))
         };
         let painter = ui.painter_at(rect);
+        let dark = !light && !self.art.diagram;
         painter.rect_filled(
             rect,
             8.,
-            match (self.art.diagram, reviewed.is_some()) {
-                (true, true) => Color32::from_rgb(248, 245, 237),
-                (false, true) => Color32::from_rgb(24, 35, 47),
-                (true, false) => Color32::from_rgb(246, 249, 251),
-                (false, false) => Color32::from_rgb(20, 28, 38),
+            match (light, self.art.diagram, reviewed.is_some()) {
+                (true, _, false) => LIGHT_PAPER,
+                (true, _, true) | (false, true, true) => Color32::from_rgb(248, 245, 237),
+                (false, true, false) => Color32::from_rgb(246, 249, 251),
+                (false, false, true) => Color32::from_rgb(24, 35, 47),
+                (false, false, false) => Color32::from_rgb(20, 28, 38),
             },
         );
+        if light {
+            painter.rect_stroke(
+                rect,
+                8.,
+                Stroke::new(1., theme::LIGHT_LINE),
+                egui::StrokeKind::Inside,
+            );
+        }
         if reviewed.is_some() {
-            paint_review_grid(&painter, rect, self.art.diagram);
+            paint_review_grid(&painter, rect, !dark);
+        } else if light {
+            paint_dot_grid(&painter, rect);
         }
         self.paint_annotations(ui, rect);
         let annotation_background = self
@@ -207,7 +254,17 @@ impl Workbench {
                     } else {
                         4.
                     };
-                    painter.line_segment([a, b], Stroke::new(width, Color32::from_rgb(15, 30, 40)));
+                    painter.line_segment(
+                        [a, b],
+                        Stroke::new(
+                            width,
+                            if light {
+                                Color32::WHITE
+                            } else {
+                                Color32::from_rgb(15, 30, 40)
+                            },
+                        ),
+                    );
                 }
                 painter.line_segment(
                     [a, b],
@@ -231,17 +288,19 @@ impl Workbench {
                                 Color32::from_rgb(210, 140, 30)
                             }
                         } else if live_activity {
-                            if self.art.diagram {
-                                Color32::from_rgb(210, 100, 0)
-                            } else {
+                            if dark {
                                 Color32::LIGHT_YELLOW
-                            }
-                        } else {
-                            if self.art.diagram {
-                                Color32::from_rgb(40, 99, 140)
                             } else {
-                                Color32::from_rgb(98, 184, 183)
+                                Color32::from_rgb(210, 100, 0)
                             }
+                        } else if light && self.selected.contains(&link.id) {
+                            theme::LIGHT_ACCENT
+                        } else if light {
+                            Color32::from_rgb(13, 118, 110)
+                        } else if self.art.diagram {
+                            Color32::from_rgb(40, 99, 140)
+                        } else {
+                            Color32::from_rgb(98, 184, 183)
                         },
                     ),
                 );
@@ -253,10 +312,10 @@ impl Workbench {
                         egui::Align2::CENTER_BOTTOM,
                         format!("{} %", conditions.loss_ppm as f64 / 10_000.),
                         egui::FontId::proportional(12. * self.zoom),
-                        if self.art.diagram {
-                            Color32::from_rgb(40, 60, 80)
-                        } else {
+                        if dark {
                             Color32::WHITE
+                        } else {
+                            Color32::from_rgb(40, 60, 80)
                         },
                     );
                 }
@@ -279,7 +338,14 @@ impl Workbench {
                     if annotation_background {
                         painter.line_segment(
                             [a + (b - a) * t, a + (b - a) * u],
-                            Stroke::new(4., Color32::from_rgb(15, 30, 40)),
+                            Stroke::new(
+                                4.,
+                                if light {
+                                    Color32::WHITE
+                                } else {
+                                    Color32::from_rgb(15, 30, 40)
+                                },
+                            ),
                         );
                     }
                     painter.line_segment(
@@ -296,9 +362,35 @@ impl Workbench {
             .and_then(|d| point(&d.id))
             && let Some(pos) = ui.ctx().pointer_hover_pos()
         {
-            painter.line_segment([start, pos], Stroke::new(2., Color32::LIGHT_YELLOW));
+            painter.line_segment(
+                [start, pos],
+                Stroke::new(
+                    2.,
+                    if light {
+                        theme::LIGHT_ACCENT
+                    } else {
+                        Color32::LIGHT_YELLOW
+                    },
+                ),
+            );
         }
-        let mut open_host = None;
+        // The click can be delivered in the same frame as the modifier release.
+        let click_modifiers = ui.input(|input| {
+            input
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match event {
+                    egui::Event::PointerButton {
+                        button: egui::PointerButton::Primary,
+                        pressed: false,
+                        modifiers,
+                        ..
+                    } => Some(*modifiers),
+                    _ => None,
+                })
+                .unwrap_or(input.modifiers)
+        });
         let mut selected = None;
         let mut drag_start = None;
         let mut dragging = false;
@@ -323,17 +415,31 @@ impl Workbench {
                         .unwrap(),
                 )
             });
-            if r.double_clicked()
-                && self.mode == Mode::Simulation
-                && !matches!(d.kind, DeviceKind::Switch | DeviceKind::Modem)
-            {
-                open_host = Some(d.id.clone());
-            }
             let active = self.selected.contains(&d.id);
-            painter.rect_filled(
-                node,
-                6.,
-                if self.art.diagram {
+            let card = if light {
+                node.shrink2(Vec2::new(4., 3.) * zoom)
+            } else {
+                node
+            };
+            let (fill, stroke) = if light {
+                let focus = r.has_focus();
+                let fill = if active {
+                    ui.visuals().selection.bg_fill
+                } else if self.art.diagram {
+                    Color32::TRANSPARENT
+                } else {
+                    Color32::WHITE
+                };
+                let border = if active || focus {
+                    theme::LIGHT_ACCENT
+                } else if self.art.diagram {
+                    Color32::TRANSPARENT
+                } else {
+                    theme::LIGHT_LINE
+                };
+                (fill, Stroke::new(if focus { 2. } else { 1. }, border))
+            } else {
+                let fill = if self.art.diagram {
                     if active {
                         Color32::from_rgb(201, 235, 245)
                     } else {
@@ -343,30 +449,26 @@ impl Workbench {
                     Color32::from_rgb(40, 92, 106)
                 } else {
                     Color32::from_rgb(40, 54, 71)
-                },
-            );
-            painter.rect_stroke(
-                node,
-                6.,
-                Stroke::new(
-                    if r.has_focus() { 3. } else { 1. },
-                    if active {
-                        Color32::WHITE
-                    } else {
-                        if self.art.diagram {
-                            Color32::TRANSPARENT
-                        } else {
-                            Color32::GRAY
-                        }
-                    },
-                ),
-                egui::StrokeKind::Inside,
-            );
-            let focused_step = if reviewed_device.as_ref() == Some(&d.id) {
-                Some(if self.art.diagram {
-                    Color32::from_rgb(11, 107, 89)
+                };
+                let border = if active {
+                    Color32::WHITE
+                } else if self.art.diagram {
+                    Color32::TRANSPARENT
                 } else {
+                    Color32::GRAY
+                };
+                (
+                    fill,
+                    Stroke::new(if r.has_focus() { 3. } else { 1. }, border),
+                )
+            };
+            painter.rect_filled(card, 6., fill);
+            painter.rect_stroke(card, 6., stroke, egui::StrokeKind::Inside);
+            let focused_step = if reviewed_device.as_ref() == Some(&d.id) {
+                Some(if dark {
                     Color32::from_rgb(143, 220, 200)
+                } else {
+                    Color32::from_rgb(11, 107, 89)
                 })
             } else if reviewed.is_none() && journey_device.as_ref() == Some(&d.id) {
                 Some(Color32::from_rgb(245, 160, 45))
@@ -375,7 +477,7 @@ impl Workbench {
             };
             if let Some(color) = focused_step {
                 painter.rect_stroke(
-                    node.expand(4.),
+                    card.expand(4.),
                     7.,
                     Stroke::new(3., color),
                     egui::StrokeKind::Outside,
@@ -402,16 +504,23 @@ impl Workbench {
                 Rect::from_min_max(Pos2::ZERO, Pos2::new(1., 1.)),
                 Color32::WHITE,
             );
-            let ink = if self.art.diagram {
+            let ink = if light {
+                theme::LIGHT_INK
+            } else if self.art.diagram {
                 Color32::BLACK
             } else {
                 Color32::WHITE
             };
+            let caption_size = 12. * self.zoom;
             let mut caption = egui::text::LayoutJob::simple(
                 self.device_label(&d),
-                egui::FontId::proportional(12. * self.zoom),
+                egui::FontId::proportional(if light {
+                    caption_size.max(11.)
+                } else {
+                    caption_size
+                }),
                 ink,
-                110. * self.zoom,
+                if light { 102. } else { 110. } * zoom,
             );
             caption.wrap.max_rows = 1;
             let caption = painter.layout_job(caption);
@@ -433,7 +542,15 @@ impl Workbench {
                 painter.rect_filled(
                     Rect::from_min_size(origin, size).expand(2. * self.zoom),
                     2.,
-                    Color32::from_rgb(246, 249, 251),
+                    if light && active {
+                        fill
+                    } else if light && reviewed.is_some() {
+                        Color32::from_rgb(248, 245, 237)
+                    } else if light {
+                        LIGHT_PAPER
+                    } else {
+                        Color32::from_rgb(246, 249, 251)
+                    },
                 );
             }
             painter.galley(origin, caption, ink);
@@ -462,7 +579,15 @@ impl Workbench {
                 .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &badge));
             }
             if r.clicked() || (r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
-                selected = Some(d.id.clone());
+                let open_host = self.mode == Mode::Simulation
+                    && click_modifiers.is_none()
+                    && r.clicked_by(egui::PointerButton::Primary)
+                    && match d.kind {
+                        DeviceKind::Workstation | DeviceKind::Notebook => true,
+                        DeviceKind::Router | DeviceKind::Gateway => r.double_clicked(),
+                        DeviceKind::Switch | DeviceKind::Modem => false,
+                    };
+                selected = Some((d.id.clone(), open_host));
             }
             if self.mode == Mode::Design {
                 if r.drag_started() {
@@ -475,13 +600,12 @@ impl Workbench {
                 stopped |= r.drag_stopped();
             }
         }
-        selected = self.vlan_markers(ui, &segments).or(selected);
+        let selected = self
+            .vlan_markers(ui, &segments)
+            .map(|id| (id, false))
+            .or(selected);
         self.stp_marker(ui, &segments);
-        if let Some(id) = open_host {
-            self.desktop.host = Some(id);
-            self.page = Page::Desktop;
-        }
-        if let Some(id) = selected {
+        if let Some((id, open_host)) = selected {
             if self.cabling && self.mode == Mode::Design {
                 let free = self
                     .project()
@@ -505,7 +629,10 @@ impl Workbench {
                     self.error = Some(language.text("no_free_port").into());
                 }
             } else {
-                self.select(id, ui.input(|i| i.modifiers.shift));
+                if open_host {
+                    self.open_host_desktop(id.clone());
+                }
+                self.select(id, click_modifiers.shift);
             }
         }
         if let Some((id, origin)) = drag_start {
@@ -604,10 +731,10 @@ impl Workbench {
     }
 }
 
-fn paint_review_grid(painter: &egui::Painter, rect: Rect, diagram: bool) {
+fn paint_review_grid(painter: &egui::Painter, rect: Rect, light: bool) {
     let stroke = Stroke::new(
         1.,
-        if diagram {
+        if light {
             Color32::from_rgb(233, 226, 211)
         } else {
             Color32::from_rgb(35, 47, 60)
@@ -632,6 +759,24 @@ fn paint_review_grid(painter: &egui::Painter, rect: Rect, diagram: bool) {
             stroke,
         );
         y += 32.;
+    }
+}
+
+/// Discreet dot grid that helps students place equipment on the light canvas.
+fn paint_dot_grid(painter: &egui::Painter, rect: Rect) {
+    let grid = rect.shrink(12.);
+    if grid.width() <= 0. || grid.height() <= 0. {
+        return;
+    }
+    let dot = Color32::from_rgb(187, 202, 217);
+    let mut y = (grid.top() / 24.).ceil() * 24.;
+    while y < grid.bottom() {
+        let mut x = (grid.left() / 24.).ceil() * 24.;
+        while x < grid.right() {
+            painter.circle_filled(Pos2::new(x, y), 1., dot);
+            x += 24.;
+        }
+        y += 24.;
     }
 }
 

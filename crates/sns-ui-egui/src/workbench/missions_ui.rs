@@ -295,7 +295,11 @@ impl Workbench {
                         egui::RichText::new(l.text("mission_complete"))
                             .strong()
                             .size(16.)
-                            .color(Color32::from_rgb(0x22, 0xC5, 0x5E)),
+                            .color(theme::tone(
+                                ui,
+                                Color32::from_rgb(0x22, 0xC5, 0x5E),
+                                Color32::from_rgb(0x15, 0x80, 0x3D),
+                            )),
                     );
                 } else {
                     ui.label(sns_missions::text(&mission.brief, code));
@@ -308,7 +312,11 @@ impl Workbench {
                     });
                     let text = egui::RichText::new(format!("{state} · {}", objective.text));
                     ui.label(if objective.done {
-                        text.color(Color32::from_rgb(0x22, 0xC5, 0x5E))
+                        text.color(theme::tone(
+                            ui,
+                            Color32::from_rgb(0x22, 0xC5, 0x5E),
+                            Color32::from_rgb(0x15, 0x80, 0x3D),
+                        ))
                     } else {
                         text.strong()
                     });
@@ -345,9 +353,11 @@ impl Workbench {
                         .find(|o| &o.id == id && !o.done)
                         .and_then(|o| o.explanation.as_ref())
                 }) {
-                    ui.label(
-                        egui::RichText::new(feedback).color(Color32::from_rgb(0xF5, 0x9E, 0x0B)),
-                    );
+                    ui.label(egui::RichText::new(feedback).color(theme::tone(
+                        ui,
+                        Color32::from_rgb(0xF5, 0x9E, 0x0B),
+                        Color32::from_rgb(0xB4, 0x53, 0x09),
+                    )));
                 }
             });
         if hint && let Some(run) = self.missions.active.as_mut() {

@@ -4,7 +4,12 @@ use super::*;
 use sns_apps::HostView;
 
 impl Workbench {
-    pub(super) fn extension_software(&mut self, ui: &mut egui::Ui, host: &HostView) {
+    pub(super) fn extension_software(
+        &mut self,
+        ui: &mut egui::Ui,
+        host: &HostView,
+        embedded: bool,
+    ) {
         let l = self.language;
         for entry in self.extension_catalogue().to_vec() {
             ui.push_id(entry.id.as_str(), |ui| {
@@ -55,12 +60,7 @@ impl Workbench {
                             .button(format!("{} · {}", l.text("open"), entry.label))
                             .clicked()
                         {
-                            self.app_command(
-                                &host.device,
-                                AppCommand::OpenView {
-                                    application: app.id.clone(),
-                                },
-                            );
+                            self.open_application(&host.device, &app.id, embedded);
                         }
                         if ui
                             .button(format!("{} · {}", l.text("uninstall"), entry.label))

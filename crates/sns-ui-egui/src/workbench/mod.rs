@@ -36,6 +36,7 @@ mod session_ui;
 mod story_ui;
 mod stp_ui;
 mod switching_ui;
+mod theme;
 mod toolbar;
 mod topology_ui;
 mod trace_ui;
@@ -482,6 +483,7 @@ impl Workbench {
             self.worker.submit(Job::Stop);
         }
         self.mode = mode;
+        self.desktop.clear_host_desktops();
         self.story_review = None;
         self.cable = None;
         self.cabling = false;

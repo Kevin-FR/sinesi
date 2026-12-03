@@ -12,10 +12,16 @@ const ANNOTATE: Color32 = Color32::from_rgb(0x15, 0x80, 0x3D);
 impl Workbench {
     pub(super) fn header(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
+        let light = !ui.visuals().dark_mode;
         ui.horizontal_wrapped(|ui| {
             ui.set_row_height(40.);
-            ui.heading(egui::RichText::new("Sinesi").strong());
-            ui.add_space(8.);
+            let wordmark = egui::RichText::new("Sinesi").strong();
+            ui.heading(if light {
+                wordmark.size(22.).color(theme::LIGHT_INK)
+            } else {
+                wordmark
+            });
+            ui.add_space(if light { 14. } else { 8. });
             for (mode, key, accent) in [
                 (Mode::Design, "mode_build", BUILD),
                 (Mode::Simulation, "mode_test", TEST),
@@ -38,16 +44,17 @@ impl Workbench {
                     self.set_mode(mode);
                 }
             }
-            let missions = egui::Button::selectable(
-                self.missions.open || self.missions.active.is_some(),
-                egui::RichText::new(language.text("missions"))
-                    .size(17.)
-                    .strong(),
-            )
-            .stroke(Stroke::new(2., Color32::from_rgb(0xF5, 0x9E, 0x0B)))
-            .min_size(Vec2::new(0., 40.))
-            .corner_radius(10.);
-            if ui.add(missions).clicked() {
+            let mission_active = self.missions.open || self.missions.active.is_some();
+            let name = egui::RichText::new(language.text("missions")).strong();
+            let missions = if light {
+                egui::Button::selectable(mission_active, name.size(14.))
+                    .frame_when_inactive(mission_active)
+            } else {
+                egui::Button::selectable(mission_active, name.size(17.))
+                    .stroke(Stroke::new(2., Color32::from_rgb(0xF5, 0x9E, 0x0B)))
+                    .corner_radius(10.)
+            };
+            if ui.add(missions.min_size(Vec2::new(0., 40.))).clicked() {
                 self.missions.open = !self.missions.open;
             }
             ui.separator();
@@ -75,6 +82,9 @@ impl Workbench {
                 self.toggle_help();
             }
         });
+        if light {
+            ui.add_space(4.);
+        }
         // Row 2: document commands; Expert adds the advanced transactions.
         ui.horizontal_wrapped(|ui| {
             if self.mode != Mode::Simulation {
@@ -140,6 +150,9 @@ impl Workbench {
                 }
             }
         });
+        if light {
+            ui.add_space(4.);
+        }
     }
     fn examples_menu(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
@@ -196,28 +209,50 @@ impl Workbench {
             Mode::Simulation => ("hint_test", TEST),
             Mode::Documentation => ("hint_annotate", ANNOTATE),
         };
-        egui::Frame::new()
-            .fill(accent.gamma_multiply(0.14))
-            .stroke(Stroke::new(1., accent.gamma_multiply(0.5)))
-            .corner_radius(8.)
-            .inner_margin(egui::Margin::symmetric(12, 8))
+        let light = !ui.visuals().dark_mode;
+        let frame = if light {
+            egui::Frame::new()
+                .fill(ui.visuals().faint_bg_color)
+                .corner_radius(6.)
+        } else {
+            egui::Frame::new()
+                .fill(accent.gamma_multiply(0.14))
+                .stroke(Stroke::new(1., accent.gamma_multiply(0.5)))
+                .corner_radius(8.)
+        };
+        frame
+            .inner_margin(egui::Margin::symmetric(12, if light { 7 } else { 8 }))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(self.language.text(key)).size(15.));
+                let text = egui::RichText::new(self.language.text(key)).size(15.);
+                ui.label(if light {
+                    text.color(theme::LIGHT_INK)
+                } else {
+                    text
+                });
             });
+        if light {
+            ui.add_space(4.);
+        }
     }
     pub(super) fn simulation_bar(&mut self, ui: &mut egui::Ui) {
         let language = self.language;
+        let light = !ui.visuals().dark_mode;
         ui.horizontal_wrapped(|ui| {
             let (motion, key) = if self.worker.view.running {
                 (Icon::Pause, "pause")
             } else {
                 (Icon::Play, "resume")
             };
-            if ui
-                .add(egui::Button::new((motion.atom(), language.text(key))))
-                .clicked()
-            {
+            let playback = egui::Button::new((motion.atom(), language.text(key)));
+            let playback = if light {
+                playback
+                    .fill(theme::LIGHT_SELECTION)
+                    .min_size(Vec2::new(0., 30.))
+            } else {
+                playback
+            };
+            if ui.add(playback).clicked() {
                 self.worker.submit(Job::Running(!self.worker.view.running));
             }
             if ui
@@ -238,7 +273,9 @@ impl Workbench {
             {
                 self.set_mode(Mode::Design);
             }
-            ui.label(language.text("speed"));
+            if !light {
+                ui.label(language.text("speed"));
+            }
             if ui
                 .add(
                     egui::Slider::new(&mut self.speed, 1..=100)
@@ -297,11 +334,19 @@ impl Workbench {
                     .unwrap()
             ));
         } else {
-            ui.label(
-                language
-                    .format("simulation_state", &[("state", state)])
-                    .unwrap(),
-            );
+            let status = language
+                .format("simulation_state", &[("state", state)])
+                .unwrap();
+            if light {
+                ui.label(
+                    egui::RichText::new(status)
+                        .strong()
+                        .color(theme::LIGHT_MUTED),
+                );
+                ui.add_space(3.);
+            } else {
+                ui.label(status);
+            }
         }
     }
 }
@@ -313,14 +358,22 @@ fn mode_tab(
     accent: Color32,
     enabled: bool,
 ) -> egui::Response {
-    let text = egui::RichText::new(label).size(17.).strong();
+    let light = !ui.visuals().dark_mode;
+    let accent = theme::tone(ui, accent, theme::LIGHT_ACCENT);
+    let text = egui::RichText::new(label)
+        .size(if light { 16. } else { 17. })
+        .strong();
     let button = if selected {
         egui::Button::selectable(true, text.color(Color32::WHITE)).fill(accent)
+    } else if light {
+        egui::Button::selectable(false, text).frame_when_inactive(false)
     } else {
         egui::Button::selectable(false, text)
     };
     ui.add_enabled(
         enabled,
-        button.min_size(Vec2::new(0., 40.)).corner_radius(10.),
+        button
+            .min_size(Vec2::new(0., 40.))
+            .corner_radius(if light { 6. } else { 10. }),
     )
 }

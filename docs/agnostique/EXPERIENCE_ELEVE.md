@@ -30,7 +30,9 @@ Les onglets de page associent leur libellé à un pictogramme. Les mêmes
 repères servent pendant la construction et la simulation. Les commandes
 de pause, reprise, pas à pas et arrêt gardent leur nom et un symbole
 distinct. Le Bureau présente le rôle de chaque logiciel du poste avant
-son installation. [Catalogue des logiciels](HOTES_J2.md#installation-service-et-fenêtre)
+son installation. Dans Tester, un clic sur un ordinateur ou un portable
+ouvre son Bureau. Les clics avec modificateur et Entrée gardent la sélection
+sur le canevas. [Bureau et catalogue](HOTES_J2.md#installation-service-et-fenêtre)
 
 Commandes réservées au niveau Expert : import Filius et rapport d’import,
 exécutions (scénarios, checkpoints, rejeu, diagnostic technique), export du
@@ -46,8 +48,9 @@ Un clic ajoute l’équipement; le glisser-déposer reste disponible.
 L’outil Câble est un bouton à bascule (raccourci C). Tant qu’il est actif, une
 consigne lisible par les technologies d’assistance s’affiche sur le canevas :
 choisir le premier équipement, puis celui à relier à l’équipement nommé, puis une
-confirmation « Câble posé entre A et B ». La pose passe par la même transaction
-de connexion qu’auparavant.
+confirmation « Câble posé entre A et B ». L’activation ouvre le canevas, même
+depuis l’onglet Outils en disposition compacte. La pose passe par la même
+transaction de connexion qu’auparavant.
 
 ## Paquets animés et récit du trajet (F-UX-004)
 
@@ -112,7 +115,7 @@ n’interrompt pas une simulation en cours.
 | R-UX-002 | Le niveau choisi est relu au démarrage suivant; un profil sans niveau est accepté et vaut Élève. |
 | R-UX-003 | Construire, Tester et Annoter correspondent aux trois espaces existants, au clic comme par F2/F3/F4, et chaque espace affiche sa consigne dans les six langues. |
 | R-UX-004 | Les captures de référence couvrent les six langues et les vues Icônes/Schéma pour la nouvelle barre. |
-| R-UX-005 | Ajouter un ordinateur depuis la palette puis le relier au commutateur en deux clics : les trois messages d’étape apparaissent dans les six langues et les deux vues, et le lien est créé. |
+| R-UX-005 | Ajouter un ordinateur depuis la palette puis le relier au commutateur en deux clics. L’activation de l’outil affiche le canevas en disposition compacte. Les trois messages d’étape apparaissent dans les six langues et les deux vues, et le lien est créé. |
 | R-UX-006 | Un ping routé à travers deux routeurs anime des paquets et raconte l’envoi, le passage du routeur, la réception et la réponse avec son délai; sans passerelle, l’échec est expliqué. La relecture au clavier conserve les étapes affichées pendant l’arrivée de nouveaux faits. Elle permet de revenir au direct et préserve la trace et le temps virtuel. Couvrir les six langues et les deux vues. |
 | R-UX-007 | Au niveau Élève, `ipconfig`, `arp` (vide puis rempli après un ping) et `ping` s’affichent en phrases dans les six langues; au niveau Expert, la même session affiche la sortie structurée; `route` et `ls` sont couverts sur des sorties de forme réelle. |
 | R-UX-008 | Dans la fiche de A sans passerelle : aides visibles; avis « vide », puis « hors du réseau 192.168.10.0/24 », « invalide » et « correcte » pendant la saisie; rien n’est appliqué avant Appliquer; au niveau Expert les aides disparaissent et l’avis reste. |

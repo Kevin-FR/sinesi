@@ -4,7 +4,12 @@ use crate::workbench::icons::Icon;
 use sns_apps::HostView;
 
 impl Workbench {
-    pub(super) fn software_catalogue(&mut self, ui: &mut egui::Ui, host: &HostView) {
+    pub(super) fn software_catalogue(
+        &mut self,
+        ui: &mut egui::Ui,
+        host: &HostView,
+        embedded: bool,
+    ) {
         let has_crypto = host
             .applications
             .iter()
@@ -32,7 +37,7 @@ impl Workbench {
             let width = ui.available_width();
             let columns = if width >= 1080. {
                 3
-            } else if width >= 700. {
+            } else if width >= if embedded { 500. } else { 700. } {
                 2
             } else {
                 1
@@ -45,7 +50,7 @@ impl Workbench {
                     for (cell, &(software, app)) in cells.iter_mut().zip(row) {
                         let card = scope.with((&host.device, software.id()));
                         cell.scope_builder(egui::UiBuilder::new().scope_id(card), |ui| {
-                            self.software_card(ui, &host.device, software, app)
+                            self.software_card(ui, &host.device, software, app, embedded)
                         });
                     }
                 });
@@ -60,6 +65,7 @@ impl Workbench {
         host: &Id,
         software: Software,
         app: Option<&AppView>,
+        embedded: bool,
     ) {
         let language = self.language;
         let name = language.text(software.label_key());
@@ -79,12 +85,7 @@ impl Workbench {
                 ui.horizontal_wrapped(|ui| {
                     if let Some(app) = app {
                         if software_action(ui, language, "open", name, software.available()) {
-                            self.app_command(
-                                host,
-                                AppCommand::OpenView {
-                                    application: app.id.clone(),
-                                },
-                            );
+                            self.open_application(host, &app.id, embedded);
                         }
                         if software_action(ui, language, "uninstall", name, true) {
                             if self
@@ -145,7 +146,7 @@ fn software_action(
     .inner
 }
 
-fn presentation(software: Software) -> (Icon, &'static str) {
+pub(super) fn presentation(software: Software) -> (Icon, &'static str) {
     match software {
         Software::Terminal => (Icon::Terminal, "software_desc.terminal"),
         Software::FileExplorer => (Icon::Folder, "software_desc.file_explorer"),

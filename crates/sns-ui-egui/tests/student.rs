@@ -184,6 +184,77 @@ fn three_workspaces_follow_clicks_and_function_keys_with_an_instruction_in_six_l
 }
 
 #[test]
+fn light_theme_keeps_the_guided_cable_readable_in_both_views() {
+    #[cfg(feature = "ui-snapshots")]
+    let mut snapshots = egui_kittest::SnapshotResults::new();
+    let l = Language::Fr;
+    for diagram in [false, true] {
+        let mut app = Workbench::new().unwrap();
+        app.choose_language(l);
+        let mut h = harness(app);
+        h.ctx.set_theme(egui::ThemePreference::Light);
+        h.run();
+        assert_eq!(h.ctx.theme(), egui::Theme::Light);
+        // The light workbench uses the dedicated tool surface.
+        assert_eq!(
+            h.ctx.style_of(egui::Theme::Light).visuals.panel_fill,
+            egui::Color32::from_rgb(0xEF, 0xF3, 0xF8)
+        );
+        h.get_by_label(l.text(if diagram {
+            "view_diagram"
+        } else {
+            "view_icons"
+        }))
+        .click();
+        h.run();
+        h.get_by_label(l.text("add_workstation")).click();
+        h.run();
+        let added = h.state().project().devices.last().unwrap().clone();
+        h.get_by_label(&format!("{} · C", l.text("cable_tool")))
+            .click();
+        h.run();
+        h.get_by_label(
+            &l.format("canvas_device", &[("label", &added.label)])
+                .unwrap(),
+        )
+        .click();
+        h.run();
+        h.get_by_label(
+            &l.format("cable_step_second", &[("device", &added.label)])
+                .unwrap(),
+        );
+        #[cfg(feature = "ui-snapshots")]
+        {
+            let view = if diagram { "diagram" } else { "icons" };
+            h.snapshot(format!("j9-light-cable-{view}-{}", l.code()));
+            snapshots.extend_harness(&mut h);
+        }
+        h.get_by_label(l.text("fit")).click();
+        h.run();
+        h.get_by_label(&format!("{} · F3", l.text("mode_test")))
+            .click();
+        settle(&mut h);
+        assert_eq!(h.state().mode, Mode::Simulation);
+        let source = &h.state().project().devices[0].label;
+        // A modified click keeps this capture on the inspector.
+        h.get_by_label(&l.format("canvas_device", &[("label", source)]).unwrap())
+            .click_modifiers(egui::Modifiers::CTRL);
+        h.run();
+        h.get_by_label(l.text("resume"));
+        h.get_by_label(l.text("send_ping"));
+        h.get_by_label(l.text("story_title"));
+        #[cfg(feature = "ui-snapshots")]
+        {
+            let view = if diagram { "diagram" } else { "icons" };
+            h.snapshot(format!("j9-light-test-{view}-{}", l.code()));
+            snapshots.extend_harness(&mut h);
+        }
+    }
+    #[cfg(feature = "ui-snapshots")]
+    snapshots.unwrap();
+}
+
+#[test]
 fn illustrated_palette_and_guided_cable_connect_a_new_computer_in_six_languages() {
     #[cfg(feature = "ui-snapshots")]
     let mut snapshots = egui_kittest::SnapshotResults::new();

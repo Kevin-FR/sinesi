@@ -555,3 +555,65 @@ fn compact_workbench_exposes_tools_in_six_languages_and_keeps_fonts_on_theme_cha
     #[cfg(feature = "ui-snapshots")]
     snapshots.unwrap();
 }
+
+#[test]
+fn compact_cable_tool_shows_the_canvas_on_activation_and_resets_the_first_endpoint() {
+    for (language, theme, size, view) in [
+        (Language::Fr, egui::Theme::Light, (840., 600.), "icons"),
+        (Language::De, egui::Theme::Dark, (640., 480.), "diagram"),
+    ] {
+        let configuration = configuration::resolve(Sources {
+            small_screen: true,
+            overrides: Overrides {
+                language: Some(json!(language)),
+                display: serde_json::from_value(json!({"representation":view})).unwrap(),
+            },
+            ..Default::default()
+        });
+        let app = Workbench::with_configuration(configuration, None, None).unwrap();
+        let project = app.project().clone();
+        let switch = project
+            .devices
+            .iter()
+            .find(|device| device.kind == sns_model::DeviceKind::Switch)
+            .unwrap();
+        let device_label = language
+            .format("canvas_device", &[("label", &switch.label)])
+            .unwrap();
+        let first = language.text("cable_step_first");
+        let second = language
+            .format("cable_step_second", &[("device", &switch.label)])
+            .unwrap();
+        let tools = language.text("preferences_tools");
+        let mut h = Harness::builder()
+            .with_max_steps(60)
+            .with_size(size)
+            .build_ui_state(|ui, state| state.show(ui), app);
+        h.ctx.set_theme(theme);
+        h.run();
+
+        h.get_by_label(tools).click();
+        h.run();
+        h.get_by_label(&format!("{} · C", language.text("cable_tool")))
+            .click();
+        h.run();
+        h.get_by_label(first);
+        h.get_by_label(&device_label).click();
+        h.run();
+        h.get_by_label(&second);
+
+        h.get_by_label(tools).click();
+        h.run();
+        h.key_press(egui::Key::C);
+        h.run();
+        h.get_by_label(language.text("add_workstation"));
+        assert!(h.query_by_label(&device_label).is_none());
+
+        h.key_press(egui::Key::C);
+        h.run();
+        h.get_by_label(first);
+        h.get_by_label(&device_label);
+        assert!(h.query_by_label(&second).is_none());
+        assert_eq!(h.state().project(), &project);
+    }
+}

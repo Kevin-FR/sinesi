@@ -857,7 +857,7 @@
         "crates/sns-apps",
         "crates/sns-ui-egui/src/hosts"
       ],
-      "approach": "Registre AppId et événements applicatifs; séparer installation, service actif et vue egui; panneaux par hôte dans sns-ui-egui avec API de socket simulée.",
+      "approach": "Registre AppId et événements applicatifs; séparer installation, service actif et vue egui; panneaux par hôte dans sns-ui-egui avec API de socket simulée. Le Bureau flottant du poste réutilise le catalogue, les commandes et les vues applicatives. La fenêtre native du poste réutilise la vue et les commandes de l’atelier. Chaque poste ouvert possède sa fenêtre et son écran courant.",
       "verification": [
         {
           "recipe": "J2 complet — R-TCP, R-FICHIERS, bureau/terminal, observation et six langues",
@@ -893,6 +893,44 @@
             "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs",
             "crates/sns-ui-egui/src/workbench/desktop/mod.rs"
           ]
+        },
+        {
+          "recipe": "Bureau du poste — accès direct, installation isolée et terminal dans la même fenêtre",
+          "command": "cargo test -p sns-ui-egui --test host_desktop --locked --offline; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test host_desktop --locked --offline; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui/AccessKit et Metal. FR en vue Icônes et DE en vue Schéma compacte. Suite graphique complète : 146 tests réussis, deux ignorés.",
+          "revision": "18339e5 + tranche Bureau du poste (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-BUREAU-POSTE.md",
+            "crates/sns-ui-egui/tests/host_desktop.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-host-desktop-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-host-catalogue-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-host-terminal-fr.png"
+          ]
+        },
+        {
+          "recipe": "Bureau du poste — fenêtre native indépendante, déplacement, terminal et fermeture",
+          "command": "cargo build -p sns-desktop --locked --offline; recette macOS de J9-BUREAU-DETACHE.md avec target/debug/sns-desktop; cargo test -p sns-ui-egui --features ui-snapshots --test host_desktop --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0. Deux fenêtres système manipulées, commande ipconfig vérifiée dans la fenêtre secondaire. Comparaison des trois références intégrées avec le harnais Metal.",
+          "revision": "18339e5 + tranche Bureau détaché (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-BUREAU-DETACHE.md",
+            "docs/verification/j9-bureau-detache-macos.png",
+            "crates/sns-ui-egui/tests/host_desktop.rs"
+          ]
+        },
+        {
+          "recipe": "Bureaux simultanés — deux postes, identités distinctes et fermeture indépendante",
+          "command": "cargo test -p sns-ui-egui --lib --locked --offline detached_desktops; cargo test -p sns-ui-egui --features ui-snapshots --test host_desktop --locked --offline",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0. Intégration de fenêtres simulée et harnais Metal. Session macOS verrouillée pendant la tentative de manipulation native.",
+          "revision": "18339e5 + tranche Bureaux simultanés (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-BUREAUX-SIMULTANES.md",
+            "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+            "crates/sns-ui-egui/tests/host_desktop.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -917,7 +955,21 @@
         "docs/suivi/ETAT.md",
         "crates/sns-ui-egui/src/workbench/mod.rs",
         "crates/sns-i18n/locales/messages.json",
-        "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs"
+        "crates/sns-ui-egui/src/workbench/desktop/catalogue.rs",
+        "crates/sns-ui-egui/src/workbench/canvas.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/host_ui.rs",
+        "crates/sns-ui-egui/src/workbench/desktop/extensions.rs",
+        "crates/sns-ui-egui/tests/student.rs",
+        "docs/verification/J9-BUREAU-POSTE.md",
+        "crates/sns-ui-egui/tests/host_desktop.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-host-desktop-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-host-catalogue-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-host-terminal-fr.png",
+        "docs/verification/J9-BUREAU-DETACHE.md",
+        "docs/verification/j9-bureau-detache-macos.png",
+        "docs/verification/J9-BUREAUX-SIMULTANES.md"
       ]
     },
     {
@@ -6037,6 +6089,31 @@
             "crates/sns-ui-egui/src/workbench/chrome.rs",
             "crates/sns-ui-egui/src/workbench/toolbar.rs"
           ]
+        },
+        {
+          "recipe": "R-UX-003 et R-UX-004 — modes, actions de test et dispositions claires",
+          "command": "UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test student --locked --offline light_theme; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test configuration --locked --offline compact_workbench; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui 0.37.0 et Metal. L’arbre d’accessibilité observé est celui du harnais. Suite graphique finale : 145 tests réussis, deux ignorés.",
+          "revision": "18339e5 + refonte Construire / Tester (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-ATELIER.md",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/configuration.rs",
+            "crates/sns-ui-egui/tests/snapshots/j9-light-test-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-light-test-diagram-fr.png"
+          ]
+        },
+        {
+          "recipe": "R-UX-005 — activation du câble depuis les outils et retour au canevas",
+          "command": "cargo test -p sns-ui-egui --test configuration --locked --offline compact_cable_tool; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui 0.37.0 et Metal. L’arbre d’accessibilité observé est celui du harnais. Suite graphique finale : 145 tests réussis, deux ignorés.",
+          "revision": "18339e5 + refonte Construire / Tester (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-ATELIER.md",
+            "crates/sns-ui-egui/tests/configuration.rs"
+          ]
         }
       ],
       "actual_paths": [
@@ -6224,7 +6301,86 @@
         "docs/suivi/ETAT.md",
         "docs/verification/J9-REPERES-BUREAU.md",
         "crates/sns-ui-egui/tests/snapshots/j9-bureau-catalogue-fr.png",
-        "crates/sns-ui-egui/src/workbench/icons.rs"
+        "crates/sns-ui-egui/src/workbench/icons.rs",
+        "docs/verification/J9-ATELIER.md"
+      ]
+    },
+    {
+      "id": "RS-UX-THEME-J9",
+      "title": "Thème clair pédagogique par défaut",
+      "milestone": "J9",
+      "status": "verified",
+      "size": "S",
+      "features": [
+        "F-UX-007"
+      ],
+      "depends_on": [
+        "RS-UX-J8"
+      ],
+      "planned_paths": [
+        "apps/sns-desktop/src/launch.rs",
+        "apps/sns-web/src/workbench.rs",
+        "crates/sns-ui-egui/src/workbench/theme.rs",
+        "crates/sns-ui-egui/src/workbench/canvas.rs",
+        "crates/sns-ui-egui/tests/student.rs",
+        "docs/agnostique/CONFIGURATION_J7.md"
+      ],
+      "approach": "Le lancement natif et web demande le thème clair; un module `theme` de la présentation installe une seule fois la palette claire Sinesi dans le style clair d’egui, sans toucher au style sombre; le canevas Icônes et quelques textes colorés choisissent leur teinte selon `visuals().dark_mode`. Seules les références claires changent. La refonte Construire / Tester donne la priorité au canevas et aux actions du poste en simulation. Les captures claires précédentes sont archivées.",
+      "verification": [
+        {
+          "recipe": "R-UX-THEME — thème clair par défaut, palette claire et références sombres inchangées",
+          "command": "cargo test -p sns-desktop --bins --locked --offline launch_; cargo xtask ui; cargo test -p sns-ui-egui --features ui-snapshots --test student --locked --offline light_theme; cargo clippy -p sns-ui-egui -p sns-desktop --all-targets --features sns-ui-egui/ui-snapshots --locked --offline -- -D warnings; cargo check -p sns-web --target wasm32-unknown-unknown --locked --offline; cargo xtask check",
+          "result": "pass",
+          "environment": "macOS 27.2 arm64, Rust 1.95.0, egui 0.37.0/wgpu; harnais uniquement, aucune fenêtre native observée. cargo xtask ui : 143 tests réussis avant régénération de la référence j9-light-cable-diagram-fr, toutes les références sombres et historiques identiques.",
+          "revision": "18339e5 + tranche RS-UX-THEME-J9 (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-THEME-CLAIR.md",
+            "crates/sns-ui-egui/tests/student.rs",
+            "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9/j9-light-cable-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9/j9-light-cable-diagram-fr.png",
+            "apps/sns-desktop/src/launch.rs"
+          ]
+        },
+        {
+          "recipe": "R-UX-THEME — atelier clair, câblage et test dans les deux vues",
+          "command": "UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test student --locked --offline light_theme; UPDATE_SNAPSHOTS=1 cargo test -p sns-ui-egui --features ui-snapshots --test configuration --locked --offline compact_workbench; cargo xtask ui",
+          "result": "pass",
+          "environment": "macOS 27.2.1 arm64, Rust 1.95.0, harnais egui 0.37.0 et Metal. L’arbre d’accessibilité observé est celui du harnais. Suite graphique finale : 145 tests réussis, deux ignorés.",
+          "revision": "18339e5 + refonte Construire / Tester (non commitée)",
+          "artifacts": [
+            "docs/verification/J9-ATELIER.md",
+            "crates/sns-ui-egui/tests/snapshots/j9-light-cable-icons-fr.png",
+            "crates/sns-ui-egui/tests/snapshots/j9-light-cable-diagram-fr.png",
+            "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9/SHA256SUMS"
+          ]
+        }
+      ],
+      "actual_paths": [
+        "apps/sns-desktop/src/launch.rs",
+        "apps/sns-desktop/src/main.rs",
+        "apps/sns-web/src/workbench.rs",
+        "apps/sns-web/static/index.html",
+        "apps/sns-web/static/manifest.webmanifest",
+        "crates/sns-ui-egui/src/workbench/theme.rs",
+        "crates/sns-ui-egui/src/workbench/mod.rs",
+        "crates/sns-ui-egui/src/workbench/preferences_ui.rs",
+        "crates/sns-ui-egui/src/workbench/canvas.rs",
+        "crates/sns-ui-egui/src/workbench/annotations.rs",
+        "crates/sns-ui-egui/src/workbench/chrome.rs",
+        "crates/sns-ui-egui/src/workbench/missions_ui.rs",
+        "crates/sns-ui-egui/src/workbench/trace_ui.rs",
+        "crates/sns-ui-egui/tests/student.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-light-cable-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-light-cable-diagram-fr.png",
+        "docs/agnostique/CONFIGURATION_J7.md",
+        "docs/verification/J9-THEME-CLAIR.md",
+        "crates/sns-ui-egui/src/workbench/toolbar.rs",
+        "crates/sns-ui-egui/src/workbench/inspector.rs",
+        "crates/sns-ui-egui/tests/configuration.rs",
+        "crates/sns-ui-egui/tests/snapshots/j9-light-test-icons-fr.png",
+        "crates/sns-ui-egui/tests/snapshots/j9-light-test-diagram-fr.png",
+        "crates/sns-ui-egui/tests/snapshots-historique/theme-clair-j9",
+        "docs/verification/J9-ATELIER.md"
       ]
     },
     {

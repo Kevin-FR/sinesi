@@ -72,9 +72,7 @@ impl Workbench {
                 self.delete();
             }
             if c && self.mode == Mode::Design {
-                self.cabling = !self.cabling;
-                self.cable_notice = None;
-                self.cable = None;
+                self.toggle_cable();
             }
             if f2 {
                 self.set_mode(Mode::Design);
@@ -100,6 +98,20 @@ impl Workbench {
             self.annotations.cancel_gesture();
         }
     }
+
+    pub(super) fn toggle_cable(&mut self) {
+        if self.classroom_read_only() {
+            return;
+        }
+        self.cabling = !self.cabling;
+        self.cable_notice = None;
+        self.cable = None;
+        if self.cabling {
+            self.page = Page::Topology;
+            self.preferences_ui.pane = 0;
+        }
+    }
+
     pub(super) fn edit_history(&mut self, undo: bool) {
         #[cfg(not(target_arch = "wasm32"))]
         if self.collaboration.shared() {

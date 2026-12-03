@@ -47,14 +47,22 @@ impl Workbench {
                         }
                     }
                 }
-                let cable = egui::Button::selectable(
-                    self.cabling,
-                    egui::RichText::new(format!("{} · C", language.text("cable_tool"))).strong(),
-                )
-                .min_size(Vec2::new(ui.available_width(), 36.));
-                if ui.add(cable).clicked() {
-                    self.cabling = !self.cabling;
-                    self.cable_notice = None;
+                let cable_label =
+                    egui::RichText::new(format!("{} · C", language.text("cable_tool"))).strong();
+                let cable = if ui.visuals().dark_mode {
+                    egui::Button::selectable(self.cabling, cable_label)
+                } else {
+                    egui::Button::selectable(
+                        self.cabling,
+                        (icons::Icon::Network.atom(), cable_label),
+                    )
+                    .stroke(Stroke::new(1., theme::LIGHT_ACCENT))
+                };
+                if ui
+                    .add(cable.min_size(Vec2::new(ui.available_width(), 36.)))
+                    .clicked()
+                {
+                    self.toggle_cable();
                 }
                 if !self.cabling {
                     self.cable = None;
@@ -119,6 +127,12 @@ impl Workbench {
                 .format("identity", &[("id", device.id.as_str())])
                 .unwrap(),
         );
+        let simulation_at_top = self.mode == Mode::Simulation && !ui.visuals().dark_mode;
+        if simulation_at_top && device.kind != DeviceKind::Modem {
+            ui.label(egui::RichText::new(self.device_label(&device)).strong());
+            self.simulation_actions(ui, &device);
+            ui.separator();
+        }
         if self.mode == Mode::Simulation && device.network.arp_policy.is_some() {
             super::arp_ui::show_alerts(ui, language, &device.id, &self.worker.view.trace);
         }
@@ -548,39 +562,8 @@ impl Workbench {
         if device.kind == DeviceKind::Modem {
             return;
         }
-        if self.mode == Mode::Simulation {
-            if !matches!(device.kind, DeviceKind::Switch | DeviceKind::Modem) {
-                if ui.button(language.text("open_desktop")).clicked() {
-                    self.desktop.host = Some(device.id.clone());
-                    self.page = Page::Desktop;
-                }
-                ui.heading(language.text("ping_title"));
-                let label = ui.label(language.text("ping_target"));
-                ui.text_edit_singleline(&mut self.target)
-                    .labelled_by(label.id);
-                ui.add(
-                    egui::DragValue::new(&mut self.ttl)
-                        .range(0..=255)
-                        .prefix("TTL "),
-                );
-                if ui.button(language.text("send_ping")).clicked() {
-                    self.worker.submit(Job::Command(Command::Ping {
-                        source: device.id.clone(),
-                        destination: self.target.clone(),
-                        ttl: self.ttl,
-                    }));
-                }
-                if ui.button(language.text("purge_arp")).clicked() {
-                    self.worker.submit(Job::Command(Command::PurgeArp {
-                        device: device.id.clone(),
-                    }));
-                }
-            } else if ui.button(language.text("purge_sat")).clicked() {
-                self.worker.submit(Job::Command(Command::PurgeSat {
-                    device: device.id.clone(),
-                }));
-            }
-            ui.label(language.text("paused_hint"));
+        if self.mode == Mode::Simulation && !simulation_at_top {
+            self.simulation_actions(ui, &device);
         }
         self.routing_inspector(ui, &device);
         self.security_inspector(ui, &device);
@@ -590,6 +573,49 @@ impl Workbench {
         if !stp_project {
             self.switch_stp_inspector(ui, &device);
         }
+    }
+
+    fn simulation_actions(&mut self, ui: &mut egui::Ui, device: &Device) {
+        let language = self.language;
+        if device.kind == DeviceKind::Switch {
+            if ui.button(language.text("purge_sat")).clicked() {
+                self.worker.submit(Job::Command(Command::PurgeSat {
+                    device: device.id.clone(),
+                }));
+            }
+        } else {
+            if ui.button(language.text("open_desktop")).clicked() {
+                self.open_host_desktop(device.id.clone());
+            }
+            ui.heading(language.text("ping_title"));
+            let label = ui.label(language.text("ping_target"));
+            ui.text_edit_singleline(&mut self.target)
+                .labelled_by(label.id);
+            ui.add(
+                egui::DragValue::new(&mut self.ttl)
+                    .range(0..=255)
+                    .prefix("TTL "),
+            );
+            let ping = egui::Button::new(language.text("send_ping"));
+            let ping = if ui.visuals().dark_mode {
+                ping
+            } else {
+                ping.fill(theme::LIGHT_SELECTION)
+            };
+            if ui.add(ping).clicked() {
+                self.worker.submit(Job::Command(Command::Ping {
+                    source: device.id.clone(),
+                    destination: self.target.clone(),
+                    ttl: self.ttl,
+                }));
+            }
+            if ui.button(language.text("purge_arp")).clicked() {
+                self.worker.submit(Job::Command(Command::PurgeArp {
+                    device: device.id.clone(),
+                }));
+            }
+        }
+        ui.label(language.text("paused_hint"));
     }
 }
 
@@ -628,14 +654,46 @@ impl Workbench {
         if ui.is_rect_visible(rect) {
             let accent = kind_accent(kind);
             let hovered = response.hovered() || response.has_focus();
-            let fill = accent.gamma_multiply(if hovered { 0.32 } else { 0.18 });
-            let stroke = Stroke::new(if hovered { 2.5 } else { 1.5 }, accent);
             let painter = ui.painter();
-            painter.rect(rect, 12., fill, stroke, egui::StrokeKind::Inside);
+            let icon =
+                Rect::from_center_size(rect.center_top() + Vec2::new(0., 26.), Vec2::splat(36.));
+            let dark = ui.visuals().dark_mode;
+            let (radius, fill, stroke) = if dark {
+                (
+                    12.,
+                    accent.gamma_multiply(if hovered { 0.32 } else { 0.18 }),
+                    Stroke::new(if hovered { 2.5 } else { 1.5 }, accent),
+                )
+            } else {
+                (
+                    8.,
+                    if response.is_pointer_button_down_on() {
+                        ui.visuals().selection.bg_fill
+                    } else {
+                        Color32::WHITE
+                    },
+                    Stroke::new(
+                        1.,
+                        if hovered {
+                            theme::LIGHT_ACCENT
+                        } else {
+                            theme::LIGHT_LINE
+                        },
+                    ),
+                )
+            };
+            painter.rect(rect, radius, fill, stroke, egui::StrokeKind::Inside);
+            if !dark {
+                painter.rect_filled(
+                    icon.expand2(Vec2::new(3., -1.)),
+                    7.,
+                    accent.gamma_multiply(0.13),
+                );
+            }
             if response.has_focus() {
                 painter.rect_stroke(
                     rect.expand(2.),
-                    14.,
+                    radius + 2.,
                     Stroke::new(2., ui.visuals().selection.stroke.color),
                     egui::StrokeKind::Outside,
                 );
@@ -643,8 +701,6 @@ impl Workbench {
             let texture = self
                 .art
                 .texture(ui.ctx(), sns_model::DeviceSymbol::automatic(kind));
-            let icon =
-                Rect::from_center_size(rect.center_top() + Vec2::new(0., 26.), Vec2::splat(36.));
             painter.image(
                 texture,
                 icon,
@@ -697,26 +753,33 @@ fn show_gateway_advice(
     advice: &sns_topology::GatewayAdvice,
 ) {
     use sns_topology::GatewayAdvice as A;
+    let error = theme::tone(
+        ui,
+        Color32::from_rgb(0xF8, 0x71, 0x71),
+        ui.visuals().error_fg_color,
+    );
     let (color, text) = match advice {
         A::NotApplicable => return,
         A::Reachable => (
-            Color32::from_rgb(0x22, 0xC5, 0x5E),
+            theme::tone(
+                ui,
+                Color32::from_rgb(0x22, 0xC5, 0x5E),
+                Color32::from_rgb(0x12, 0x5B, 0x43),
+            ),
             language.text("advice_gateway_ok").to_owned(),
         ),
         A::Missing => (
-            Color32::from_rgb(0xF5, 0x9E, 0x0B),
+            theme::tone(
+                ui,
+                Color32::from_rgb(0xF5, 0x9E, 0x0B),
+                ui.visuals().warn_fg_color,
+            ),
             language.text("advice_gateway_missing").to_owned(),
         ),
-        A::Invalid => (
-            Color32::from_rgb(0xF8, 0x71, 0x71),
-            language.text("advice_gateway_invalid").to_owned(),
-        ),
-        A::OwnAddress => (
-            Color32::from_rgb(0xF8, 0x71, 0x71),
-            language.text("advice_gateway_own").to_owned(),
-        ),
+        A::Invalid => (error, language.text("advice_gateway_invalid").to_owned()),
+        A::OwnAddress => (error, language.text("advice_gateway_own").to_owned()),
         A::OutsideNetwork { network } => (
-            Color32::from_rgb(0xF8, 0x71, 0x71),
+            error,
             language
                 .format("advice_gateway_outside", &[("network", network)])
                 .unwrap(),

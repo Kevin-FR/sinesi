@@ -2,7 +2,7 @@
 
 Vue générée depuis [features.json](../suivi/features.json); modifier le registre puis lancer `python3 scripts/docs.py render`. Les critères décrivent le produit cible, même lorsqu’ils corrigent une limite historique. Les états de réalisation et leurs preuves figurent dans le registre.
 
-196 exigences : 148 filius, 30 modernisation, 18 extension_optionnelle.
+197 exigences : 148 filius, 31 modernisation, 18 extension_optionnelle.
 
 Une preuve de code établit une présence statique; elle ne prouve ni conformité complète à un standard ni fonctionnement constaté à l’exécution.
 
@@ -35,7 +35,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 | CFG | [Préférences, aide et distribution](#cfg) | 8 |
 | NFR | [Qualité et contraintes transversales](#nfr) | 9 |
 | ADV | [Évolutions hors parité](#adv) | 17 |
-| UX | [Expérience élève](#ux) | 6 |
+| UX | [Expérience élève](#ux) | 7 |
 
 <a id="sim"></a>
 
@@ -642,7 +642,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Ouvrir un espace propre à chaque hôte avec applications et état réseau.
-- Recette : Deux bureaux affichent leurs configurations et fichiers indépendamment.
+- Recette : Deux bureaux affichent leurs configurations et fichiers indépendamment. En simulation, un clic sur un ordinateur ou un portable ouvre son Bureau avec le nom et l’adresse réseau effective disponible. La commande de l’inspecteur donne accès au Bureau au clavier. Sur le bureau natif, la fenêtre du poste se déplace indépendamment de la topologie et peut être fermée pendant la simulation. Deux bureaux peuvent être ouverts simultanément. Ouvrir de nouveau un poste réutilise sa fenêtre et fermer un bureau laisse les autres ouverts.
 - Composant : `applications`; jalon : `J2`; état : `verified`.
 - Prérequis fonctionnels : F-EQU-001, F-TCP-001, F-UDP-001.
 - Preuve : [_archive/filius-master/src/main/java/filius/gui/anwendungssicht/GUIDesktopPanel.java](../../_archive/filius-master/src/main/java/filius/gui/anwendungssicht/GUIDesktopPanel.java#L64), ligne 64, `public class GUIDesktopPanel`.
@@ -653,7 +653,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `filius`; état du référentiel : `present`.
 - Exigence : Proposer terminal, explorateur, éditeur, images, pare-feu, DNS, serveur/client génériques, serveur/navigateur web, serveur/client mail et P2P.
-- Recette : Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte. Le Bureau distingue les logiciels installés et à installer, explique leur rôle, et nomme le logiciel visé par chaque action accessible.
+- Recette : Chaque logiciel apparaît au catalogue; l’installation et la désinstallation modifient la liste de l’hôte. Le Bureau distingue les logiciels installés et à installer, explique leur rôle, et nomme le logiciel visé par chaque action accessible. L’accueil du poste lance les logiciels installés dans sa fenêtre. Les installations du Catalogue s’appliquent au poste ouvert.
 - Composant : `applications`; jalon : `J2`; état : `verified`.
 - Prérequis fonctionnels : F-EQU-001, F-TCP-001, F-UDP-001.
 - Preuve : [_archive/filius-master/src/main/resources/config/Desktop_fr_FR.txt](../../_archive/filius-master/src/main/resources/config/Desktop_fr_FR.txt#L1), ligne 1, `Ligne de commande`.
@@ -2245,7 +2245,7 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 
 - Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
 - Exigence : Ajouter les équipements depuis une palette illustrée et guider la pose d’un câble en deux clics avec message d’étape.
-- Recette : Ajouter un ordinateur depuis la palette puis le relier au commutateur en suivant les messages.
+- Recette : Ajouter un ordinateur depuis la palette puis le relier au commutateur en suivant les messages. En disposition compacte, le bouton Câble et le raccourci C affichent le canevas à l’activation.
 - Composant : `presentation`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : aucun.
 
@@ -2278,3 +2278,13 @@ Une preuve de code établit une présence statique; elle ne prouve ni conformit�
 - Recette : Une passerelle absente ou hors réseau est signalée avec une explication.
 - Composant : `presentation`; jalon : `J8`; état : `verified`.
 - Prérequis fonctionnels : aucun.
+
+<a id="f-ux-007"></a>
+
+### F-UX-007 — Thème clair pédagogique par défaut
+
+- Origine : `modernisation`; état du référentiel : `absent_du_referentiel`.
+- Exigence : Ouvrir l’atelier en thème clair adapté à la classe (fonds doux, texte foncé contrasté, accent bleu, canevas clair) et laisser le thème du système accessible par option, sans changer le thème sombre existant.
+- Recette : Sans option, le lancement natif et le lancement web utilisent le thème clair; `-n` suit le système avec repli clair. En thème clair, le canevas Icônes, les équipements, les câbles et les messages d’erreur, d’avertissement et de réussite restent lisibles dans les deux vues. Les références graphiques sombres restent identiques.
+- Composant : `presentation`; jalon : `J9`; état : `verified`.
+- Prérequis fonctionnels : F-UX-002.

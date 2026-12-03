@@ -94,7 +94,9 @@ passé en argument. La version utilise une option longue.
 [Facteur d’attente](ATTENTES_J7.md) · [Diagnostic technique](DIAGNOSTIC_J7.md)
 
 `-n` ou `--native-theme` suit les thèmes clair et sombre du système, avec repli
-sombre lorsque l’information manque. L’apparence par défaut est sombre.
+clair lorsque l’information manque. L’apparence par défaut est claire : fonds
+doux, texte foncé et canevas clair à trame de points, pour la projection en
+classe et la lecture par les élèves. Le thème sombre reste disponible par `-n`.
 `-s` ou `--small-screen` propose 840 × 600, une échelle d’interface de 90 %,
 une échelle des applications de 85 % et les panneaux en onglets. La fenêtre
 compacte peut être réduite à 640 × 480. Les options explicites valides

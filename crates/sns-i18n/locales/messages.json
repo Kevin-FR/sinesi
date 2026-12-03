@@ -1103,6 +1103,46 @@
     "pt": "Abrir ambiente",
     "de": "Arbeitsplatz öffnen"
   },
+  "host_desktop.home": {
+    "fr": "Accueil",
+    "en": "Home",
+    "es": "Inicio",
+    "it": "Home",
+    "pt": "Início",
+    "de": "Startseite"
+  },
+  "host_desktop.catalogue": {
+    "fr": "Catalogue",
+    "en": "Catalogue",
+    "es": "Catálogo",
+    "it": "Catalogo",
+    "pt": "Catálogo",
+    "de": "Katalog"
+  },
+  "host_desktop.network": {
+    "fr": "Réseau",
+    "en": "Network",
+    "es": "Red",
+    "it": "Rete",
+    "pt": "Rede",
+    "de": "Netzwerk"
+  },
+  "host_desktop.close": {
+    "fr": "Fermer le bureau",
+    "en": "Close desktop",
+    "es": "Cerrar escritorio",
+    "it": "Chiudi desktop",
+    "pt": "Fechar ambiente",
+    "de": "Arbeitsplatz schließen"
+  },
+  "host_desktop.empty": {
+    "fr": "Installe un logiciel depuis le Catalogue pour le retrouver ici.",
+    "en": "Install software from the Catalogue to launch it here.",
+    "es": "Instala un programa desde el Catálogo para abrirlo aquí.",
+    "it": "Installa un programma dal Catalogo per aprirlo qui.",
+    "pt": "Instale um programa do Catálogo para abri-lo aqui.",
+    "de": "Installiere Software aus dem Katalog, um sie hier zu öffnen."
+  },
   "close_view": {
     "fr": "Fermer la vue",
     "en": "Close view",

@@ -188,6 +188,7 @@ Vue générée. Autorité fonctionnelle : [features.json](features.json). Autori
 | [F-UX-004](../agnostique/CATALOGUE.md#f-ux-004) | J8 | verified | [RS-UX-J8](../rust/PLAN.md#rs-ux-j8) | verified |
 | [F-UX-005](../agnostique/CATALOGUE.md#f-ux-005) | J8 | verified | [RS-UX-J8](../rust/PLAN.md#rs-ux-j8) | verified |
 | [F-UX-006](../agnostique/CATALOGUE.md#f-ux-006) | J8 | verified | [RS-UX-J8](../rust/PLAN.md#rs-ux-j8) | verified |
+| [F-UX-007](../agnostique/CATALOGUE.md#f-ux-007) | J9 | verified | [RS-UX-THEME-J9](../rust/PLAN.md#rs-ux-theme-j9) | verified |
 | [F-DOC-006](../agnostique/CATALOGUE.md#f-doc-006) | J9 | verified | [RS-SVG-J9](../rust/PLAN.md#rs-svg-j9) | verified |
 | [F-ADV-007](../agnostique/CATALOGUE.md#f-adv-007) | J9 | verified | [RS-IPV6-ROUTING-J9](../rust/PLAN.md#rs-ipv6-routing-j9) | verified |
 | [F-ADV-008](../agnostique/CATALOGUE.md#f-adv-008) | J9 | verified | [RS-SWITCHING-EXTENDED-J9](../rust/PLAN.md#rs-switching-extended-j9) | verified |

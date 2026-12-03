@@ -4,6 +4,13 @@ use icons::Icon;
 
 impl Workbench {
     pub fn show(&mut self, ui: &mut egui::Ui) {
+        let interactive = self.show_workbench(ui);
+        if !ui.ctx().embed_viewports() {
+            self.host_desktop_windows(ui.ctx(), interactive);
+        }
+    }
+
+    fn show_workbench(&mut self, ui: &mut egui::Ui) -> bool {
         annotations::install_fonts(ui.ctx());
         self.apply_display_style(ui.ctx());
         self.poll_preferences(ui.ctx());
@@ -30,7 +37,7 @@ impl Workbench {
         if self.session_ui.loading {
             ui.spinner();
             ui.label(self.language.text("session_saving"));
-            return;
+            return false;
         }
         self.worker.attach_context(ui.ctx());
         if self.export_selection_busy() {
@@ -41,7 +48,7 @@ impl Workbench {
                     ui.label(self.language.text("document_export_working"));
                 });
             });
-            return;
+            return false;
         }
         self.poll_project_save(ui.ctx());
         #[cfg(not(target_arch = "wasm32"))]
@@ -56,19 +63,19 @@ impl Workbench {
                     ui.label(self.language.text("document_saving"));
                 });
             });
-            return;
+            return false;
         }
         self.poll_document_load(ui.ctx());
         if self.document_load.is_some() {
             ui.spinner();
             ui.label(self.language.text("document_opening"));
-            return;
+            return false;
         }
         self.poll_runtime(ui.ctx());
         if self.runtime_busy() {
             ui.spinner();
             ui.label(self.language.text("runtime_working"));
-            return;
+            return false;
         }
         self.runtime_window(ui.ctx());
         self.poll_import(ui.ctx());
@@ -76,7 +83,7 @@ impl Workbench {
         if self.import_ui.receiver.is_some() {
             ui.spinner();
             ui.label(language.text("import_working"));
-            return;
+            return false;
         }
         self.import_window(ui.ctx());
         #[cfg(not(target_arch = "wasm32"))]
@@ -99,7 +106,7 @@ impl Workbench {
                 ui.spinner();
                 ui.label(self.language.text("session_saving"));
             }
-            return;
+            return false;
         }
         if self.pending.is_none() && !self.session_ui.close_requested {
             self.poll_host_file_import(ui.ctx());
@@ -137,6 +144,7 @@ impl Workbench {
             if self.mode == Mode::Simulation {
                 self.simulation_bar(ui);
             }
+            let light = !ui.visuals().dark_mode;
             ui.horizontal_wrapped(|ui| {
                 for (page, key, icon) in [
                     (Page::Topology, "topology", Icon::Network),
@@ -144,13 +152,26 @@ impl Workbench {
                     (Page::Tables, "tables", Icon::Table),
                     (Page::Desktop, "desktop", Icon::Desktop),
                 ] {
-                    if ui
-                        .add(egui::Button::selectable(
-                            self.page == page,
-                            (icon.atom(), language.text(key)),
-                        ))
-                        .clicked()
-                    {
+                    let active = self.page == page;
+                    let button =
+                        egui::Button::selectable(active, (icon.atom(), language.text(key)));
+                    let button = if light {
+                        button
+                            .min_size(Vec2::new(0., 30.))
+                            .frame_when_inactive(active)
+                    } else {
+                        button
+                    };
+                    let tab = ui.add(button);
+                    if light && active {
+                        let rect = tab.rect.shrink2(Vec2::new(8., 2.));
+                        ui.painter().hline(
+                            rect.x_range(),
+                            rect.bottom(),
+                            Stroke::new(2., theme::LIGHT_ACCENT),
+                        );
+                    }
+                    if tab.clicked() {
                         self.page = page;
                     }
                 }
@@ -158,7 +179,7 @@ impl Workbench {
             if let Some(error) = self.error.as_ref().or(self.worker.view.error.as_ref()) {
                 ui.horizontal_wrapped(|ui| {
                     ui.colored_label(
-                        Color32::LIGHT_RED,
+                        theme::tone(ui, Color32::LIGHT_RED, ui.visuals().error_fg_color),
                         language
                             .format("error", &[("message", &language.describe_error(error))])
                             .unwrap(),
@@ -204,6 +225,9 @@ impl Workbench {
                 self.topology_layout(ui);
             }
         });
+        if ui.ctx().embed_viewports() {
+            self.host_desktop_windows(ui.ctx(), true);
+        }
         self.application_windows(ui.ctx());
         self.extensions_window(ui.ctx());
         self.journey_window(ui.ctx());
@@ -254,6 +278,10 @@ impl Workbench {
         if self.document_load.is_some() || self.project_save_busy() {
             ui.ctx().request_repaint();
         }
+        !self.close_confirmed
+            && self.pending.is_none()
+            && self.document_load.is_none()
+            && !self.project_save_busy()
     }
     pub fn request_close(&mut self) {
         self.replace(Replacement::Close);

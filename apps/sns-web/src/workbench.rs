@@ -27,7 +27,12 @@ pub async fn start_workbench(canvas: HtmlCanvasElement, webgl_only: bool) -> Res
         .start(
             canvas,
             options,
-            Box::new(move |_| Ok(Box::new(Application(app)))),
+            Box::new(move |context| {
+                context
+                    .egui_ctx
+                    .set_theme(eframe::egui::ThemePreference::Light);
+                Ok(Box::new(Application(app)))
+            }),
         )
         .await
 }

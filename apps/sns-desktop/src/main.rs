@@ -183,7 +183,7 @@ fn run_prepared(
         options,
         Box::new(move |context| {
             window_journal.record(Event::WindowReady);
-            context.egui_ctx.set_theme(theme);
+            launch::apply_theme(&context.egui_ctx, theme);
             Ok(Box::new(Desktop { ui: app }))
         }),
     )

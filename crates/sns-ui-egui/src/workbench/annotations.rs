@@ -269,7 +269,7 @@ impl Workbench {
             };
             let ink = if note.style.is_some() {
                 color(style.text_color)
-            } else if self.art.diagram {
+            } else if self.art.diagram || !ui.visuals().dark_mode {
                 Color32::DARK_BLUE
             } else {
                 Color32::LIGHT_YELLOW

@@ -264,6 +264,9 @@ impl Workbench {
             .applied
             .is_none_or(|(scale, _)| scale != prefs.scale_percent);
         let changed = state.applied != Some(key);
+        if state.applied.is_none() {
+            super::theme::install(ctx);
+        }
         if changed {
             ctx.all_styles_mut(|style| {
                 for font in style.text_styles.values_mut() {

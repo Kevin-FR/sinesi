@@ -3,6 +3,7 @@ mod catalogue;
 mod crypto_ui;
 mod extensions;
 mod file_import;
+mod host_ui;
 mod mail_ui;
 mod p2p_ui;
 mod services_ui;
@@ -16,11 +17,16 @@ use std::collections::BTreeMap;
 pub(super) struct DesktopState {
     pub(super) host: Option<Id>,
     pub(super) top: f32,
+    host_desktops: host_ui::HostDesktops,
     serial: u64,
     drafts: BTreeMap<(Id, Id), Draft>,
     file_import: Option<file_import::FileImport>,
 }
 impl DesktopState {
+    pub(super) fn clear_host_desktops(&mut self) {
+        self.host_desktops = Default::default();
+    }
+
     pub(super) fn dirty(&self) -> bool {
         self.drafts.values().any(|d| d.dirty)
     }
@@ -202,71 +208,84 @@ impl Workbench {
         else {
             return;
         };
-        if let Some(device) = self.worker.view.effective.device(&host.device) {
-            ui.collapsing(l.text("state"), |ui| {
-                for nic in &device.interfaces {
-                    ui.monospace(format!(
-                        "{} · {} · {}",
-                        nic.id.as_str(),
-                        nic.mac.as_str(),
-                        serde_json::to_string(&nic.ipv4).unwrap()
-                    ));
-                }
-                ui.label(format!(
-                    "{}: {}",
-                    l.text("gateway"),
-                    device.network.default_gateway.as_deref().unwrap_or("—")
-                ));
-                ui.label(format!(
-                    "{}: {}",
-                    l.text("dns_server"),
-                    device.network.dns_server.as_deref().unwrap_or("—")
-                ));
-                for socket in self
-                    .worker
-                    .view
-                    .sockets
-                    .iter()
-                    .filter(|s| s.device == host.device)
-                {
-                    ui.monospace(format!(
-                        "{}:{} · {}",
-                        socket.local.address, socket.local.port, socket.state
-                    ));
-                }
-            });
+        if self.worker.view.effective.device(&host.device).is_some() {
+            ui.collapsing(l.text("state"), |ui| self.desktop_network(ui, &host.device));
         }
         ui.heading(l.text("software"));
         egui::ScrollArea::vertical()
             .id_salt("software-catalogue")
             .show(ui, |ui| {
-                self.software_catalogue(ui, host);
-                self.extension_software(ui, host);
-                for unknown in host
-                    .applications
-                    .iter()
-                    .filter(|a| Software::parse(&a.software).is_none())
-                {
-                    ui.horizontal(|ui| {
-                        ui.label(format!("{} · {}", unknown.software, l.text("unavailable")));
-                        if ui.button(l.text("uninstall")).clicked() {
-                            self.app_command(
-                                &host.device,
-                                AppCommand::Uninstall {
-                                    application: unknown.id.clone(),
-                                },
-                            );
-                        }
-                    });
-                }
+                self.desktop_catalogue(ui, host, false);
             });
     }
+
+    fn desktop_network(&self, ui: &mut egui::Ui, host: &Id) {
+        let l = self.language;
+        let Some(device) = self.worker.view.effective.device(host) else {
+            return;
+        };
+        for nic in &device.interfaces {
+            ui.monospace(format!(
+                "{} · {} · {}",
+                nic.id.as_str(),
+                nic.mac.as_str(),
+                serde_json::to_string(&nic.ipv4).unwrap()
+            ));
+        }
+        ui.label(format!(
+            "{}: {}",
+            l.text("gateway"),
+            device.network.default_gateway.as_deref().unwrap_or("—")
+        ));
+        ui.label(format!(
+            "{}: {}",
+            l.text("dns_server"),
+            device.network.dns_server.as_deref().unwrap_or("—")
+        ));
+        for socket in self
+            .worker
+            .view
+            .sockets
+            .iter()
+            .filter(|s| s.device == *host)
+        {
+            ui.monospace(format!(
+                "{}:{} · {}",
+                socket.local.address, socket.local.port, socket.state
+            ));
+        }
+    }
+
+    fn desktop_catalogue(&mut self, ui: &mut egui::Ui, host: &sns_apps::HostView, embedded: bool) {
+        let l = self.language;
+        self.software_catalogue(ui, host, embedded);
+        self.extension_software(ui, host, embedded);
+        for unknown in host
+            .applications
+            .iter()
+            .filter(|a| Software::parse(&a.software).is_none())
+        {
+            ui.horizontal(|ui| {
+                ui.label(format!("{} · {}", unknown.software, l.text("unavailable")));
+                if ui.button(l.text("uninstall")).clicked() {
+                    self.app_command(
+                        &host.device,
+                        AppCommand::Uninstall {
+                            application: unknown.id.clone(),
+                        },
+                    );
+                }
+            });
+        }
+    }
+
     pub(super) fn application_windows(&mut self, ctx: &egui::Context) {
         if self.mode != Mode::Simulation || !self.worker.current() {
             return;
         }
         let l = self.language;
         let hosts = self.worker.view.hosts.clone();
+        self.desktop.host_desktops.retain_applications(&hosts);
         self.desktop.drafts.retain(|(host, app), _| {
             hosts
                 .iter()
@@ -274,6 +293,9 @@ impl Workbench {
         });
         for host in hosts.iter() {
             for app in host.applications.iter().filter(|a| a.visible) {
+                if self.desktop.host_desktops.is_embedded(&app.id) {
+                    continue;
+                }
                 let Some(software) = Software::parse(&app.software) else {
                     continue;
                 };
@@ -283,23 +305,7 @@ impl Workbench {
                     .map(|d| self.device_label(d))
                     .unwrap_or_default();
                 let key = (host.device.clone(), app.id.clone());
-                let project = self.worker.view.project.clone();
-                let mut draft = self.desktop.drafts.remove(&key).unwrap_or_else(|| {
-                    let mut draft = Draft::default();
-                    if let Some(metadata) = project
-                        .device(&host.device)
-                        .and_then(|d| d.applications.iter().find(|a| a.id == app.id))
-                    {
-                        if let Some(port) = metadata.config.get("port").and_then(|p| p.parse().ok())
-                        {
-                            draft.port = port;
-                        }
-                        if let Some(target) = metadata.config.get("target") {
-                            draft.target = target.clone();
-                        }
-                    }
-                    draft
-                });
+                let mut draft = self.take_application_draft(&host.device, &app.id);
                 let mut open = true;
                 let size = if matches!(
                     software,
@@ -316,15 +322,7 @@ impl Workbench {
                     .min(bounds.max.y - 100.)
                     .max(bounds.min.y);
                 let bounds = Rect::from_min_max(Pos2::new(bounds.min.x, top), bounds.max);
-                let extension = app.extension.as_ref().and_then(|id| {
-                    self.extension_catalogue()
-                        .iter()
-                        .find(|entry| &entry.id == id)
-                        .map(|entry| entry.label.clone())
-                });
-                let application_name = extension
-                    .as_deref()
-                    .unwrap_or_else(|| l.text(software.label_key()));
+                let application_name = self.host_app_name(app, software);
                 let window = egui::Window::new(format!("{application_name} · {name}"))
                     .id(egui::Id::unique(("application", &host.device, &app.id)))
                     .open(&mut open);
@@ -349,52 +347,7 @@ impl Workbench {
                                 );
                             }
                         }
-                        if app.extension.is_some() && !app.extension_active {
-                            ui.label(l.text("extension.inactive"));
-                        }
-                        match software {
-                            Software::CryptoWorkshop => {
-                                self.crypto_ui(ui, &host.device, app, &mut draft.crypto)
-                            }
-                            Software::P2p => self.p2p_ui(ui, &host.device, app, &mut draft),
-                            Software::MailServer | Software::MailClient => {
-                                self.mail_ui(ui, &host.device, app, &mut draft, software)
-                            }
-                            Software::Firewall => {
-                                if let Some(device) = self.project().device(&host.device).cloned() {
-                                    self.firewall_panel(ui, &device);
-                                }
-                            }
-                            Software::DnsServer | Software::WebServer => {
-                                self.service_ui(ui, &host.device, app, &mut draft, software)
-                            }
-                            Software::WebBrowser => {
-                                self.browser_ui(ui, &host.device, app, &mut draft)
-                            }
-                            Software::Terminal => {
-                                self.terminal_ui(ui, &host.device, app, &mut draft)
-                            }
-                            Software::TcpServer | Software::TcpClient => {
-                                self.tcp_ui(ui, &host.device, app, &mut draft, software)
-                            }
-                            Software::FileExplorer
-                            | Software::TextEditor
-                            | Software::ImageViewer => {
-                                if let Some(device) = project.device(&host.device) {
-                                    match sns_vfs::Vfs::from_files(&device.files) {
-                                        Ok(files) => self.files_ui(
-                                            ui,
-                                            &host.device,
-                                            app,
-                                            &mut draft,
-                                            software,
-                                            &files,
-                                        ),
-                                        Err(e) => error(ui, l, e),
-                                    }
-                                }
-                            }
-                        }
+                        self.application_panel(ui, &host.device, app, &mut draft, software);
                     });
                 if let Some(response) = response {
                     self.remember_window(ctx, software.id(), &response.response);
@@ -435,6 +388,72 @@ impl Workbench {
             }
         }
     }
+    fn take_application_draft(&mut self, host: &Id, application: &Id) -> Draft {
+        self.desktop
+            .drafts
+            .remove(&(host.clone(), application.clone()))
+            .unwrap_or_else(|| {
+                let mut draft = Draft::default();
+                if let Some(metadata) = self
+                    .worker
+                    .view
+                    .project
+                    .device(host)
+                    .and_then(|d| d.applications.iter().find(|a| &a.id == application))
+                {
+                    if let Some(port) = metadata.config.get("port").and_then(|p| p.parse().ok()) {
+                        draft.port = port;
+                    }
+                    if let Some(target) = metadata.config.get("target") {
+                        draft.target = target.clone();
+                    }
+                }
+                draft
+            })
+    }
+
+    fn application_panel(
+        &mut self,
+        ui: &mut egui::Ui,
+        host: &Id,
+        app: &AppView,
+        draft: &mut Draft,
+        software: Software,
+    ) {
+        let l = self.language;
+        if app.extension.is_some() && !app.extension_active {
+            ui.label(l.text("extension.inactive"));
+        }
+        match software {
+            Software::CryptoWorkshop => self.crypto_ui(ui, host, app, &mut draft.crypto),
+            Software::P2p => self.p2p_ui(ui, host, app, draft),
+            Software::MailServer | Software::MailClient => {
+                self.mail_ui(ui, host, app, draft, software)
+            }
+            Software::Firewall => {
+                if let Some(device) = self.project().device(host).cloned() {
+                    self.firewall_panel(ui, &device);
+                }
+            }
+            Software::DnsServer | Software::WebServer => {
+                self.service_ui(ui, host, app, draft, software)
+            }
+            Software::WebBrowser => self.browser_ui(ui, host, app, draft),
+            Software::Terminal => self.terminal_ui(ui, host, app, draft),
+            Software::TcpServer | Software::TcpClient => {
+                self.tcp_ui(ui, host, app, draft, software)
+            }
+            Software::FileExplorer | Software::TextEditor | Software::ImageViewer => {
+                if let Some(device) = self.worker.view.project.device(host) {
+                    match sns_vfs::Vfs::from_files(&device.files) {
+                        Ok(files) => self.files_ui(ui, host, app, draft, software, &files),
+                        Err(e) => error(ui, l, e),
+                    }
+                }
+            }
+        }
+    }
+
     fn terminal_ui(&mut self, ui: &mut egui::Ui, host: &Id, app: &AppView, draft: &mut Draft) {
         // Horizontal scrolling gives its child a wide layout. Keep terminal actions
         // within the actual viewport so enlarged controls wrap before clipping.
@@ -745,11 +764,12 @@ impl Workbench {
                                                             }
                                                         }
                                                     }
-                                                    self.app_command(
-                                                        host,
-                                                        AppCommand::OpenView {
-                                                            application: target.id,
-                                                        },
+                                                    let embedded = self
+                                                        .desktop
+                                                        .host_desktops
+                                                        .is_embedded(&app.id);
+                                                    self.open_application(
+                                                        host, &target.id, embedded,
                                                     );
                                                 } else {
                                                     self.error =

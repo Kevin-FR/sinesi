@@ -37,6 +37,12 @@ pub(super) struct Prepared {
     pub project: Option<PathBuf>,
     pub session: Option<PathBuf>,
 }
+/// Applies the launch theme. The light theme is the default and the fallback
+/// when `--native-theme` cannot read the system preference.
+pub fn apply_theme(ctx: &egui::Context, theme: egui::ThemePreference) {
+    ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    ctx.set_theme(theme);
+}
 impl Prepared {
     pub fn viewport(&self) -> egui::ViewportBuilder {
         let display = &self.configuration.effective.display;
@@ -337,7 +343,7 @@ impl Launch {
             theme: if self.native_theme {
                 egui::ThemePreference::System
             } else {
-                egui::ThemePreference::Dark
+                egui::ThemePreference::Light
             },
             log_file,
             wait_factor,
@@ -464,7 +470,7 @@ fn parser_keeps_non_utf8_project_and_profile_path_bytes() {
 
 #[cfg(test)]
 #[test]
-fn launch_uses_system_theme_updates_and_reduces_the_compact_viewport_minimum() {
+fn launch_defaults_to_light_follows_system_on_request_and_reduces_the_compact_viewport_minimum() {
     for (flags, follow_system) in [(vec![], false), (vec!["-n", "-s"], true)] {
         let launch = parse(flags.into_iter().map(OsString::from)).unwrap();
         let ready = launch.prepare(Path::new("."), Sources::default(), None);
@@ -480,18 +486,18 @@ fn launch_uses_system_theme_updates_and_reduces_the_compact_viewport_minimum() {
             })
         );
         let ctx = egui::Context::default();
-        ctx.set_theme(ready.theme);
+        apply_theme(&ctx, ready.theme);
         for (system_theme, effective) in [
-            (None, egui::Theme::Dark),
+            (None, egui::Theme::Light),
+            (Some(egui::Theme::Light), egui::Theme::Light),
             (
-                Some(egui::Theme::Light),
+                Some(egui::Theme::Dark),
                 if follow_system {
-                    egui::Theme::Light
-                } else {
                     egui::Theme::Dark
+                } else {
+                    egui::Theme::Light
                 },
             ),
-            (Some(egui::Theme::Dark), egui::Theme::Dark),
         ] {
             let mut output = ctx.run_ui(
                 egui::RawInput {
